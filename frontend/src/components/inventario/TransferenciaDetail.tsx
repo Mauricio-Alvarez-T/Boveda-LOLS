@@ -559,6 +559,7 @@ const TransferenciaDetail: React.FC<Props> = ({
                     onUploadFoto={onUploadFotoRecepcion ? (recepcionId, file) => onUploadFotoRecepcion(t.id, recepcionId, file) : undefined}
                     loading={actionLoading}
                     viajesPrevios={recepciones.length}
+                    faltanteCodigo={t.faltante_codigo ?? null}
                     itemsCustom={itemsCustom}
                     onClose={cerrarRecepcion}
                     onOpenItem={itemDetail.openItem}

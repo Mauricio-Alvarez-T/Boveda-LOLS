@@ -10,6 +10,7 @@ import { QtyStepper } from '../../ui/QtyStepper';
 import { lineaDiferenciaRecepcion } from '../mensajeDiferencia';
 import { showConfirmToast } from '../../../utils/toastUtils';
 import { pendientesCustom } from './borradorRecepcion';
+import { llegaTodoEsteViaje, enviadosDeMenos } from './recepcionReglas';
 
 const horaCorta = (iso: string): string => {
     const d = new Date(iso);
@@ -50,11 +51,13 @@ export const RecibirForm: React.FC<{
     loading: boolean;
     /** Nº de entregas ya registradas (para el badge "Viaje N" y el avance global). */
     viajesPrevios?: number;
+    /** Código de la solicitud de faltante (si al aprobar se envió menos y se creó una nueva por el resto). */
+    faltanteCodigo?: string | null;
     /** Ítems personalizados aprobados (para recibir su cantidad en solicitudes mixtas). */
     itemsCustom?: { id: number; descripcion: string; unidad: string | null; cantidad: number; cantidad_aprobada?: number | null; cantidad_recibida?: number; aprobado?: boolean }[];
     onClose: () => void;
     onOpenItem: (itemId: number) => void;
-}> = ({ items, receiveItems, setReceiveItems, cierreFinal, setCierreFinal, customRecibido, onCambiarCustom, retomada, onEntendido, onEmpezarDeCero, confirmMermaOpen, setConfirmMermaOpen, pendientePorItem, onRecibir, onUploadFoto, loading, viajesPrevios = 0, itemsCustom = [], onClose, onOpenItem }) => {
+}> = ({ items, receiveItems, setReceiveItems, cierreFinal, setCierreFinal, customRecibido, onCambiarCustom, retomada, onEntendido, onEmpezarDeCero, confirmMermaOpen, setConfirmMermaOpen, pendientePorItem, onRecibir, onUploadFoto, loading, viajesPrevios = 0, faltanteCodigo = null, itemsCustom = [], onClose, onOpenItem }) => {
     const [fotoFile, setFotoFile] = useState<File | null>(null);
 
     // Personalizados aprobados con saldo pendiente (aprobada − ya recibido).
@@ -111,6 +114,17 @@ export const RecibirForm: React.FC<{
         })
         .filter((x): x is { descripcion: string; cantidad: number; unidad: string } => x !== null);
     const haySobrante = sobrantesAlCerrar.length > 0;
+
+    // ¿Con este viaje llega TODO lo enviado (catálogo y personalizados)? Entonces no quedan más
+    // viajes: «Faltan más viajes» se bloquea (el servidor también responde 400) — antes dejaba la
+    // TRF abierta con 0 pendiente e invitaba a declarar en otro viaje lo que va en otra solicitud.
+    const llegaTodo = llegaTodoEsteViaje(
+        items.map((it, idx) => ({ esteViaje: receiveItems[idx]?.cantidad_recibida ?? 0, pendiente: pendientePorItem(it) })),
+        customPend.map(c => ({ esteViaje: customRecibido[c.id] || 0, pendiente: c.pendiente })),
+    );
+
+    // Ítems de catálogo enviados por MENOS de lo pedido (aprobación parcial).
+    const deMenos = enviadosDeMenos(items);
 
     // Diferencias con lo enviado que quedarán PENDIENTES si se cierra ahora (con su signo:
     // + de más, − de menos). Los faltantes solo cuentan si es la entrega final.
@@ -206,6 +220,28 @@ export const RecibirForm: React.FC<{
                 </div>
             )}
 
+            {/* Aprobación parcial: esta entrega es SOLO por lo enviado. Lo no enviado va en otra
+                solicitud (o no viene): registrarlo aquí lo contaría dos veces. */}
+            {deMenos.length > 0 && (
+                <div className="px-4 py-3 border-b border-brand-primary/20 bg-amber-50 dark:bg-amber-950/40 text-label text-amber-900 dark:text-amber-200">
+                    <div className="font-bold flex items-center gap-1.5">
+                        <Info className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Esta entrega es solo por lo enviado
+                    </div>
+                    <ul className="ml-5 mt-1 space-y-0.5 list-disc">
+                        {deMenos.map((e, i) => (
+                            <li key={i} className="break-words">
+                                <span className="font-bold">{e.enviada} de {e.pedida}</span>{e.unidad ? ` ${e.unidad}` : ''} pedidos · {e.descripcion}
+                            </li>
+                        ))}
+                    </ul>
+                    <p className="mt-1 break-words">
+                        {faltanteCodigo
+                            ? <>Lo que no se envió va en la solicitud <span className="font-bold">{faltanteCodigo}</span>: no lo registres aquí.</>
+                            : <>Lo que no se envió no viene en esta solicitud: no lo registres aquí.</>}
+                    </p>
+                </div>
+            )}
+
             {/* Avance global de la recepción (acumulado de viajes previos) */}
             {(viajesPrevios > 0 || totalRecibidoPrevio > 0) && (
                 <div className="px-4 py-3 border-b border-brand-primary/20 bg-card/30 space-y-1.5">
@@ -278,7 +314,7 @@ export const RecibirForm: React.FC<{
                                             className="text-micro font-bold text-amber-700 bg-amber-100 border border-amber-300 dark:text-amber-200 dark:bg-amber-500/15 dark:border-amber-800 px-1.5 py-0.5 rounded-full"
                                             title="Declaras más de lo enviado: al stock entra lo enviado y lo de más queda pendiente para Inventario"
                                         >
-                                            +{sobrante} sobrante
+                                            +{sobrante} de diferencia
                                         </span>
                                     )}
                                     {incompleto && falta > 0 && ri.cantidad_recibida > 0 && (
@@ -379,7 +415,7 @@ export const RecibirForm: React.FC<{
                                                     className="ml-1 text-micro font-bold text-amber-700 bg-amber-100 border border-amber-300 dark:text-amber-200 dark:bg-amber-500/15 dark:border-amber-800 px-1.5 py-0.5 rounded-full"
                                                     title="Declaras más de lo enviado: al stock entra lo enviado y lo de más queda pendiente para Inventario"
                                                 >
-                                                    +{sobrante} sobrante
+                                                    +{sobrante} de diferencia
                                                 </span>
                                             )}
                                             {incompleto && falta > 0 && ri.cantidad_recibida > 0 && (
@@ -453,7 +489,7 @@ export const RecibirForm: React.FC<{
                 {lineaDiferencia && (
                     <div className="bg-amber-50 border border-amber-200 dark:bg-amber-950/40 dark:border-amber-900 rounded-lg px-3 py-2 text-label text-amber-900 dark:text-amber-200">
                         <div className="font-bold mb-1 flex items-center gap-1.5">
-                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Distinto de lo enviado:
+                            <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> Diferencia con lo enviado:
                         </div>
                         <ul className="ml-5 space-y-0.5 list-disc">
                             {diferenciasAlCerrar.map((f, i) => (
@@ -487,6 +523,13 @@ export const RecibirForm: React.FC<{
                     <ImagePicker file={fotoFile} onChange={setFotoFile} label="Adjuntar foto (opcional)" disabled={loading} />
                 )}
 
+                {/* Por qué «Faltan más viajes» está apagado (el title no se ve en pantallas táctiles) */}
+                {llegaTodo && !haySobrante && !cierreFinal && (
+                    <p className="text-caption text-muted-foreground break-words">
+                        Con este viaje llega todo lo enviado: no quedan más viajes. Cierra con «Esta es toda la entrega».
+                    </p>
+                )}
+
                 {/* Botones de acción */}
                 <div className="flex flex-wrap gap-2">
                     {/* "Faltan más viajes" — oculto si checkbox marcado (contradictorio) */}
@@ -494,14 +537,16 @@ export const RecibirForm: React.FC<{
                         <Button
                             variant="secondary"
                             onClick={handleParcial}
-                            // Un viaje parcial no puede pasar de lo enviado (el servidor responde 400): lo de más
-                            // solo se declara al cerrar.
-                            disabled={loading || haySobrante || (totalRecibidoEsteViaje + totalCustomEsteViaje) === 0}
+                            // Un viaje parcial no puede pasar de lo enviado ni completarlo (el servidor responde
+                            // 400): lo de más solo se declara al cerrar, y si ya llegó todo no quedan viajes.
+                            disabled={loading || haySobrante || llegaTodo || (totalRecibidoEsteViaje + totalCustomEsteViaje) === 0}
                             isLoading={loading}
                             leftIcon={<PackageOpen className="h-3.5 w-3.5" />}
                             title={
                                 haySobrante
                                     ? 'Declaras más de lo enviado: eso solo se puede al cerrar la entrega'
+                                    : llegaTodo
+                                    ? 'Con este viaje ya llegó todo lo enviado: no quedan más viajes'
                                     : (totalRecibidoEsteViaje + totalCustomEsteViaje) === 0
                                     ? 'Marca al menos 1 unidad de algún ítem antes de registrar'
                                     : 'Registra lo de este viaje. La transferencia queda abierta esperando próximos viajes.'

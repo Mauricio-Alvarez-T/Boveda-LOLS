@@ -506,7 +506,7 @@ describe('quién tiene qué', () => {
         // La respuesta no trae quién tiene `diferencias_ver`: el rótulo, no un nombre fijo.
         expect(jefatura).toMatchObject({
             nombre: JEFATURA, cifra: 2, linea: 'diferencias por investigar · la más antigua, hace 40 días',
-            nota: '1 con faltante y 1 con sobrante. Sus WhatsApp no quedan guardados.', ir: { filtro: 'recibidas' },
+            nota: '1 con menos y 1 con más de lo enviado. Sus WhatsApp no quedan guardados.', ir: { filtro: 'recibidas' },
         });
     });
 
@@ -561,7 +561,7 @@ describe('quién tiene qué', () => {
         const [aprueba, , jefatura] = responsablesDe({ circuito: c, diferencias: dos }, conteosMes([], HOY, []), quienApruebaDe([LEO]));
         expect(aprueba.ademas?.texto).toBe('Además, 1 diferencia por resolver');
         expect(jefatura).toMatchObject({ cifra: 1, linea: 'diferencia por investigar · la más antigua, hace 14 días' });
-        expect(jefatura.nota).toBe('1 con faltante y 1 con sobrante. Sus WhatsApp no quedan guardados.');
+        expect(jefatura.nota).toBe('1 con menos y 1 con más de lo enviado. Sus WhatsApp no quedan guardados.');
         expect(avisoDiferencias(c.diferencias)).toEqual({
             n: 1, titulo: '1 diferencia sin aclarar', bajada: 'Lo que llegó no calza con lo enviado en 2 ítems · la más antigua, hace 14 días',
         });
