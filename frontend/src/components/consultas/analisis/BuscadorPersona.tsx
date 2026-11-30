@@ -53,14 +53,14 @@ export const BuscadorPersona: React.FC<{
                 onFocus={() => setAbierto(true)}
                 onBlur={() => setAbierto(false)}
                 onKeyDown={onKey}
-                className={cn('w-full rounded-xl border border-input bg-card pl-9 pr-3 text-ui text-brand-dark placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring',
+                className={cn('w-full rounded-xl border border-input bg-card pl-9 pr-3 text-ui text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring',
                     compacto ? 'h-9' : 'h-11')}
             />
             {mostrar && (
                 <ul id={`${id}-lista`} role="listbox" aria-label="Trabajadores que coinciden"
                     className="absolute left-0 right-0 top-full z-20 mt-1 max-h-80 overflow-auto rounded-2xl border border-border bg-card p-1 shadow-[var(--shadow-md)]">
                     {sugerencias.length === 0 && (
-                        <li className="px-3 py-3 text-caption text-muted-foreground">Nadie coincide con «{q.trim()}»</li>
+                        <li className="px-3 py-3 text-sm text-muted-foreground">Nadie coincide con «{q.trim()}»</li>
                     )}
                     {sugerencias.map((p, i) => (
                         <li key={p.id} id={`${id}-op-${p.id}`} role="option" aria-selected={i === activa}
@@ -70,8 +70,8 @@ export const BuscadorPersona: React.FC<{
                             className={cn('flex cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2',
                                 i === activa ? 'bg-muted' : '')}>
                             <span className="min-w-0">
-                                <span className="block truncate text-ui font-semibold text-brand-dark">{nombreCompleto(p)}</span>
-                                <span className="block truncate text-caption text-muted-foreground">
+                                <span className="block truncate text-ui font-semibold text-foreground">{nombreCompleto(p)}</span>
+                                <span className="block truncate text-sm text-muted-foreground">
                                     {[p.rut, p.cargo, p.obra].filter(Boolean).join(' · ')}
                                 </span>
                             </span>

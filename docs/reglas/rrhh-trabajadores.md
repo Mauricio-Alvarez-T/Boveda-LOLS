@@ -698,6 +698,20 @@ obra, cargo y categoría se ocultan: no aplican a una persona). Mismo permiso `t
 `BuscadorPersona.tsx`). Colores de categorías: tokens `--serie-1..4` de `index.css`. Tests:
 `backend/tests/analisis_trabajadores.test.js`, `analisis.test.ts`.
 
+**Diseño (2026-11-30, dueño: «más diseño a la vista de Análisis»)** — todo en `graficos.tsx`:
+- Pestañas con ícono **arriba** de los filtros; rango rápido en control segmentado; selects con ícono y borde verde
+  suave cuando filtran.
+- Cada pestaña abre con `EncabezadoPanel`: título grande + la pregunta que responde + «Viendo: …» (filtros vigentes).
+- KPI = tarjeta blanca con borde, tile de ícono (ámbar solo si `tono="aviso"` y > 0) y **minigráfico** del rango
+  (`tendencia`, SVG propio, decorativo: la tabla de la tarjeta trae el dato).
+- Rankings (`BarrasH`) en **HTML**, no recharts: nombre completo arriba, barra fina de 8 px sobre riel neutro, valor y
+  `participacion` (% del total) a la derecha; las filas clicables son botones. «Otras» va en gris.
+- `ListaPersonas`: iniciales (top 3 en tinta oscura), barra relativa al primero, chevron.
+- Series de línea = área con degradado y punto solo en el último mes; las tasas (rotación, ausentismo) en azul
+  `--brand-secondary`, las cantidades en verde.
+- Tarjetas en dos columnas **tipo mampostería** (`Rejilla` con `columns-2`): una lista corta no deja hueco al lado de una larga.
+- Tablas de «Tabla» con encabezado verde + texto blanco (excepción de encabezados del DS).
+
 ## Saldo de vacaciones (feriado legal, mig 164 — 2026-11-30)
 
 Pedido del dueño tras comparar con Buk/Talana: Bóveda ya registraba las vacaciones (estado `V`) pero no sabía cuántos

@@ -7,7 +7,12 @@
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { AlertTriangle, BarChart3, ChevronRight, Download, RotateCcw } from 'lucide-react';
+import {
+    AlertTriangle, Ban, BarChart3, Briefcase, Building2, CalendarClock, CalendarDays, CalendarRange, CalendarX, ChartColumn,
+    ChartLine, CircleAlert, CircleCheck, Clock, Download, Factory, FileClock, FileWarning, FileX, Globe, HeartPulse, Hourglass,
+    Inbox, ListChecks, MapPin, Percent, Receipt, Repeat, RotateCcw, Shirt, Tags, Timer, TrendingDown, TrendingUp, Undo2,
+    User, UserMinus, UserPlus, UserSearch, Users, Wallet, type LucideIcon,
+} from 'lucide-react';
 import api from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import { cn } from '../../../utils/cn';
@@ -28,10 +33,23 @@ import {
     type AsistenciaApi, type CostosApi, type DatosPorPestana, type Dimension, type DotacionApi, type FiltrosAnalisis,
     type Grupo, type GrupoCosto, type PerfilApi, type PestanaAnalisis, type RotacionApi, type Tabla,
 } from './analisis';
-import { BarrasH, FilaKpis, Kpi, SerieMeses, Tarjeta, type Barra, type TablaVista } from './graficos';
+import { BarrasH, EncabezadoPanel, FilaKpis, Kpi, ListaPersonas, Rejilla, SerieMeses, Tarjeta, type Barra, type TablaVista } from './graficos';
 import { PanelTrabajador } from './PanelTrabajador';
 
 interface Opcion { value: string | number; label: string }
+
+const ICONO_PESTANA: Record<PestanaAnalisis, LucideIcon> = {
+    dotacion: Users, rotacion: Repeat, asistencia: CalendarDays, perfil: ListChecks, costos: Wallet, trabajador: UserSearch,
+};
+
+/** La pregunta que responde cada pestaña (encabezado del panel). */
+const PREGUNTA: Record<Exclude<PestanaAnalisis, 'trabajador'>, string> = {
+    dotacion: '¿Cuántas personas trabajan hoy y dónde están?',
+    rotacion: '¿Quién entra, quién se va y cuánto se queda?',
+    asistencia: '¿Cuánto se falta, dónde y quiénes?',
+    perfil: '¿Están completas las fichas y al día los papeles?',
+    costos: '¿Cuánto cuesta al mes la dotación de hoy?',
+};
 
 interface Props {
     obras: Opcion[];
@@ -47,7 +65,7 @@ const CATEGORIAS: Opcion[] = [
     { value: 'obra', label: 'Obra' }, { value: 'operaciones', label: 'Operaciones' }, { value: 'rotativo', label: 'Rotativo' },
 ];
 
-const CLASE_CAMPO = 'h-10 w-full min-w-0 rounded-xl border border-input bg-card px-3 text-ui text-brand-dark focus:outline-none focus:ring-2 focus:ring-ring';
+const CLASE_CAMPO = 'h-10 w-full min-w-0 rounded-xl border border-input bg-card px-3 text-sm text-foreground transition-colors duration-200 hover:border-muted-foreground/40 focus:outline-none focus:ring-2 focus:ring-ring';
 
 const aBarras = (xs: Grupo[]): Barra[] => xs.map(g => ({ id: g.id, etiqueta: g.etiqueta, valor: g.n, nota: g.finalizada ? 'Obra finalizada' : undefined }));
 const aBarrasCosto = (xs: GrupoCosto[]): Barra[] => xs.map(g => ({ id: g.id, etiqueta: g.etiqueta, valor: g.monto, nota: `${fmtNum(g.trabajadores)} trabajadores` }));
@@ -198,23 +216,51 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
 
     return (
         <div className="flex-1 min-h-0 overflow-y-auto">
-            <div className="mx-auto flex max-w-7xl flex-col gap-4 pb-8">
+            <div className="mx-auto flex max-w-7xl flex-col gap-5 pb-10">
+                {/* Pestañas: el tema manda, va primero */}
+                <div className="flex max-w-full min-w-0 items-center self-start rounded-2xl bg-muted p-1">
+                    <BarraPaginada fondo="muted">{p => (
+                        <PestanasElasticas
+                            opciones={pestanas}
+                            activa={pestana}
+                            onCambiar={setPestana}
+                            aria-label="Tema del análisis"
+                            claseFila="gap-1"
+                            claseOpcion="flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl px-3.5 text-sm font-semibold whitespace-nowrap"
+                            claseInactiva="text-muted-foreground hover:text-foreground"
+                            estiloOpcion={p.estiloOpcion}
+                            revelar={p.revelar}
+                            render={o => {
+                                const Icono = ICONO_PESTANA[o.key];
+                                return <><Icono aria-hidden className="h-4 w-4" />{o.label}</>;
+                            }}
+                        />
+                    )}</BarraPaginada>
+                </div>
+
                 {/* Filtros */}
-                <section aria-label="Filtros del análisis" className="rounded-3xl border border-border bg-card p-4">
-                    <div className="flex flex-wrap items-center gap-2">
-                        {RANGOS.map(r => (
-                            <Button key={r.key} size="sm" variant={rango === r.key ? 'primary' : 'glass'} aria-pressed={rango === r.key}
-                                onClick={() => cambiar(rangoRapido(r.key, hoy))}>{r.label}</Button>
-                        ))}
+                <section aria-label="Filtros del análisis" className="rounded-3xl border border-border bg-card p-4 sm:p-5">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <div role="group" aria-label="Rango rápido" className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-muted p-1 scrollbar-none">
+                            {RANGOS.map(r => (
+                                <Button key={r.key} size="sm" variant={rango === r.key ? 'primary' : 'ghost'} aria-pressed={rango === r.key}
+                                    onClick={() => cambiar(rangoRapido(r.key, hoy))}
+                                    className={cn('h-8 shrink-0 px-3.5 text-sm font-semibold focus-visible:ring-offset-0',
+                                        rango !== r.key && 'text-muted-foreground hover:bg-transparent hover:text-foreground')}>
+                                    {r.label}
+                                </Button>
+                            ))}
+                        </div>
                         {/* En el celular desde/hasta van en su propia fila y se reparten el ancho (a 360 px no caben fijos). */}
                         <div className="flex w-full items-center gap-2 sm:w-auto">
+                            <CalendarRange aria-hidden className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" />
                             <label className="sr-only" htmlFor="an-desde">Desde</label>
                             <input id="an-desde" type="month" value={filtros.desde} max={filtros.hasta}
-                                onChange={e => e.target.value && cambiar({ desde: e.target.value })} className={cn(CLASE_CAMPO, 'h-9 flex-1 sm:w-[11.5rem] sm:flex-none')} />
-                            <span className="text-caption text-muted-foreground">a</span>
+                                onChange={e => e.target.value && cambiar({ desde: e.target.value })} className={cn(CLASE_CAMPO, 'h-10 flex-1 sm:w-[11.5rem] sm:flex-none')} />
+                            <span className="text-sm text-muted-foreground">a</span>
                             <label className="sr-only" htmlFor="an-hasta">Hasta</label>
                             <input id="an-hasta" type="month" value={filtros.hasta} max={hoy.slice(0, 7)}
-                                onChange={e => e.target.value && cambiar({ hasta: e.target.value })} className={cn(CLASE_CAMPO, 'h-9 flex-1 sm:w-[11.5rem] sm:flex-none')} />
+                                onChange={e => e.target.value && cambiar({ hasta: e.target.value })} className={cn(CLASE_CAMPO, 'h-10 flex-1 sm:w-[11.5rem] sm:flex-none')} />
                         </div>
                         <div className="ml-auto flex items-center gap-2">
                             {pestana !== 'trabajador' && filtrosActivos(filtros) > 0 && (
@@ -225,31 +271,23 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
                                 disabled={!datos} onClick={exportar} title="Excel con las tablas de esta pestaña y los filtros usados">Excel</Button>
                         </div>
                     </div>
-                    {pestana !== 'trabajador' && <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
-                        <SelectFiltro id="an-empresa" label="Empresa" value={filtros.empresa_id} opciones={empresas} todas="Todas las empresas" onChange={v => cambiar({ empresa_id: v })} />
-                        <SelectFiltro id="an-obra" label="Obra" value={filtros.obra_id} opciones={obras} todas="Todas las obras" onChange={v => cambiar({ obra_id: v })} />
-                        <SelectFiltro id="an-cargo" label="Cargo" value={filtros.cargo_id} opciones={cargos} todas="Todos los cargos" onChange={v => cambiar({ cargo_id: v })} />
-                        <SelectFiltro id="an-categoria" label="Categoría" value={filtros.categoria} opciones={CATEGORIAS} todas="Todas las categorías" onChange={v => cambiar({ categoria: v })} />
+                    {pestana !== 'trabajador' && <div className="mt-4 grid grid-cols-2 gap-3 border-t border-border pt-4 lg:grid-cols-4">
+                        <SelectFiltro id="an-empresa" label="Empresa" icono={Factory} value={filtros.empresa_id} opciones={empresas} todas="Todas las empresas" onChange={v => cambiar({ empresa_id: v })} />
+                        <SelectFiltro id="an-obra" label="Obra" icono={Building2} value={filtros.obra_id} opciones={obras} todas="Todas las obras" onChange={v => cambiar({ obra_id: v })} />
+                        <SelectFiltro id="an-cargo" label="Cargo" icono={Briefcase} value={filtros.cargo_id} opciones={cargos} todas="Todos los cargos" onChange={v => cambiar({ cargo_id: v })} />
+                        <SelectFiltro id="an-categoria" label="Categoría" icono={Tags} value={filtros.categoria} opciones={CATEGORIAS} todas="Todas las categorías" onChange={v => cambiar({ categoria: v })} />
                     </div>}
                 </section>
 
-                {/* Pestañas */}
-                <div className="flex max-w-full min-w-0 items-center self-start rounded-2xl bg-muted p-1">
-                    <BarraPaginada fondo="muted">{p => (
-                        <PestanasElasticas
-                            opciones={pestanas}
-                            activa={pestana}
-                            onCambiar={setPestana}
-                            aria-label="Tema del análisis"
-                            claseFila="gap-1"
-                            claseOpcion="flex h-9 shrink-0 items-center justify-center rounded-xl px-3 text-section font-semibold whitespace-nowrap"
-                            claseInactiva="text-muted-foreground hover:text-brand-dark"
-                            estiloOpcion={p.estiloOpcion}
-                            revelar={p.revelar}
-                            render={o => o.label}
-                        />
-                    )}</BarraPaginada>
-                </div>
+                {pestana !== 'trabajador' && (
+                    <EncabezadoPanel titulo={PESTANAS.find(p => p.key === pestana)?.label ?? ''} pregunta={PREGUNTA[pestana]} filtros={textoFiltros}>
+                        {pestana === 'perfil' && datos && (
+                            <p className="text-sm text-muted-foreground">
+                                Solo cifras de los {fmtNum((datos as PerfilApi).activos)} activos con estos filtros: este apartado no muestra nombres ni datos personales.
+                            </p>
+                        )}
+                    </EncabezadoPanel>
+                )}
 
                 {pestana === 'trabajador' ? (
                     <div className={cn('flex flex-col gap-4', datos ? aparecer : '')}>
@@ -261,8 +299,8 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
                         action={<Button variant="glass" onClick={cargar}>Reintentar</Button>} />
                 ) : cargando ? (
                     <Cargando que="el análisis" className="flex flex-col gap-4">
-                        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                            {[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-24 rounded-2xl" />)}
+                        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+                            {[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-36 rounded-3xl" />)}
                         </div>
                         <Skeleton className="h-72 rounded-3xl" />
                         <div className="grid gap-4 md:grid-cols-2"><Skeleton className="h-64 rounded-3xl" /><Skeleton className="h-64 rounded-3xl" /></div>
@@ -290,10 +328,13 @@ function hoyFin(hasta: string, hoy: string): string {
     return `${hasta}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`;
 }
 
-const SelectFiltro: React.FC<{ id: string; label: string; value: string; opciones: Opcion[]; todas: string; onChange: (v: string) => void }> = ({ id, label, value, opciones, todas, onChange }) => (
+const SelectFiltro: React.FC<{ id: string; label: string; icono: LucideIcon; value: string; opciones: Opcion[]; todas: string; onChange: (v: string) => void }> = ({ id, label, icono: Icono, value, opciones, todas, onChange }) => (
     <div className="min-w-0">
-        <label htmlFor={id} className="mb-1 block text-caption font-semibold text-muted-foreground">{label}</label>
-        <select id={id} value={value} onChange={e => onChange(e.target.value)} className={CLASE_CAMPO}>
+        <label htmlFor={id} className="mb-1.5 flex items-center gap-1.5 text-label font-semibold text-muted-foreground">
+            <Icono aria-hidden className="h-3.5 w-3.5" />{label}
+        </label>
+        <select id={id} value={value} onChange={e => onChange(e.target.value)}
+            className={cn(CLASE_CAMPO, value && 'border-brand-primary/50 font-semibold')}>
             <option value="">{todas}</option>
             {/* Los catálogos de Gestiones traen su propio «Todas las …» con valor vacío: no repetirlo. */}
             {opciones.filter(o => String(o.value) !== '').map(o => <option key={o.value} value={String(o.value)}>{o.label}</option>)}
@@ -303,8 +344,9 @@ const SelectFiltro: React.FC<{ id: string; label: string; value: string; opcione
 
 type VerDim = (dim: Dimension, salidas?: boolean) => (b: Barra) => void;
 type Ver = (extra: Record<string, string> | null) => void;
-const Rejilla: React.FC<{ children: React.ReactNode }> = ({ children }) => <div className="grid gap-4 md:grid-cols-2">{children}</div>;
 const signo = (n: number) => (n > 0 ? `+${fmtNum(n)}` : fmtNum(n));
+/** Valores mes a mes para el minigráfico del KPI (null → 0). */
+const tendencia = <T,>(xs: T[], f: (x: T) => number | null | undefined) => xs.map(x => f(x) ?? 0);
 
 // ─── Dotación ───
 
@@ -315,27 +357,29 @@ const PanelDotacion: React.FC<{ d: DotacionApi; verDim: VerDim; ver: Ver }> = ({
     const cambio = d.variacion.hasta - d.variacion.desde;
     return (<>
         <FilaKpis>
-            <Kpi label="Activos hoy" n={d.activos} onVer={() => ver({ activo: 'true' })} />
-            <Kpi label="Cambio en el rango" texto={signo(cambio)}
+            <Kpi label="Activos hoy" icono={Users} n={d.activos} tendencia={tendencia(d.serie, m => m.dotacion)}
+                detalle="Con contrato vigente" onVer={() => ver({ activo: 'true' })} />
+            <Kpi label="Cambio en el rango" icono={cambio < 0 ? TrendingDown : TrendingUp} texto={signo(cambio)}
                 detalle={`${fmtNum(d.variacion.desde)} al cierre de ${mesCorto(sumarMeses(d.filtros.desde, -1))} → ${fmtNum(d.variacion.hasta)} ${d.serie[d.serie.length - 1]?.parcial ? 'hoy' : `al cierre de ${mesCorto(d.filtros.hasta)}`}`} />
-            <Kpi label="Ingresos del rango" n={ingresos} detalle={reingresos ? `${fmtNum(reingresos)} fueron reingresos` : 'Ninguno fue reingreso'} />
-            <Kpi label="En obra finalizada" n={d.en_obra_finalizada} tono="aviso" detalle="Activos cuya obra ya cerró" />
+            <Kpi label="Ingresos del rango" icono={UserPlus} n={ingresos} tendencia={tendencia(d.serie, m => m.ingresos)}
+                detalle={reingresos ? `${fmtNum(reingresos)} fueron reingresos` : 'Ninguno fue reingreso'} />
+            <Kpi label="En obra finalizada" icono={Building2} n={d.en_obra_finalizada} tono="aviso" detalle="Activos cuya obra ya cerró" />
         </FilaKpis>
-        <Tarjeta titulo="Dotación al cierre de cada mes" subtitulo="Personas con contrato vigente el último día del mes (el mes en curso, a hoy)." tabla={vista(t[0])}>
-            <SerieMeses datos={d.serie} series={[{ clave: 'dotacion', nombre: 'Dotación', tipo: 'linea' }]} />
+        <Tarjeta titulo="Dotación al cierre de cada mes" icono={ChartLine} subtitulo="Personas con contrato vigente el último día del mes (el mes en curso, a hoy)." tabla={vista(t[0])}>
+            <SerieMeses datos={d.serie} series={[{ clave: 'dotacion', nombre: 'Dotación', tipo: 'linea' }]} alto={260} />
         </Tarjeta>
         <Rejilla>
-            <Tarjeta titulo="Activos por obra" subtitulo="Clic en una barra para ver a esas personas.">
-                <BarrasH datos={aBarras(d.por_obra)} onElegir={verDim('obra')} />
+            <Tarjeta titulo="Activos por obra" icono={Building2} subtitulo="Toca una fila para ver a esas personas.">
+                <BarrasH datos={aBarras(d.por_obra)} participacion onElegir={verDim('obra')} />
             </Tarjeta>
-            <Tarjeta titulo="Activos por cargo">
-                <BarrasH datos={aBarras(d.por_cargo)} onElegir={verDim('cargo')} />
+            <Tarjeta titulo="Activos por cargo" icono={Briefcase}>
+                <BarrasH datos={aBarras(d.por_cargo)} participacion onElegir={verDim('cargo')} />
             </Tarjeta>
-            <Tarjeta titulo="Activos por empresa">
-                <BarrasH datos={aBarras(d.por_empresa)} onElegir={verDim('empresa')} />
+            <Tarjeta titulo="Activos por empresa" icono={Factory}>
+                <BarrasH datos={aBarras(d.por_empresa)} participacion onElegir={verDim('empresa')} />
             </Tarjeta>
-            <Tarjeta titulo="Activos por categoría">
-                <BarrasH datos={aBarras(d.por_categoria).map(b => ({ ...b, etiqueta: etiquetaCategoria(b.etiqueta) }))} onElegir={verDim('categoria')} />
+            <Tarjeta titulo="Activos por categoría" icono={Tags}>
+                <BarrasH datos={aBarras(d.por_categoria).map(b => ({ ...b, etiqueta: etiquetaCategoria(b.etiqueta) }))} participacion onElegir={verDim('categoria')} />
             </Tarjeta>
         </Rejilla>
     </>);
@@ -348,36 +392,40 @@ const PanelRotacion: React.FC<{ d: RotacionApi; verDim: VerDim; ver: Ver; filtro
     const salidasRango = { activo: '', salida_desde: `${filtros.desde}-01`, salida_hasta: hoyFin(filtros.hasta, hoy) };
     return (<>
         <FilaKpis>
-            <Kpi label="Ingresos" n={d.ingresos} detalle={d.reingresos ? `${fmtNum(d.reingresos)} reingresos` : 'Sin reingresos'} />
-            <Kpi label="Salidas" n={d.salidas} onVer={() => ver(salidasRango)} />
-            <Kpi label="Rotación del rango" texto={fmtPct(d.tasa_rango)} detalle="Salidas ÷ dotación promedio" />
-            <Kpi label="Permanencia (mediana)" texto={fmtDuracion(d.permanencia.mediana_dias)}
+            <Kpi label="Ingresos" icono={UserPlus} n={d.ingresos} tendencia={tendencia(d.serie, m => m.ingresos)}
+                detalle={d.reingresos ? `${fmtNum(d.reingresos)} reingresos` : 'Sin reingresos'} />
+            <Kpi label="Salidas" icono={UserMinus} n={d.salidas} tendencia={tendencia(d.serie, m => m.salidas)}
+                detalle="Desvinculaciones del rango" onVer={() => ver(salidasRango)} />
+            <Kpi label="Rotación del rango" icono={Repeat} texto={fmtPct(d.tasa_rango)} tendencia={tendencia(d.serie, m => m.tasa)}
+                detalle="Salidas ÷ dotación promedio" />
+            <Kpi label="Permanencia (mediana)" icono={Hourglass} texto={fmtDuracion(d.permanencia.mediana_dias)}
                 detalle={d.permanencia.con_dato ? `Promedio ${fmtDuracion(d.permanencia.promedio_dias)} · ${fmtNum(d.permanencia.con_dato)} salidas` : 'Sin salidas con fecha de ingreso'} />
-            <Kpi label="Se fueron antes de 30 días" n={d.salidas_antes_30} tono="aviso" detalle={`${fmtNum(d.salidas_antes_90)} antes de 90 días`} />
-            <Kpi label="Marcados «No recontratar»" n={d.no_recontratar} onVer={d.no_recontratar ? () => ver({ ...salidasRango, no_recontratar: 'true' }) : undefined} />
-            <Kpi label="Ya volvieron" n={d.volvieron} detalle="Salidas del rango que luego reingresaron" />
+            <Kpi label="Se fueron antes de 30 días" icono={Timer} n={d.salidas_antes_30} tono="aviso" detalle={`${fmtNum(d.salidas_antes_90)} antes de 90 días`} />
+            <Kpi label="Marcados «No recontratar»" icono={Ban} n={d.no_recontratar}
+                detalle="Salidas del rango con la marca" onVer={d.no_recontratar ? () => ver({ ...salidasRango, no_recontratar: 'true' }) : undefined} />
+            <Kpi label="Ya volvieron" icono={Undo2} n={d.volvieron} detalle="Salidas del rango que luego reingresaron" />
         </FilaKpis>
-        <Tarjeta titulo="Ingresos y salidas por mes" subtitulo="Un reingreso cuenta como ingreso." tabla={vista(t[0], (v, c) => (c === 5 ? fmtPct(v as number | null) : typeof v === 'number' ? fmtNum(v) : String(v ?? '—')))}>
+        <Tarjeta titulo="Ingresos y salidas por mes" icono={ChartColumn} subtitulo="Un reingreso cuenta como ingreso." tabla={vista(t[0], (v, c) => (c === 5 ? fmtPct(v as number | null) : typeof v === 'number' ? fmtNum(v) : String(v ?? '—')))}>
             <SerieMeses datos={d.serie} series={[
                 { clave: 'ingresos', nombre: 'Ingresos', tipo: 'barra' },
                 { clave: 'salidas', nombre: 'Salidas', tipo: 'barra' },
             ]} />
         </Tarjeta>
-        <Tarjeta titulo="Rotación mensual" subtitulo="Salidas del mes ÷ dotación promedio del mes.">
-            <SerieMeses datos={d.serie.map(m => ({ ...m, tasa: m.tasa ?? 0 }))} series={[{ clave: 'tasa', nombre: 'Rotación', tipo: 'linea' }]}
+        <Tarjeta titulo="Rotación mensual" icono={ChartLine} subtitulo="Salidas del mes ÷ dotación promedio del mes.">
+            <SerieMeses datos={d.serie.map(m => ({ ...m, tasa: m.tasa ?? 0 }))} series={[{ clave: 'tasa', nombre: 'Rotación', tipo: 'linea', color: 'var(--brand-secondary)' }]}
                 formato={n => fmtPct(n)} alto={200} />
         </Tarjeta>
         <Rejilla>
-            <Tarjeta titulo="Causales de salida">
-                <BarrasH datos={d.causales.map(c => ({ etiqueta: c.etiqueta, valor: c.n }))} />
+            <Tarjeta titulo="Causales de salida" icono={FileX}>
+                <BarrasH datos={d.causales.map(c => ({ etiqueta: c.etiqueta, valor: c.n }))} participacion />
             </Tarjeta>
-            <Tarjeta titulo="Salidas por obra" subtitulo="Obra donde estaba al irse.">
+            <Tarjeta titulo="Salidas por obra" icono={Building2} subtitulo="Obra donde estaba al irse.">
                 <BarrasH datos={aBarras(d.por_obra)} onElegir={verDim('obra', true)} />
             </Tarjeta>
-            <Tarjeta titulo="Salidas por cargo">
+            <Tarjeta titulo="Salidas por cargo" icono={Briefcase}>
                 <BarrasH datos={aBarras(d.por_cargo)} onElegir={verDim('cargo', true)} />
             </Tarjeta>
-            <Tarjeta titulo="Salidas por empresa">
+            <Tarjeta titulo="Salidas por empresa" icono={Factory}>
                 <BarrasH datos={aBarras(d.por_empresa)} onElegir={verDim('empresa', true)} />
             </Tarjeta>
         </Rejilla>
@@ -393,86 +441,58 @@ const PanelAsistencia: React.FC<{ d: AsistenciaApi; verDim: VerDim; verPersona: 
         .map(x => ({ id: x.id, etiqueta: x.etiqueta, valor: x.ausentismo ?? 0, nota: `${fmtNum(x.ausencias)} ausencias · ${fmtNum(x.faltas)} faltas de ${fmtNum(x.registros)} días` }));
     return (<>
         <FilaKpis>
-            <Kpi label="Ausentismo" texto={fmtPct(d.ausentismo)} detalle={`${fmtNum(d.ausencias)} ausencias en ${fmtNum(d.registros)} días`} />
-            <Kpi label="Faltas" n={d.faltas} tono="aviso" detalle="Días marcados F (lun. a vie.)" />
-            <Kpi label="Días registrados" n={d.registros} detalle="Lunes a viernes" />
+            <Kpi label="Ausentismo" icono={Percent} texto={fmtPct(d.ausentismo)} tendencia={tendencia(d.serie, m => m.ausentismo)}
+                detalle={`${fmtNum(d.ausencias)} ausencias en ${fmtNum(d.registros)} días`} />
+            <Kpi label="Faltas" icono={CalendarX} n={d.faltas} tono="aviso" tendencia={tendencia(d.serie, m => m.faltas)} detalle="Días marcados F (lun. a vie.)" />
+            <Kpi label="Días registrados" icono={CalendarDays} n={d.registros} tendencia={tendencia(d.serie, m => m.registros)} detalle="Lunes a viernes" />
             {d.horas_extra
-                ? <Kpi label="Horas extra" texto={fmtNum(d.horas_extra.total)} detalle="Suma del rango" />
-                : <Kpi label="Estados distintos" n={d.estados.length} />}
+                ? <Kpi label="Horas extra" icono={Clock} texto={fmtNum(d.horas_extra.total)} tendencia={tendencia(d.horas_extra.serie, m => m.horas)} detalle="Suma del rango" />
+                : <Kpi label="Estados distintos" icono={ListChecks} n={d.estados.length} />}
         </FilaKpis>
-        <Tarjeta titulo="Ausentismo por mes" subtitulo="Ausencias (todo lo que no es presente, salvo vacaciones) ÷ días registrados de lunes a viernes."
+        <Tarjeta titulo="Ausentismo por mes" icono={ChartLine} subtitulo="Ausencias (todo lo que no es presente, salvo vacaciones) ÷ días registrados de lunes a viernes."
             tabla={vista(t[0], (v, c) => (c === 4 ? fmtPct(v as number | null) : typeof v === 'number' ? fmtNum(v) : String(v ?? '—')))}>
-            <SerieMeses datos={d.serie.map(m => ({ ...m, ausentismo: m.ausentismo ?? 0 }))} series={[{ clave: 'ausentismo', nombre: 'Ausentismo', tipo: 'linea' }]}
+            <SerieMeses datos={d.serie.map(m => ({ ...m, ausentismo: m.ausentismo ?? 0 }))} series={[{ clave: 'ausentismo', nombre: 'Ausentismo', tipo: 'linea', color: 'var(--brand-secondary)' }]}
                 formato={n => fmtPct(n)} alto={220} />
         </Tarjeta>
         <Rejilla>
-            <Tarjeta titulo="Días por estado">
-                <BarrasH datos={d.estados.map(e => ({ etiqueta: `${e.codigo} · ${e.nombre}`, valor: e.n }))} />
-            </Tarjeta>
-            <Tarjeta titulo="Más faltas en el rango" subtitulo="Las 10 personas con más días F. Clic para ver sus métricas.">
+            <Tarjeta titulo="Más faltas en el rango" icono={CalendarX} subtitulo="Las 10 personas con más días F. Toca para ver sus métricas.">
                 <ListaPersonas onVer={verPersona} vacio="Nadie con faltas en el rango"
-                    filas={d.top_faltas.map(p => ({ id: p.trabajador_id, nombre: p.nombre, valor: fmtNum(p.faltas) }))} />
+                    filas={d.top_faltas.map(p => ({ id: p.trabajador_id, nombre: p.nombre, valor: fmtNum(p.faltas), n: p.faltas }))} />
             </Tarjeta>
-            <Tarjeta titulo="Más ausentismo en el rango"
+            <Tarjeta titulo="Más ausentismo en el rango" icono={Percent}
                 subtitulo={`Las 10 personas con mayor % de ausencias (con al menos ${d.min_dias_ranking ?? 10} días registrados).`}>
                 <ListaPersonas onVer={verPersona} vacio="Nadie con ausencias en el rango"
                     filas={(d.top_ausentismo ?? []).map(p => ({
-                        id: p.trabajador_id, nombre: p.nombre, valor: fmtPct(p.ausentismo),
+                        id: p.trabajador_id, nombre: p.nombre, valor: fmtPct(p.ausentismo), n: p.ausentismo ?? 0,
                         nota: `${fmtNum(p.ausencias)} de ${fmtNum(p.registros)} días`,
                     }))} />
             </Tarjeta>
-            <Tarjeta titulo="Ausentismo por obra" subtitulo="Clic para ver a los activos de esa obra.">
-                <BarrasH datos={pct(d.por_obra)} formato={n => fmtPct(n)} onElegir={verDim('obra')} />
+            <Tarjeta titulo="Días por estado" icono={ListChecks}>
+                <BarrasH datos={d.estados.map(e => ({ etiqueta: `${e.codigo} · ${e.nombre}`, valor: e.n }))} participacion />
             </Tarjeta>
-            <Tarjeta titulo="Ausentismo por cargo">
-                <BarrasH datos={pct(d.por_cargo)} formato={n => fmtPct(n)} onElegir={verDim('cargo')} />
+            <Tarjeta titulo="Ausentismo por obra" icono={Building2} subtitulo="Toca para ver a los activos de esa obra.">
+                <BarrasH datos={pct(d.por_obra)} formato={n => fmtPct(n)} color="var(--brand-secondary)" onElegir={verDim('obra')} />
+            </Tarjeta>
+            <Tarjeta titulo="Ausentismo por cargo" icono={Briefcase}>
+                <BarrasH datos={pct(d.por_cargo)} formato={n => fmtPct(n)} color="var(--brand-secondary)" onElegir={verDim('cargo')} />
             </Tarjeta>
         </Rejilla>
         {d.horas_extra && (
             <Rejilla>
-                <Tarjeta titulo="Horas extra por mes">
+                <Tarjeta titulo="Horas extra por mes" icono={ChartColumn}>
                     <SerieMeses datos={d.horas_extra.serie} series={[{ clave: 'horas', nombre: 'Horas extra', tipo: 'barra' }]} alto={200} />
                 </Tarjeta>
-                <Tarjeta titulo="Horas extra por obra">
-                    <BarrasH datos={aBarras(d.horas_extra.por_obra)} />
-                </Tarjeta>
-                <Tarjeta titulo="Más horas extra" subtitulo="Las 10 personas con más horas extra en el rango.">
+                <Tarjeta titulo="Más horas extra" icono={Clock} subtitulo="Las 10 personas con más horas extra en el rango.">
                     <ListaPersonas onVer={verPersona} vacio="Nadie con horas extra en el rango"
-                        filas={(d.horas_extra.top ?? []).map(p => ({ id: p.trabajador_id, nombre: p.nombre, valor: `${fmtNum(p.horas)} h` }))} />
+                        filas={(d.horas_extra.top ?? []).map(p => ({ id: p.trabajador_id, nombre: p.nombre, valor: `${fmtNum(p.horas)} h`, n: p.horas }))} />
+                </Tarjeta>
+                <Tarjeta titulo="Horas extra por obra" icono={Building2}>
+                    <BarrasH datos={aBarras(d.horas_extra.por_obra)} participacion />
                 </Tarjeta>
             </Rejilla>
         )}
     </>);
 };
-
-/** Ranking de personas: cada fila abre «Por trabajador» de esa persona. */
-const ListaPersonas: React.FC<{
-    filas: { id: number; nombre: string; valor: string; nota?: string }[];
-    onVer: (id: number) => void;
-    vacio: string;
-}> = ({ filas, onVer, vacio }) => (
-    filas.length ? (
-        <ol className="flex flex-col">
-            {filas.map((p, i) => (
-                <li key={p.id}>
-                    <Button variant="ghost" onClick={() => onVer(p.id)} title="Ver todas sus métricas"
-                        className="group h-auto w-full justify-between gap-3 whitespace-normal rounded-xl px-2 py-2 text-left">
-                        <span className="min-w-0">
-                            <span className="block truncate text-ui text-brand-dark group-hover:text-brand-primary">
-                                <span className="mr-2 tabular-nums text-muted-foreground">{i + 1}.</span>{p.nombre}
-                            </span>
-                            {p.nota && <span className="block text-caption text-muted-foreground">{p.nota}</span>}
-                        </span>
-                        <span className="flex shrink-0 items-center gap-1 text-ui font-semibold tabular-nums text-brand-dark">
-                            {p.valor}
-                            <ChevronRight aria-hidden className="h-4 w-4 text-muted-foreground group-hover:text-brand-primary" />
-                        </span>
-                    </Button>
-                </li>
-            ))}
-        </ol>
-    ) : <p className="py-8 text-center text-caption text-muted-foreground">{vacio}</p>
-);
 
 // ─── Perfil y papeles ───
 
@@ -480,34 +500,31 @@ const PanelPerfil: React.FC<{ d: PerfilApi; ver: Ver }> = ({ d, ver }) => {
     const barras = (xs: { etiqueta: string; n: number }[]): Barra[] => xs.map(x => ({ etiqueta: x.etiqueta, valor: x.n }));
     const sol = d.solicitudes;
     return (<>
-        <p className="text-caption text-muted-foreground">
-            Solo cifras de los {fmtNum(d.activos)} activos con estos filtros: este apartado no muestra nombres ni datos personales.
-        </p>
         <FilaKpis>
-            <Kpi label="Sin datos del contrato" n={d.fichas_incompletas.contrato} tono="aviso" onVer={() => ver({ activo: 'true', falta_dato: 'contrato' })} />
-            <Kpi label="Sin datos de pago" n={d.fichas_incompletas.pago} tono="aviso" onVer={() => ver({ activo: 'true', falta_dato: 'pago' })} />
-            <Kpi label="Sin tallas" n={d.fichas_incompletas.tallas} tono="aviso" onVer={() => ver({ activo: 'true', falta_dato: 'tallas' })} />
-            <Kpi label="Documentos vencidos" n={d.documentos.vencidos} tono="aviso" onVer={() => ver({ activo: 'true', doc_vigencia: 'vencido' })} />
-            <Kpi label={`Vencen en ${d.documentos.dias_por_vencer} días`} n={d.documentos.por_vencer} onVer={() => ver({ activo: 'true', doc_vigencia: '30' })} />
-            <Kpi label="Contratos a plazo por vencer" n={d.contratos_vencen} detalle="Terminan en los próximos 30 días" />
-            <Kpi label="Solicitudes de ingreso" n={sol.total}
+            <Kpi label="Sin datos del contrato" icono={FileWarning} n={d.fichas_incompletas.contrato} tono="aviso" onVer={() => ver({ activo: 'true', falta_dato: 'contrato' })} />
+            <Kpi label="Sin datos de pago" icono={Wallet} n={d.fichas_incompletas.pago} tono="aviso" onVer={() => ver({ activo: 'true', falta_dato: 'pago' })} />
+            <Kpi label="Sin tallas" icono={Shirt} n={d.fichas_incompletas.tallas} tono="aviso" onVer={() => ver({ activo: 'true', falta_dato: 'tallas' })} />
+            <Kpi label="Documentos vencidos" icono={FileX} n={d.documentos.vencidos} tono="aviso" onVer={() => ver({ activo: 'true', doc_vigencia: 'vencido' })} />
+            <Kpi label={`Vencen en ${d.documentos.dias_por_vencer} días`} icono={FileClock} n={d.documentos.por_vencer} onVer={() => ver({ activo: 'true', doc_vigencia: '30' })} />
+            <Kpi label="Contratos a plazo por vencer" icono={CalendarClock} n={d.contratos_vencen} detalle="Terminan en los próximos 30 días" />
+            <Kpi label="Solicitudes de ingreso" icono={Inbox} n={sol.total}
                 detalle={`${fmtNum(sol.aprobada)} aprobadas · ${fmtNum(sol.rechazada)} rechazadas · ${fmtNum(sol.pendiente)} pendientes`} />
-            <Kpi label="Tiempo hasta aprobar" texto={sol.horas_aprobacion == null ? '—' : sol.horas_aprobacion < 48 ? `${fmtNum(sol.horas_aprobacion)} h` : `${fmtNum(Math.round(sol.horas_aprobacion / 24))} días`}
+            <Kpi label="Tiempo hasta aprobar" icono={Timer} texto={sol.horas_aprobacion == null ? '—' : sol.horas_aprobacion < 48 ? `${fmtNum(sol.horas_aprobacion)} h` : `${fmtNum(Math.round(sol.horas_aprobacion / 24))} días`}
                 detalle="Promedio de las aprobadas en el rango" />
         </FilaKpis>
-        <Tarjeta titulo="Documentos obligatorios completos por obra" subtitulo={`Activos con los ${fmtNum(d.documentos.obligatorios)} tipos obligatorios cargados. Clic para ver a quién le falta.`}>
+        <Tarjeta titulo="Documentos obligatorios completos por obra" icono={CircleCheck} subtitulo={`Activos con los ${fmtNum(d.documentos.obligatorios)} tipos obligatorios cargados. Toca una obra para ver a quién le falta.`}>
             <BarrasH datos={d.documentos.por_obra.map(o => ({ id: o.id, etiqueta: o.etiqueta, valor: o.porcentaje ?? 0, nota: `${fmtNum(o.completos)} de ${fmtNum(o.trabajadores)}` }))}
                 formato={n => fmtPct(n)} onElegir={b => ver(b.id == null ? null : { activo: 'true', obra_id: String(b.id), completitud: 'faltantes' })} />
         </Tarjeta>
         <Rejilla>
-            <Tarjeta titulo="Edad"><BarrasH datos={barras(d.edad)} /></Tarjeta>
-            <Tarjeta titulo="Antigüedad en el contrato actual"><BarrasH datos={barras(d.antiguedad)} /></Tarjeta>
-            <Tarjeta titulo="Nacionalidad"><BarrasH datos={barras(d.nacionalidad)} /></Tarjeta>
-            <Tarjeta titulo="Comuna" subtitulo="Las 10 con más trabajadores."><BarrasH datos={barras(d.comunas)} /></Tarjeta>
-            <Tarjeta titulo="AFP"><BarrasH datos={barras(d.afp)} /></Tarjeta>
-            <Tarjeta titulo="Salud"><BarrasH datos={barras(d.salud)} /></Tarjeta>
-            <Tarjeta titulo="Estado civil"><BarrasH datos={barras(d.estado_civil)} /></Tarjeta>
-            <Tarjeta titulo="Cargas familiares"><BarrasH datos={barras(d.cargas)} /></Tarjeta>
+            <Tarjeta titulo="Edad" icono={Users}><BarrasH datos={barras(d.edad)} participacion /></Tarjeta>
+            <Tarjeta titulo="Antigüedad en el contrato actual" icono={Hourglass}><BarrasH datos={barras(d.antiguedad)} participacion /></Tarjeta>
+            <Tarjeta titulo="Nacionalidad" icono={Globe}><BarrasH datos={barras(d.nacionalidad)} participacion /></Tarjeta>
+            <Tarjeta titulo="Comuna" icono={MapPin} subtitulo="Las 10 con más trabajadores."><BarrasH datos={barras(d.comunas)} participacion /></Tarjeta>
+            <Tarjeta titulo="AFP" icono={Wallet}><BarrasH datos={barras(d.afp)} participacion /></Tarjeta>
+            <Tarjeta titulo="Salud" icono={HeartPulse}><BarrasH datos={barras(d.salud)} participacion /></Tarjeta>
+            <Tarjeta titulo="Estado civil" icono={User}><BarrasH datos={barras(d.estado_civil)} participacion /></Tarjeta>
+            <Tarjeta titulo="Cargas familiares" icono={Users}><BarrasH datos={barras(d.cargas)} participacion /></Tarjeta>
         </Rejilla>
     </>);
 };
@@ -515,23 +532,23 @@ const PanelPerfil: React.FC<{ d: PerfilApi; ver: Ver }> = ({ d, ver }) => {
 // ─── Costos (estimado) ───
 
 const PanelCostos: React.FC<{ d: CostosApi; verDim: VerDim }> = ({ d, verDim }) => (<>
-    <div className="flex items-start gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-caption text-brand-dark">
+    <div className="flex items-start gap-3 rounded-3xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-foreground">
         <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
         <p><strong>Estimado mensual</strong>: sueldo base + colación + movilización del cargo × trabajadores activos hoy. No es la liquidación
             (no incluye horas extra, bonos personales ni leyes sociales). El rango de meses no cambia esta cifra.</p>
     </div>
     <FilaKpis>
-        <Kpi label="Costo mensual estimado" texto={fmtMoney(d.total_mensual)} detalle={`Solo sueldos base: ${fmtMoney(d.sueldo_base_total)}`} />
-        <Kpi label="Promedio por trabajador" texto={d.promedio_por_trabajador == null ? '—' : fmtMoney(d.promedio_por_trabajador)} />
-        <Kpi label="Con sueldo del cargo" n={d.trabajadores_con_sueldo} />
-        <Kpi label="Sin sueldo cargado" n={d.sin_dato} tono="aviso" detalle="Su cargo no tiene sueldo en Configuración" />
+        <Kpi label="Costo mensual estimado" icono={Receipt} texto={fmtMoney(d.total_mensual)} detalle={`Solo sueldos base: ${fmtMoney(d.sueldo_base_total)}`} />
+        <Kpi label="Promedio por trabajador" icono={User} texto={d.promedio_por_trabajador == null ? '—' : fmtMoney(d.promedio_por_trabajador)} />
+        <Kpi label="Con sueldo del cargo" icono={CircleCheck} n={d.trabajadores_con_sueldo} />
+        <Kpi label="Sin sueldo cargado" icono={CircleAlert} n={d.sin_dato} tono="aviso" detalle="Su cargo no tiene sueldo en Configuración" />
     </FilaKpis>
     <Rejilla>
-        <Tarjeta titulo="Por obra"><BarrasH datos={aBarrasCosto(d.por_obra)} formato={fmtMoney} margenDerecho={112} onElegir={verDim('obra')} /></Tarjeta>
-        <Tarjeta titulo="Por cargo"><BarrasH datos={aBarrasCosto(d.por_cargo)} formato={fmtMoney} margenDerecho={112} onElegir={verDim('cargo')} /></Tarjeta>
-        <Tarjeta titulo="Por empresa"><BarrasH datos={aBarrasCosto(d.por_empresa)} formato={fmtMoney} margenDerecho={112} onElegir={verDim('empresa')} /></Tarjeta>
-        <Tarjeta titulo="Cargos sin sueldo cargado" subtitulo="Personas activas cuyo cargo no tiene sueldo: no entran al total.">
-            <BarrasH datos={aBarras(d.cargos_sin_dato)} onElegir={verDim('cargo')} vacio="Todos los cargos tienen sueldo" />
+        <Tarjeta titulo="Por obra" icono={Building2}><BarrasH datos={aBarrasCosto(d.por_obra)} formato={fmtMoney} participacion onElegir={verDim('obra')} /></Tarjeta>
+        <Tarjeta titulo="Por cargo" icono={Briefcase}><BarrasH datos={aBarrasCosto(d.por_cargo)} formato={fmtMoney} participacion onElegir={verDim('cargo')} /></Tarjeta>
+        <Tarjeta titulo="Por empresa" icono={Factory}><BarrasH datos={aBarrasCosto(d.por_empresa)} formato={fmtMoney} participacion onElegir={verDim('empresa')} /></Tarjeta>
+        <Tarjeta titulo="Cargos sin sueldo cargado" icono={CircleAlert} subtitulo="Personas activas cuyo cargo no tiene sueldo: no entran al total.">
+            <BarrasH datos={aBarras(d.cargos_sin_dato)} onElegir={verDim('cargo')} color="var(--warning)" vacio="Todos los cargos tienen sueldo" />
         </Tarjeta>
     </Rejilla>
 </>);
