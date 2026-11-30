@@ -241,11 +241,11 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
                 {/* Filtros */}
                 <section aria-label="Filtros del análisis" className="rounded-3xl border border-border bg-card p-4 sm:p-5">
                     <div className="flex flex-wrap items-center gap-3">
-                        <div role="group" aria-label="Rango rápido" className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-muted p-1 scrollbar-none">
+                        <div role="group" aria-label="Rango rápido" className="grid w-full grid-cols-2 gap-0.5 rounded-2xl bg-muted p-1 sm:flex sm:w-auto sm:items-center sm:rounded-full">
                             {RANGOS.map(r => (
                                 <Button key={r.key} size="sm" variant={rango === r.key ? 'primary' : 'ghost'} aria-pressed={rango === r.key}
                                     onClick={() => cambiar(rangoRapido(r.key, hoy))}
-                                    className={cn('h-8 shrink-0 px-3.5 text-sm font-semibold focus-visible:ring-offset-0',
+                                    className={cn('h-8 shrink-0 px-3 text-sm font-semibold focus-visible:ring-offset-0 sm:px-3.5',
                                         rango !== r.key && 'text-muted-foreground hover:bg-transparent hover:text-foreground')}>
                                     {r.label}
                                 </Button>
@@ -256,11 +256,11 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
                             <CalendarRange aria-hidden className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" />
                             <label className="sr-only" htmlFor="an-desde">Desde</label>
                             <input id="an-desde" type="month" value={filtros.desde} max={filtros.hasta}
-                                onChange={e => e.target.value && cambiar({ desde: e.target.value })} className={cn(CLASE_CAMPO, 'h-10 flex-1 sm:w-[11.5rem] sm:flex-none')} />
-                            <span className="text-sm text-muted-foreground">a</span>
+                                onChange={e => e.target.value && cambiar({ desde: e.target.value })} className={cn(CLASE_CAMPO, 'h-10 flex-1 px-2.5 sm:w-[11.5rem] sm:flex-none sm:px-3')} />
+                            <span className="hidden text-sm text-muted-foreground sm:inline">a</span>
                             <label className="sr-only" htmlFor="an-hasta">Hasta</label>
                             <input id="an-hasta" type="month" value={filtros.hasta} max={hoy.slice(0, 7)}
-                                onChange={e => e.target.value && cambiar({ hasta: e.target.value })} className={cn(CLASE_CAMPO, 'h-10 flex-1 sm:w-[11.5rem] sm:flex-none')} />
+                                onChange={e => e.target.value && cambiar({ hasta: e.target.value })} className={cn(CLASE_CAMPO, 'h-10 flex-1 px-2.5 sm:w-[11.5rem] sm:flex-none sm:px-3')} />
                         </div>
                         <div className="ml-auto flex items-center gap-2">
                             {pestana !== 'trabajador' && filtrosActivos(filtros) > 0 && (
@@ -299,7 +299,7 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
                         action={<Button variant="glass" onClick={cargar}>Reintentar</Button>} />
                 ) : cargando ? (
                     <Cargando que="el análisis" className="flex flex-col gap-4">
-                        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+                        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                             {[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-36 rounded-3xl" />)}
                         </div>
                         <Skeleton className="h-72 rounded-3xl" />

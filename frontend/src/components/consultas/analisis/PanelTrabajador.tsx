@@ -73,7 +73,7 @@ export const PanelTrabajador: React.FC<Props> = ({ id, datos, error, onReintenta
                     action={<Button variant="glass" onClick={onReintentar}>Reintentar</Button>} />
             ) : !datos ? (
                 <Cargando que="las métricas del trabajador" className="flex flex-col gap-4">
-                    <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                         {[0, 1, 2, 3, 4, 5, 6, 7].map(i => <Skeleton key={i} className="h-36 rounded-3xl" />)}
                     </div>
                     <Skeleton className="h-72 rounded-3xl" />
