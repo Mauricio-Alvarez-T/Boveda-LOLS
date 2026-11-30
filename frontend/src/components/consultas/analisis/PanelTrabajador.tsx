@@ -20,6 +20,7 @@ import {
 } from './analisis';
 import { BuscadorPersona } from './BuscadorPersona';
 import { BarrasH, COLOR_CATEGORIA, FilaKpis, Kpi, Rejilla, SerieMeses, Tarjeta, type TablaVista } from './graficos';
+import { PALETA } from './colores';
 
 const vista = (t: Tabla | undefined, formato?: TablaVista['formato']): TablaVista | undefined =>
     (t ? { columnas: t.columnas, filas: t.filas, formato } : undefined);
@@ -45,8 +46,8 @@ export const PanelTrabajador: React.FC<Props> = ({ id, datos, error, onReintenta
         return (
             <section className="rounded-3xl border border-border bg-card p-5 sm:p-8">
                 <div className="mx-auto flex max-w-xl flex-col items-center gap-4 text-center">
-                    <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-muted">
-                        <UserSearch aria-hidden className="h-7 w-7 text-muted-foreground" />
+                    <span className={cn('flex h-14 w-14 items-center justify-center rounded-2xl shadow-sm', PALETA.verde.circulo)}>
+                        <UserSearch aria-hidden className="h-7 w-7" />
                     </span>
                     <div>
                         <h2 className="text-title font-bold tracking-tight text-foreground">Métricas de un trabajador</h2>
@@ -114,7 +115,7 @@ const Cabecera: React.FC<{
             <div className="flex min-w-0 items-start gap-4">
                 {t ? (<>
                     <span aria-hidden className={cn('flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-title-sm font-bold',
-                        t.activo ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground')}>
+                        t.activo ? PALETA.verde.circulo : 'bg-muted text-muted-foreground', 'shadow-sm')}>
                         {iniciales(nombreCompleto(t))}
                     </span>
                     <div className="min-w-0">
@@ -167,21 +168,21 @@ const Metricas: React.FC<{ d: TrabajadorApi; hoy: string }> = ({ d, hoy }) => {
             Asistencia de lunes a viernes con la fila vigente, como el resto del Análisis: puede diferir de la ficha, que cuenta todos los días.
         </p>
         <FilaKpis>
-            <Kpi label="Ausentismo" icono={Percent} tendencia={a.serie.map(m => m.ausentismo ?? 0)} texto={fmtPct(a.ausentismo)}
+            <Kpi label="Ausentismo" color="azul" icono={Percent} tendencia={a.serie.map(m => m.ausentismo ?? 0)} texto={fmtPct(a.ausentismo)}
                 detalle={`${fmtNum(a.ausencias)} de ${fmtNum(a.registros)} días · su obra ${fmtPct(a.ausentismo_obra)} · su cargo ${fmtPct(a.ausentismo_cargo)}`} />
             <Kpi label="Faltas" icono={CalendarX} tendencia={a.serie.map(m => m.faltas)} n={a.faltas} tono="aviso"
                 detalle={a.racha_faltas
                     ? `Racha más larga: ${a.racha_faltas.dias} ${a.racha_faltas.dias === 1 ? 'día' : 'días'} · última ${fechaCorta(a.ultima_falta)}`
                     : 'Sin faltas en el rango'} />
-            <Kpi label="Licencias" icono={HeartPulse} n={a.licencias} detalle={`${fmtNum(a.vacaciones)} días de vacaciones · ${fmtNum(a.otras)} otras ausencias`} />
-            <Kpi label="Antigüedad" icono={Briefcase} texto={fmtDuracion(h.antiguedad_actual_dias)}
+            <Kpi label="Licencias" color="rosa" icono={HeartPulse} n={a.licencias} detalle={`${fmtNum(a.vacaciones)} días de vacaciones · ${fmtNum(a.otras)} otras ausencias`} />
+            <Kpi label="Antigüedad" color="violeta" icono={Briefcase} texto={fmtDuracion(h.antiguedad_actual_dias)}
                 detalle={`Total ${fmtDuracion(h.antiguedad_total_dias)}${h.reingresos ? ` · ${h.reingresos} ${h.reingresos === 1 ? 'reingreso' : 'reingresos'}` : ''}`} />
-            <Kpi label="Documentos obligatorios" icono={FileCheck} texto={`${fmtNum(p.obligatorios_cargados)} de ${fmtNum(p.obligatorios)}`}
+            <Kpi label="Documentos obligatorios" color="verde" icono={FileCheck} texto={`${fmtNum(p.obligatorios_cargados)} de ${fmtNum(p.obligatorios)}`}
                 detalle={`${fmtNum(p.vencidos)} vencidos · ${fmtNum(p.por_vencer)} vencen en ${p.dias_por_vencer} días`} />
             <Kpi label="Amonestaciones" icono={Gavel} n={p.amonestaciones} tono="aviso" detalle={`${fmtNum(p.amonestaciones_rango)} en el rango`} />
-            {a.horas_extra != null && <Kpi label="Horas extra" icono={Clock} tendencia={a.serie.map(m => m.horas_extra ?? 0)} texto={fmtNum(a.horas_extra)} detalle="Suma del rango" />}
+            {a.horas_extra != null && <Kpi label="Horas extra" color="violeta" icono={Clock} tendencia={a.serie.map(m => m.horas_extra ?? 0)} texto={fmtNum(a.horas_extra)} detalle="Suma del rango" />}
             {d.costo && (
-                <Kpi label="Costo mensual estimado" icono={Receipt} texto={d.costo.sin_dato ? '—' : fmtMoney(d.costo.total_mensual)}
+                <Kpi label="Costo mensual estimado" color="cian" icono={Receipt} texto={d.costo.sin_dato ? '—' : fmtMoney(d.costo.total_mensual)}
                     detalle={d.costo.sin_dato ? 'Su cargo no tiene sueldo en Configuración' : 'Sueldo del cargo: base + colación + movilización'} />
             )}
         </FilaKpis>
@@ -193,7 +194,7 @@ const Metricas: React.FC<{ d: TrabajadorApi; hoy: string }> = ({ d, hoy }) => {
             </div>
         )}
 
-        <Tarjeta titulo="Ausencias por mes" icono={ChartColumn} subtitulo="Días de lunes a viernes sin asistir, por motivo."
+        <Tarjeta titulo="Ausencias por mes" color="azul" icono={ChartColumn} subtitulo="Días de lunes a viernes sin asistir, por motivo."
             tabla={vista(t[1], (v, c) => porcentaje(v, c, [6]))}>
             <SerieMeses datos={a.serie as never} apilar series={[
                 { clave: 'faltas', nombre: 'Faltas', tipo: 'barra', color: COLOR_CATEGORIA[0] },
@@ -204,24 +205,24 @@ const Metricas: React.FC<{ d: TrabajadorApi; hoy: string }> = ({ d, hoy }) => {
         </Tarjeta>
 
         <Rejilla>
-            <Tarjeta titulo="Faltas por día de la semana" icono={CalendarCheck} subtitulo="Si se juntan en lunes o viernes, es un patrón."
+            <Tarjeta titulo="Faltas por día de la semana" color="ambar" icono={CalendarCheck} subtitulo="Si se juntan en lunes o viernes, es un patrón."
                 tabla={vista(t[2])}>
                 <BarrasH datos={a.faltas_por_dia.map(x => ({ etiqueta: x.etiqueta, valor: x.n }))} participacion vacio="Sin faltas en el rango" />
             </Tarjeta>
-            <Tarjeta titulo="Ausentismo comparado" icono={Scale} subtitulo="Mismo rango, mismas reglas.">
-                <BarrasH datos={comparacion} formato={n => fmtPct(n)} color="var(--brand-secondary)" />
+            <Tarjeta titulo="Ausentismo comparado" color="azul" icono={Scale} subtitulo="Mismo rango, mismas reglas.">
+                <BarrasH datos={comparacion} formato={n => fmtPct(n)} />
             </Tarjeta>
         </Rejilla>
 
         {/* Sin horas extra en el rango el gráfico sería un eje vacío: basta el KPI en 0. */}
         {a.horas_extra != null && a.horas_extra > 0 && (
-            <Tarjeta titulo="Horas extra por mes" icono={Clock}>
-                <SerieMeses datos={a.serie as never} series={[{ clave: 'horas_extra', nombre: 'Horas extra', tipo: 'barra' }]} alto={200} />
+            <Tarjeta titulo="Horas extra por mes" color="violeta" icono={Clock}>
+                <SerieMeses datos={a.serie as never} series={[{ clave: 'horas_extra', nombre: 'Horas extra', tipo: 'barra', color: PALETA.violeta.css }]} alto={200} />
             </Tarjeta>
         )}
 
         <Rejilla>
-            <Tarjeta titulo="Historial laboral" icono={History} subtitulo={`${fmtNum(h.salidas)} ${h.salidas === 1 ? 'salida registrada' : 'salidas registradas'}.`}
+            <Tarjeta titulo="Historial laboral" color="verde" icono={History} subtitulo={`${fmtNum(h.salidas)} ${h.salidas === 1 ? 'salida registrada' : 'salidas registradas'}.`}
                 tabla={vista(t[3])}>
                 <ol className="relative flex flex-col gap-3 border-l-2 border-border pl-4">
                     {[...h.periodos].reverse().map((pe, i) => (
@@ -244,7 +245,7 @@ const Metricas: React.FC<{ d: TrabajadorApi; hoy: string }> = ({ d, hoy }) => {
                     ))}
                 </ol>
             </Tarjeta>
-            <Tarjeta titulo="Documentos emitidos por Bóveda" icono={FileText} subtitulo="Contratos, amonestaciones, finiquitos, cartas y otros." tabla={vista(t[4])}>
+            <Tarjeta titulo="Documentos emitidos por Bóveda" color="cian" icono={FileText} subtitulo="Contratos, amonestaciones, finiquitos, cartas y otros." tabla={vista(t[4])}>
                 {p.emitidos.length ? (
                     <ul className="divide-y divide-border">
                         {p.emitidos.map(e => (

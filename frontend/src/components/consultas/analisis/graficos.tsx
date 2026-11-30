@@ -4,7 +4,7 @@
  * diseno.md), `isAnimationActive={!reduce}` en cada hijo animado de recharts, incluido el Tooltip (§9.1),
  * y cada gráfico se puede ver como tabla. Rediseño 2026-11-30 (dueño: «más diseño a la vista de Análisis»).
  */
-import React, { useId, useState } from 'react';
+import React, { createContext, useContext, useId, useState } from 'react';
 import {
     Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
@@ -14,6 +14,7 @@ import { cn } from '../../../utils/cn';
 import { Button } from '../../ui/Button';
 import { NumeroRodante } from '../../ui/NumeroRodante';
 import { mesCorto, type Celda } from './analisis';
+import { PALETA, type Color } from './colores';
 
 /** Colores de serie en orden fijo (identidad, nunca por rango). */
 export const COLOR_SERIE = ['var(--brand-primary)', 'var(--brand-secondary)', 'var(--muted-foreground)'] as const;
@@ -27,18 +28,29 @@ export const COLOR_CATEGORIA = ['var(--serie-1)', 'var(--serie-2)', 'var(--serie
 
 const TICK = { fill: 'var(--muted-foreground)', fontSize: 11 };
 
-/** Tile de ícono neutro (diseno-lols: íconos neutros salvo que comuniquen estado). */
 const TILE = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl';
+
+// ─── Color ──────────────────────────────────────────────────────────────────────────────────────
+
+/** Color de la tarjeta en curso: lo heredan las barras y rankings de adentro. */
+const ColorTarjeta = createContext<Color>('verde');
 
 // ─── Encabezado de la pestaña ───────────────────────────────────────────────────────────────────
 
 /** Pregunta que responde la pestaña + los filtros vigentes (jerarquía por tipografía, no por color). */
-export const EncabezadoPanel: React.FC<{ titulo: string; pregunta: string; filtros?: string; children?: React.ReactNode }> = ({ titulo, pregunta, filtros, children }) => (
-    <header className="flex flex-col gap-1 px-1 pt-2">
-        <h2 className="text-title font-bold tracking-tight text-foreground">{titulo}</h2>
-        <p className="text-body text-muted-foreground">{pregunta}</p>
-        {filtros && <p className="text-sm text-muted-foreground"><span className="font-semibold text-foreground">Viendo:</span> {filtros}</p>}
-        {children}
+export const EncabezadoPanel: React.FC<{ titulo: string; pregunta: string; filtros?: string; icono?: LucideIcon; color?: Color; children?: React.ReactNode }> = ({ titulo, pregunta, filtros, icono: Icono, color = 'verde', children }) => (
+    <header className="flex items-start gap-4 px-1 pt-2">
+        {Icono && (
+            <span className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-sm sm:h-14 sm:w-14', PALETA[color].circulo)}>
+                <Icono aria-hidden className="h-6 w-6 sm:h-7 sm:w-7" />
+            </span>
+        )}
+        <div className="flex min-w-0 flex-col gap-1">
+            <h2 className="text-title font-bold tracking-tight text-foreground">{titulo}</h2>
+            <p className="text-body text-muted-foreground">{pregunta}</p>
+            {filtros && <p className="text-sm text-muted-foreground"><span className="font-semibold text-foreground">Viendo:</span> {filtros}</p>}
+            {children}
+        </div>
     </header>
 );
 
@@ -50,17 +62,21 @@ export const Tarjeta: React.FC<{
     titulo: string;
     subtitulo?: React.ReactNode;
     icono?: LucideIcon;
+    /** Color del ícono, la franja y lo que va adentro (barras, rankings). */
+    color?: Color;
     className?: string;
     /** Si se da, la tarjeta ofrece «Tabla / Gráfico» (el gráfico nunca es la única forma de leer el dato). */
     tabla?: TablaVista;
     children: React.ReactNode;
-}> = ({ titulo, subtitulo, icono: Icono, className, tabla, children }) => {
+}> = ({ titulo, subtitulo, icono: Icono, color = 'verde', className, tabla, children }) => {
     const [verTabla, setVerTabla] = useState(false);
     return (
-        <section className={cn('min-w-0 rounded-3xl border border-border bg-card p-4 sm:p-6', className)}>
+        <ColorTarjeta.Provider value={color}>
+        <section className={cn('relative min-w-0 overflow-hidden rounded-3xl border border-border bg-card p-4 sm:p-6', className)}>
+            <span aria-hidden className={cn('pointer-events-none absolute inset-x-0 top-0 h-1', PALETA[color].franja)} />
             <header className="mb-4 flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-3">
-                    {Icono && <span className={cn(TILE, 'hidden bg-muted text-muted-foreground sm:flex')}><Icono aria-hidden className="h-[18px] w-[18px]" /></span>}
+                    {Icono && <span className={cn(TILE, 'h-8 w-8 rounded-full sm:h-9 sm:w-9', PALETA[color].circulo)}><Icono aria-hidden className="h-4 w-4 sm:h-[18px] sm:w-[18px]" /></span>}
                     <div className="min-w-0">
                         <h3 className="text-base font-semibold leading-snug text-foreground">{titulo}</h3>
                         {subtitulo && <p className="mt-0.5 text-sm text-muted-foreground">{subtitulo}</p>}
@@ -84,6 +100,7 @@ export const Tarjeta: React.FC<{
             </header>
             {tabla && verTabla ? <TablaSimple {...tabla} /> : children}
         </section>
+        </ColorTarjeta.Provider>
     );
 };
 
@@ -112,7 +129,7 @@ const TablaSimple: React.FC<TablaVista> = ({ columnas, filas, formato }) => (
 // ─── KPI ────────────────────────────────────────────────────────────────────────────────────────
 
 /** Minigráfico de la tendencia del rango (decorativo: la cifra y la tarjeta con tabla dicen el dato). */
-const Minigrafico: React.FC<{ valores: number[] }> = ({ valores }) => {
+const Minigrafico: React.FC<{ valores: number[]; color: Color }> = ({ valores, color }) => {
     const id = useId().replace(/:/g, '');
     const min = Math.min(...valores), max = Math.max(...valores);
     // Plano (p. ej. todo 0): una raya no dice nada, mejor nada.
@@ -123,16 +140,16 @@ const Minigrafico: React.FC<{ valores: number[] }> = ({ valores }) => {
     const linea = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
     const [ux, uy] = pts[pts.length - 1];
     return (
-        <svg aria-hidden viewBox={`0 0 ${W} ${H}`} className="hidden h-9 w-24 shrink-0 overflow-visible text-muted-foreground sm:block">
+        <svg aria-hidden viewBox={`0 0 ${W} ${H}`} className={cn('hidden h-10 w-28 shrink-0 overflow-visible sm:block', PALETA[color].trazo)}>
             <defs>
                 <linearGradient id={`mg-${id}`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="currentColor" stopOpacity={0.18} />
+                    <stop offset="0%" stopColor="currentColor" stopOpacity={0.3} />
                     <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
                 </linearGradient>
             </defs>
             <path d={`${linea} L${ux.toFixed(1)},${H} L${pts[0][0].toFixed(1)},${H} Z`} fill={`url(#mg-${id})`} />
-            <path d={linea} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
-            <circle cx={ux} cy={uy} r={2.75} className="fill-foreground" stroke="var(--card)" strokeWidth={1.5} />
+            <path d={linea} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+            <circle cx={ux} cy={uy} r={3.25} fill="currentColor" stroke="var(--card)" strokeWidth={1.5} />
         </svg>
     );
 };
@@ -145,20 +162,22 @@ export const Kpi: React.FC<{
     /** Texto ya formateado (porcentajes, montos, duraciones): no rueda. */
     texto?: string;
     detalle?: React.ReactNode;
-    /** «aviso» pinta en ámbar la cifra y el ícono cuando hay algo (> 0): es un pendiente. */
+    /** «aviso»: ámbar si hay algo (> 0, es un pendiente) y verde si está en 0 (al día); ignora `color`. */
     tono?: 'neutro' | 'aviso';
+    color?: Color;
     /** Valores del rango, mes a mes, para el minigráfico. */
     tendencia?: number[];
     /** Lleva a la grilla de Trabajadores con el filtro que explica la cifra. */
     onVer?: () => void;
-}> = ({ label, icono: Icono, n, texto, detalle, tono = 'neutro', tendencia, onVer }) => {
+}> = ({ label, icono: Icono, n, texto, detalle, tono = 'neutro', color = 'verde', tendencia, onVer }) => {
     const cifra = texto ?? (n == null ? '—' : null);
-    const avisa = tono === 'aviso' && (n ?? 0) > 0;
+    const c: Color = tono === 'aviso' ? (n == null ? 'neutro' : n > 0 ? 'ambar' : 'verde') : color;
+    const p = PALETA[c];
     const contenido = (
         <>
             <span className="flex w-full items-center gap-2.5">
                 {Icono && (
-                    <span className={cn(TILE, 'h-8 w-8 rounded-lg', avisa ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400' : 'bg-muted text-muted-foreground')}>
+                    <span className={cn(TILE, 'rounded-full shadow-sm', p.circulo)}>
                         <Icono aria-hidden className="h-4 w-4" />
                     </span>
                 )}
@@ -166,21 +185,24 @@ export const Kpi: React.FC<{
                 {onVer && <ArrowUpRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground opacity-50 transition-opacity duration-200 group-hover:opacity-100 group-hover:text-brand-primary" />}
             </span>
             <span className="mt-3 flex w-full items-end justify-between gap-2">
-                <span className={cn('block min-w-0 truncate text-title font-bold tabular-nums leading-none tracking-tight sm:text-headline',
-                    avisa ? 'text-amber-700 dark:text-amber-400' : 'text-foreground')}>
+                <span className={cn('block min-w-0 truncate text-title font-bold tabular-nums leading-none tracking-tight sm:text-headline', p.cifra)}>
                     {cifra ?? <NumeroRodante value={n as number} />}
                 </span>
-                {tendencia && <Minigrafico valores={tendencia} />}
+                {tendencia && <Minigrafico valores={tendencia} color={c} />}
             </span>
             {detalle && <span className="mt-2 block text-sm leading-snug text-muted-foreground">{detalle}</span>}
         </>
     );
-    const base = 'relative flex min-w-0 flex-col items-start rounded-3xl border border-border bg-card p-4 text-left sm:p-5';
-    if (!onVer) return <div className={base}>{contenido}</div>;
+    const base = cn('relative flex min-w-0 flex-col items-start overflow-hidden rounded-3xl border border-border bg-card bg-gradient-to-br to-transparent to-60% p-4 pt-5 text-left sm:p-5 sm:pt-6', p.tinte);
+    const conFranja = (<>
+        <span aria-hidden className={cn('pointer-events-none absolute inset-x-0 top-0 h-1', p.franja)} />
+        {contenido}
+    </>);
+    if (!onVer) return <div className={base}>{conFranja}</div>;
     return (
         <Button variant="ghost" onClick={onVer} title="Ver estos trabajadores"
-            className={cn(base, 'group h-auto justify-start whitespace-normal font-normal hover:border-brand-primary/40 hover:bg-card hover:shadow-[var(--shadow-md)] focus-visible:ring-offset-0')}>
-            {contenido}
+            className={cn(base, 'group h-auto justify-start whitespace-normal font-normal hover:bg-card hover:shadow-[var(--shadow-md)] focus-visible:ring-offset-0')}>
+            {conFranja}
         </Button>
     );
 };
@@ -227,8 +249,9 @@ export const BarrasH: React.FC<{
     color?: string;
     vacio?: string;
     participacion?: boolean;
-}> = ({ datos, formato = n => n.toLocaleString('es-CL'), onElegir, max = 12, color = COLOR_SERIE[0], vacio = 'Sin datos con estos filtros', participacion = false }) => {
+}> = ({ datos, formato = n => n.toLocaleString('es-CL'), onElegir, max = 12, color, vacio = 'Sin datos con estos filtros', participacion = false }) => {
     const reduce = useReducedMotion();
+    const claseBarra = PALETA[useContext(ColorTarjeta)].barra;
     if (!datos.length) return <p className="py-8 text-center text-sm text-muted-foreground">{vacio}</p>;
     const visibles: Barra[] = datos.length > max
         ? [...datos.slice(0, max - 1), { id: null, etiqueta: `Otras (${datos.length - max + 1})`, valor: datos.slice(max - 1).reduce((s, d) => s + d.valor, 0) }]
@@ -240,6 +263,7 @@ export const BarrasH: React.FC<{
         <ol className="-mx-2 flex flex-col">
             {visibles.map((b, i) => {
                 const pct = tope > 0 ? Math.max((b.valor / tope) * 100, b.valor > 0 ? 1.5 : 0) : 0;
+                const otras = b.id === null && b.etiqueta.startsWith('Otras');
                 const fila = (
                     <>
                         <span className="flex w-full items-baseline justify-between gap-3">
@@ -252,8 +276,9 @@ export const BarrasH: React.FC<{
                                 {clicable(b) && <ChevronRight aria-hidden className="h-3.5 w-3.5 self-center text-muted-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100" />}
                             </span>
                         </span>
-                        <span className="mt-1.5 block h-2 w-full overflow-hidden rounded-full bg-muted">
-                            <motion.span className="block h-full origin-left rounded-full" style={{ width: `${pct}%`, background: b.id === null && b.etiqueta.startsWith('Otras') ? 'var(--muted-foreground)' : color }}
+                        <span className="mt-1.5 block h-2.5 w-full overflow-hidden rounded-full bg-muted">
+                            <motion.span className={cn('block h-full origin-left rounded-full', !color && (otras ? PALETA.neutro.barra : claseBarra))}
+                                style={{ width: `${pct}%`, background: color ? (otras ? 'var(--muted-foreground)' : color) : undefined }}
                                 initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }}
                                 transition={{ duration: 0.5, delay: Math.min(i * 0.03, 0.3), ease: [0.23, 1, 0.32, 1] }} />
                         </span>
@@ -285,6 +310,7 @@ export const ListaPersonas: React.FC<{
     onVer: (id: number) => void;
     vacio: string;
 }> = ({ filas, onVer, vacio }) => {
+    const pal = PALETA[useContext(ColorTarjeta)];
     if (!filas.length) return <p className="py-8 text-center text-sm text-muted-foreground">{vacio}</p>;
     const tope = Math.max(...filas.map(f => f.n), 0);
     return (
@@ -294,7 +320,7 @@ export const ListaPersonas: React.FC<{
                     <Button variant="ghost" onClick={() => onVer(p.id)} title="Ver todas sus métricas"
                         className="group h-auto w-full justify-start gap-3 rounded-xl px-2 py-2 text-left font-normal hover:bg-muted/60 focus-visible:ring-offset-0">
                         <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-label font-bold',
-                            i < 3 ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground')} aria-hidden>
+                            i < 3 ? pal.circulo : 'bg-muted text-muted-foreground')} aria-hidden>
                             {iniciales(p.nombre)}
                         </span>
                         <span className="min-w-0 flex-1">
@@ -305,7 +331,7 @@ export const ListaPersonas: React.FC<{
                                 <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">{p.valor}</span>
                             </span>
                             <span className="mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                                <span className="block h-full rounded-full bg-muted-foreground/60" style={{ width: `${tope > 0 ? (p.n / tope) * 100 : 0}%` }} />
+                                <span className={cn('block h-full rounded-full', pal.barra)} style={{ width: `${tope > 0 ? (p.n / tope) * 100 : 0}%` }} />
                             </span>
                             {p.nota && <span className="mt-1 block text-label text-muted-foreground">{p.nota}</span>}
                         </span>

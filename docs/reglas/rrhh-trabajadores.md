@@ -711,6 +711,13 @@ obra, cargo y categoría se ocultan: no aplican a una persona). Mismo permiso `t
   `--brand-secondary`, las cantidades en verde.
 - Tarjetas en dos columnas **tipo mampostería** (`Rejilla` con `columns-2`): una lista corta no deja hueco al lado de una larga.
 - Tablas de «Tabla» con encabezado verde + texto blanco (excepción de encabezados del DS).
+- **Color (dueño 2026-11-30: «métele más color, da pena»)** — excepción pedida al «neutro» del DS, solo en Análisis:
+  paleta `colores.ts` (`PALETA`: verde, azul, violeta, cian, naranja, rosa, ámbar, rojo, neutro). Cada KPI y tarjeta
+  lleva `color`: círculo SÓLIDO con ícono blanco (como el Inicio), franja de 4 px arriba, cifra en rampa 700/300,
+  tinte suave en degradado (KPI) y minigráfico/barras/rankings del mismo color (las barras lo heredan de la
+  tarjeta por contexto). Cada pestaña tiene su color en el encabezado (Dotación verde, Rotación violeta,
+  Asistencia azul, Perfil ámbar, Costos cian). Significado que se mantiene: `tono="aviso"` = ámbar si hay algo y
+  verde si está en 0; rojo solo para «No recontratar».
 
 ## Saldo de vacaciones (feriado legal, mig 164 — 2026-11-30)
 
