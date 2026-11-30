@@ -60,7 +60,7 @@ export const Tarjeta: React.FC<{
         <section className={cn('min-w-0 rounded-3xl border border-border bg-card p-4 sm:p-6', className)}>
             <header className="mb-4 flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-3">
-                    {Icono && <span className={cn(TILE, 'bg-muted text-muted-foreground')}><Icono aria-hidden className="h-[18px] w-[18px]" /></span>}
+                    {Icono && <span className={cn(TILE, 'hidden bg-muted text-muted-foreground sm:flex')}><Icono aria-hidden className="h-[18px] w-[18px]" /></span>}
                     <div className="min-w-0">
                         <h3 className="text-base font-semibold leading-snug text-foreground">{titulo}</h3>
                         {subtitulo && <p className="mt-0.5 text-sm text-muted-foreground">{subtitulo}</p>}

@@ -252,15 +252,15 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
                             ))}
                         </div>
                         {/* En el celular desde/hasta van en su propia fila y se reparten el ancho (a 360 px no caben fijos). */}
-                        <div className="flex w-full items-center gap-2 sm:w-auto">
+                        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
                             <CalendarRange aria-hidden className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" />
                             <label className="sr-only" htmlFor="an-desde">Desde</label>
                             <input id="an-desde" type="month" value={filtros.desde} max={filtros.hasta}
-                                onChange={e => e.target.value && cambiar({ desde: e.target.value })} className={cn(CLASE_CAMPO, 'h-10 flex-1 px-2.5 sm:w-[11.5rem] sm:flex-none sm:px-3')} />
+                                onChange={e => e.target.value && cambiar({ desde: e.target.value })} className={cn(CLASE_CAMPO, 'h-10 sm:w-[11.5rem] sm:flex-none')} />
                             <span className="hidden text-sm text-muted-foreground sm:inline">a</span>
                             <label className="sr-only" htmlFor="an-hasta">Hasta</label>
                             <input id="an-hasta" type="month" value={filtros.hasta} max={hoy.slice(0, 7)}
-                                onChange={e => e.target.value && cambiar({ hasta: e.target.value })} className={cn(CLASE_CAMPO, 'h-10 flex-1 px-2.5 sm:w-[11.5rem] sm:flex-none sm:px-3')} />
+                                onChange={e => e.target.value && cambiar({ hasta: e.target.value })} className={cn(CLASE_CAMPO, 'h-10 sm:w-[11.5rem] sm:flex-none')} />
                         </div>
                         <div className="ml-auto flex items-center gap-2">
                             {pestana !== 'trabajador' && filtrosActivos(filtros) > 0 && (
