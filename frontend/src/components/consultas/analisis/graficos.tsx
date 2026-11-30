@@ -17,6 +17,13 @@ import { mesCorto, type Celda } from './analisis';
 /** Colores de serie en orden fijo (identidad, nunca por rango). */
 export const COLOR_SERIE = ['var(--brand-primary)', 'var(--brand-secondary)', 'var(--muted-foreground)'] as const;
 
+/**
+ * Categorías de un mismo total (barras apiladas: faltas · licencias · vacaciones · otras). Tokens `--serie-1..4`
+ * de index.css: paleta categórica validada con el validador de dataviz en claro y oscuro (en claro dos colores
+ * quedan bajo 3:1 contra la tarjeta → siempre con leyenda y vista de tabla).
+ */
+export const COLOR_CATEGORIA = ['var(--serie-1)', 'var(--serie-2)', 'var(--serie-3)', 'var(--serie-4)'] as const;
+
 const TICK = { fill: 'var(--muted-foreground)', fontSize: 11 };
 
 // ─── Tarjeta ────────────────────────────────────────────────────────────────────────────────────
@@ -197,7 +204,9 @@ export const SerieMeses: React.FC<{
     formato?: (n: number) => string;
     formatoEje?: (n: number) => string;
     alto?: number;
-}> = ({ datos, series, formato = n => n.toLocaleString('es-CL'), formatoEje, alto = 240 }) => {
+    /** Barras apiladas (partes de un mismo total). Con 2 px de separación entre segmentos. */
+    apilar?: boolean;
+}> = ({ datos, series, formato = n => n.toLocaleString('es-CL'), formatoEje, alto = 240, apilar = false }) => {
     const reduce = useReducedMotion();
     const filas = datos.map(d => ({ ...d, etiqueta: mesCorto(d.mes) }));
     const colorDe = (s: Serie, i: number) => s.color ?? COLOR_SERIE[i % COLOR_SERIE.length];
@@ -228,7 +237,10 @@ export const SerieMeses: React.FC<{
                                     items={(payload as ItemTooltip[]).map(p => ({ nombre: String(p.name), valor: formato(Number(p.value) || 0), color: p.color }))} />;
                             }} />
                         {series.map((s, i) => s.tipo === 'barra' ? (
-                            <Bar key={s.clave} dataKey={s.clave} name={s.nombre} fill={colorDe(s, i)} radius={[4, 4, 0, 0]} maxBarSize={28}
+                            <Bar key={s.clave} dataKey={s.clave} name={s.nombre} fill={colorDe(s, i)} maxBarSize={28}
+                                stackId={apilar ? 'pila' : undefined}
+                                radius={!apilar || i === series.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
+                                stroke={apilar ? 'var(--card)' : undefined} strokeWidth={apilar ? 2 : 0}
                                 isAnimationActive={!reduce} animationDuration={500} />
                         ) : (
                             <Line key={s.clave} dataKey={s.clave} name={s.nombre} type="monotone" stroke={colorDe(s, i)} strokeWidth={2}

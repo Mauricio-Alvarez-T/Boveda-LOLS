@@ -714,6 +714,7 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
                         empresas={empresaOptions}
                         cargos={cargoOptions}
                         onVerTrabajadores={params => irASeccion('trabajadores', params)}
+                        onAbrirFicha={setQuickViewId}
                     />
                 </React.Suspense>
             ) : seccion === 'solicitudes' ? (
@@ -1083,6 +1084,7 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
                     workerId={quickViewId}
                     onClose={() => setQuickViewId(null)}
                     onUpdate={() => performSearch(true)}
+                    onVerMetricas={id => { setQuickViewId(null); irASeccion('analisis', { vista: 'trabajador', trabajador: String(id) }); }}
                 />
             )}
 

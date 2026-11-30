@@ -384,6 +384,12 @@
   --popover: #FFFFFF;
   --popover-foreground: #1D1D1F;
 
+  /* Series de gráficos (categorías de un mismo total; Análisis → Por trabajador). Paleta categórica validada
+     con el validador de dataviz: azul, naranjo, aqua, amarillo. */
+  --serie-1: #2a78d6;
+  --serie-2: #eb6834;
+  --serie-3: #1baf7a;
+  --serie-4: #eda100;
   --success: #029E4D;
   --success-foreground: #FFFFFF;
   --warning: #FF9F0A;
@@ -435,6 +441,10 @@
   --popover: #1C1C1E;
   --popover-foreground: #F5F5F7;
 
+  --serie-1: #3987e5;
+  --serie-2: #d95926;
+  --serie-3: #199e70;
+  --serie-4: #c98500;
   --success: #30D158;
   --success-foreground: #06250F;
   --warning: #FF9F0A;

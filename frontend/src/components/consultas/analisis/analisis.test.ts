@@ -1,11 +1,149 @@
 import {
     destinoGrilla, filtrosActivos, filtrosIniciales, fmtDuracion, fmtPct, mesCorto, paramsApi, rangoActivo, rangoRapido,
     tablasDe, textoRango, type CostosApi, type DotacionApi, type PerfilApi,
+    agregarReciente, buscarPersonas, CLAVE_RECIENTES, fechaCorta, guardarRecientes, indexarPersonas, leerRecientes,
+    MAX_RECIENTES, nombreCompleto, trabajadorDesdeUrl, vistaDesdeUrl, type Persona, type TrabajadorApi,
 } from './analisis';
 import { construirLibroAnalisis, nombreHoja } from './excelAnalisis';
 
 const HOY = '2026-11-27';
 const FILTROS = { desde: '2025-12', hasta: '2026-11', fecha_desde: '2025-12-01', fecha_hasta: HOY, empresa_id: null, obra_id: null, cargo_id: null, categoria: null };
+
+describe('Por trabajador: URL', () => {
+    it('vista válida o Dotación; trabajador solo entero positivo', () => {
+        expect(vistaDesdeUrl('trabajador')).toBe('trabajador');
+        expect(vistaDesdeUrl('rotacion')).toBe('rotacion');
+        expect(vistaDesdeUrl('basura')).toBe('dotacion');
+        expect(vistaDesdeUrl(null)).toBe('dotacion');
+        expect(trabajadorDesdeUrl('42')).toBe(42);
+        expect(trabajadorDesdeUrl('0')).toBeNull();
+        expect(trabajadorDesdeUrl('4.5')).toBeNull();
+        expect(trabajadorDesdeUrl('abc')).toBeNull();
+        expect(trabajadorDesdeUrl(null)).toBeNull();
+    });
+});
+
+describe('Por trabajador: buscador', () => {
+    const p = (id: number, nombres: string, ap: string, rut: string, activo = true, cargo = 'Jornal'): Persona =>
+        ({ id, nombres, apellido_paterno: ap, apellido_materno: null, rut, activo, cargo, obra: 'Obra A', empresa: 'LOLS' });
+    const indice = indexarPersonas([
+        p(1, 'José', 'Muñoz', '12.345.678-9'),
+        p(2, 'Ana', 'Pérez', '9.876.543-2', false),
+        p(3, 'Anahí', 'Soto', '15.111.222-3'),
+    ]);
+
+    it('busca sin tildes y por RUT sin puntos', () => {
+        expect(buscarPersonas(indice, 'jose munoz').map(x => x.id)).toEqual([1]);
+        expect(buscarPersonas(indice, '12345678').map(x => x.id)).toEqual([1]);
+        expect(buscarPersonas(indice, '')).toEqual([]);
+    });
+
+    it('incluye desvinculados; a igual puntaje van primero los activos', () => {
+        // «ana» es prefijo de «Ana» (desvinculada) y de «Anahí» (activa): mismo puntaje → la activa primero.
+        expect(buscarPersonas(indice, 'ana').map(x => x.id)).toEqual([3, 2]);
+        expect(buscarPersonas(indice, 'perez')[0]).toMatchObject({ id: 2, activo: false });
+    });
+
+    it('respeta el máximo de sugerencias', () => {
+        expect(buscarPersonas(indice, 'jornal', 2)).toHaveLength(2);
+    });
+
+    it('nombreCompleto y fechaCorta', () => {
+        expect(nombreCompleto({ nombres: 'Ana', apellido_paterno: 'Pérez', apellido_materno: null })).toBe('Ana Pérez');
+        expect(nombreCompleto({ nombres: null, apellido_paterno: null, apellido_materno: null })).toBe('Sin nombre');
+        expect(fechaCorta('2026-11-27')).toBe('27-11-2026');
+        expect(fechaCorta(null)).toBe('—');
+    });
+});
+
+describe('Por trabajador: vistos recientemente', () => {
+    const memoria = () => {
+        const m = new Map<string, string>();
+        return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => { m.set(k, v); } };
+    };
+
+    it('agrega al frente, sin repetir y con máximo', () => {
+        let l = agregarReciente([], { id: 1, nombre: 'A', detalle: '' });
+        l = agregarReciente(l, { id: 2, nombre: 'B', detalle: '' });
+        l = agregarReciente(l, { id: 1, nombre: 'A', detalle: '' });
+        expect(l.map(r => r.id)).toEqual([1, 2]);
+        for (let i = 10; i < 30; i++) l = agregarReciente(l, { id: i, nombre: String(i), detalle: '' });
+        expect(l).toHaveLength(MAX_RECIENTES);
+    });
+
+    it('guarda y lee por usuario; tolera storage roto o vacío', () => {
+        const st = memoria();
+        guardarRecientes(6, [{ id: 1, nombre: 'A', detalle: 'J' }], st);
+        expect(leerRecientes(6, st)).toEqual([{ id: 1, nombre: 'A', detalle: 'J' }]);
+        expect(leerRecientes(7, st)).toEqual([]);
+        st.setItem(CLAVE_RECIENTES + 8, '{roto');
+        expect(leerRecientes(8, st)).toEqual([]);
+        st.setItem(CLAVE_RECIENTES + 9, JSON.stringify([{ id: 'x' }, { id: 3, nombre: 'C', detalle: '' }]));
+        expect(leerRecientes(9, st).map(r => r.id)).toEqual([3]);
+        expect(leerRecientes(null, st)).toEqual([]);
+        expect(leerRecientes(6, null)).toEqual([]);
+        const lanza = { getItem: () => { throw new Error('bloqueado'); }, setItem: () => { throw new Error('bloqueado'); } };
+        expect(leerRecientes(6, lanza)).toEqual([]);
+        expect(() => guardarRecientes(6, [], lanza)).not.toThrow();
+    });
+});
+
+describe('Por trabajador: tablas del Excel', () => {
+    const d: TrabajadorApi = {
+        filtros: FILTROS, generado_en: '',
+        trabajador: {
+            id: 7, rut: '1-9', nombres: 'Ana', apellido_paterno: 'Pérez', apellido_materno: null, activo: true,
+            cargo_id: 3, cargo: 'Jornal', obra_id: 5, obra: 'Obra A', obra_finalizada: false, empresa_id: 1, empresa: 'E',
+            categoria: 'obra', fecha_ingreso: '2026-06-01', fecha_desvinculacion: null, fecha_termino_contrato: null,
+            no_recontratar: false, causal_actual: null,
+        },
+        historial: {
+            periodos: [
+                { desde: '2025-01-01', hasta: '2025-03-31', causal: 'Renuncia', no_recontratar: false, volvio: true, obra: 'B', cargo: 'Jornal', empresa: 'E', actual: false },
+                { desde: '2026-06-01', hasta: null, causal: null, no_recontratar: false, volvio: false, obra: 'Obra A', cargo: 'Jornal', empresa: 'E', actual: true },
+            ],
+            antiguedad_actual_dias: 179, antiguedad_total_dias: 268, reingresos: 1, salidas: 1,
+        },
+        asistencia: {
+            registros: 4, ausencias: 2, faltas: 2, licencias: 0, vacaciones: 1, otras: 0, ausentismo: 50,
+            ausentismo_obra: 5, ausentismo_cargo: 6,
+            serie: [{ mes: '2026-11', registros: 4, ausencias: 2, faltas: 2, licencias: 0, vacaciones: 1, otras: 0, ausentismo: 50 }],
+            estados: [], faltas_por_dia: [{ etiqueta: 'Lunes', n: 1 }, { etiqueta: 'Viernes', n: 1 }],
+            racha_faltas: { dias: 2, desde: '2026-11-20', hasta: '2026-11-23' }, ultima_falta: '2026-11-23', horas_extra: null,
+        },
+        papeles: {
+            obligatorios: 4, obligatorios_cargados: 3, vencidos: 1, por_vencer: 0, dias_por_vencer: 30,
+            ficha_incompleta: { contrato: false, pago: true, tallas: false },
+            emitidos: [{ codigo: 'AMONESTACION', nombre: 'Amonestación', total: 2, firmados: 1, en_rango: 1, ultimo: '2026-11-10' }],
+            amonestaciones: 2, amonestaciones_rango: 1,
+        },
+        costo: null,
+    };
+
+    it('resumen, asistencia mensual, días, historial y documentos; sin horas extra ni costo si no vienen', () => {
+        const t = tablasDe('trabajador', d);
+        expect(t.map(x => x.nombre)).toEqual(['Resumen', 'Asistencia mensual', 'Faltas por día', 'Historial laboral', 'Documentos emitidos']);
+        expect(t[0].filas).toContainEqual(['Trabajador', 'Ana Pérez']);
+        expect(t[0].filas).toContainEqual(['Racha más larga de faltas (días hábiles)', 2]);
+        expect(t[0].filas.some(f => String(f[0]).startsWith('Horas extra') || String(f[0]).startsWith('Costo'))).toBe(false);
+        expect(t[1].columnas).not.toContain('Horas extra');
+        expect(t[3].filas[1]).toEqual(['01-06-2026', 'En curso', 'Obra A', 'Jornal', 'E', null, '']);
+        expect(t[4].filas[0]).toEqual(['Amonestación', 2, 1, 1, '10-11-2026']);
+    });
+
+    it('con horas extra y costo los suma', () => {
+        const con: TrabajadorApi = {
+            ...d,
+            asistencia: { ...d.asistencia, horas_extra: 3, serie: d.asistencia.serie.map(m => ({ ...m, horas_extra: 3 })) },
+            costo: { estimado: true, sueldo_base: 600000, bono_colacion: 50000, bono_movilizacion: 50000, total_mensual: 700000, sin_dato: false },
+        };
+        const t = tablasDe('trabajador', con);
+        expect(t[0].filas).toContainEqual(['Horas extra del rango', 3]);
+        expect(t[0].filas).toContainEqual(['Costo mensual estimado del cargo', 700000]);
+        expect(t[1].columnas[t[1].columnas.length - 1]).toBe('Horas extra');
+        expect(construirLibroAnalisis(t, { titulo: 'Métricas de Ana Pérez', subtitulo: 'x' }).getWorksheet('Resumen')).toBeTruthy();
+    });
+});
 
 describe('rangos y filtros', () => {
     it('rangos rápidos', () => {

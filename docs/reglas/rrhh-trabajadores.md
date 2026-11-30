@@ -649,12 +649,54 @@ ignora. Siempre fuera `es_prueba = 1` (trabajador y obra). Empresa/obra/cargo ap
 historial de bajas, así que también salen quienes ya volvieron. Ojo: la grilla filtra por la obra ACTUAL de la ficha y
 oculta las obras finalizadas, así que «salidas de la obra X» puede mostrar menos personas que la barra.
 
+### Por trabajador (2026-11-30, sin migración)
+
+Pestaña **«Por trabajador»**: todas las métricas de UNA persona en el rango de meses elegido (los filtros de empresa,
+obra, cargo y categoría se ocultan: no aplican a una persona). Mismo permiso `trabajadores.analisis.ver`.
+
+- **URL** (link propio y «Atrás»): `/consultas?tab=analisis&vista=trabajador&trabajador=<id>`. `vista` también guarda
+  la pestaña en las otras (`vista=rotacion`…). `useSeccionGestiones.irA` borra `vista` y `trabajador` al salir del
+  Análisis.
+- **Cómo se llega**:
+  - Buscador con sugerencias (`GET /personas`, motor `utils/busquedaTrabajadores`: sin tildes, RUT sin puntos;
+    incluye desvinculados; a igual puntaje, los activos primero).
+  - **Vistos recientemente**: los últimos 8, por usuario y navegador (`localStorage`
+    `boveda.analisis.recientes.<id>`, comodidad: sin storage no aparece). Se anota al cargar sus datos.
+  - Nombres clicables en Asistencia: «Más faltas», «Más ausentismo» (mín. 10 días registrados) y «Más horas
+    extra» (con su permiso).
+  - Botón **«Métricas»** en la ficha (`WorkerQuickView`) de Gestiones y de Asistencia, si tiene el permiso.
+  - Desde «Por trabajador», «Abrir ficha» abre la ficha de Gestiones.
+- **Qué muestra** (`GET /trabajador/:id`; 404 si no existe o es de prueba):
+  - **Ficha mínima**: nombre, RUT, cargo, obra (y si está finalizada), empresa, categoría, estado, «No recontratar»,
+    contrato a plazo. Nunca dirección, cuenta, AFP ni otros datos personales.
+  - **Historial laboral**: períodos con causal de salida (`labelCausal`), «volvió», «No recontratar» y la foto
+    obra/cargo/empresa de la baja. **Nunca el `detalle` interno.** Antigüedad del período actual y total (períodos
+    solapados del flujo viejo de reactivar se unen, no se suman dos veces), salidas y reingresos.
+  - **Asistencia del rango**, lunes a viernes con la fila vigente, como el resto del Análisis:
+    - Por eso **puede diferir de la ficha** (`/trabajadores/:id/resumen` cuenta todos los días); la pantalla lo
+      dice.
+    - Ausencias por mes apiladas (faltas · licencias · vacaciones · otras).
+    - Ausentismo comparado con el de su obra actual y el de su cargo (mismas reglas y rango).
+    - Faltas por día de la semana.
+    - **Racha** = más faltas en días hábiles seguidos: viernes y el lunes siguiente cuentan como seguidos; los
+      feriados no se saltan.
+    - Última falta.
+    - Horas extra, solo con `asistencia.horas_extra.ver` (sin él, el backend devuelve `null`).
+  - **Papeles**:
+    - Obligatorios cargados/total, vencidos y por vencer (30 días).
+    - Ficha incompleta (criterio `FALTA_DATO`).
+    - Documentos emitidos por Bóveda (`origen = 'generado'`) por tipo: emitidos, firmados, en el rango y último.
+    - Amonestaciones, en total y en el rango.
+  - **Costo estimado del cargo**, solo con `cargos.sueldo.ver` (sin él, `null`).
+- **Excel** de la persona: Resumen, Asistencia mensual, Faltas por día, Historial laboral y Documentos emitidos.
+
 **Archivos**: `backend/src/services/analisisTrabajadores.service.js` (consultas, una tras otra: pool de 10),
 `backend/src/utils/analisisCalculos.js` (puro), `backend/src/routes/analisis-trabajadores.routes.js`
-(`/api/analisis-trabajadores/{dotacion,rotacion,asistencia,perfil,costos}`), `frontend/src/components/consultas/
-analisis/` (`analisis.ts` puro + tablas del Excel, `graficos.tsx`, `excelAnalisis.ts` perezoso,
-`AnalisisTrabajadores.tsx`, cargado con `React.lazy`). Tests: `backend/tests/analisis_trabajadores.test.js`,
-`analisis.test.ts`.
+(`/api/analisis-trabajadores/{dotacion,rotacion,asistencia,perfil,costos,personas,trabajador/:id}`),
+`frontend/src/components/consultas/analisis/` (`analisis.ts` puro + tablas del Excel, `graficos.tsx`,
+`excelAnalisis.ts` perezoso, `AnalisisTrabajadores.tsx` cargado con `React.lazy`, `PanelTrabajador.tsx`,
+`BuscadorPersona.tsx`). Colores de categorías: tokens `--serie-1..4` de `index.css`. Tests:
+`backend/tests/analisis_trabajadores.test.js`, `analisis.test.ts`.
 
 ## Documentos laborales generados por Bóveda (plan Gestiones B2, mig 110 — 2026-09-11)
 

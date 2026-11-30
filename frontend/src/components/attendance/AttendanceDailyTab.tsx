@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     CheckSquare, Users, CalendarDays, CalendarRange, ChevronDown,
     AlertTriangle, FileDown, Search, X, Save, Lock, ClipboardX
@@ -56,6 +57,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
     // Picker propio de Asistencia: solo obras con participa_asistencia (mig 075).
     const obrasAsistencia = useMemo(() => obras.filter(o => !flagOff(o.participa_asistencia)), [obras]);
     const { hasPermission } = useAuth();
+    const navigate = useNavigate();
     const canTakeGlobal = hasPermission('asistencia.tomar.global');
     // Gate financiero: HE es insumo de pago. Sin este permiso se ocultan los
     // 3 inputs de horas extra (compact lg, compact md, expanded detail).
@@ -788,6 +790,10 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                     setQuickViewId(null);
                     const w = workers.find(w => w.id === id);
                     if (w) { setSelectedWorker(w); setModalType('docs'); }
+                }}
+                onVerMetricas={(id) => {
+                    setQuickViewId(null);
+                    navigate(`/consultas?tab=analisis&vista=trabajador&trabajador=${id}`);
                 }}
             />
 
