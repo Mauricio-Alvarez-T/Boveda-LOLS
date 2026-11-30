@@ -698,6 +698,77 @@ obra, cargo y categoría se ocultan: no aplican a una persona). Mismo permiso `t
 `BuscadorPersona.tsx`). Colores de categorías: tokens `--serie-1..4` de `index.css`. Tests:
 `backend/tests/analisis_trabajadores.test.js`, `analisis.test.ts`.
 
+## Saldo de vacaciones (feriado legal, mig 164 — 2026-11-30)
+
+Pedido del dueño tras comparar con Buk/Talana: Bóveda ya registraba las vacaciones (estado `V`) pero no sabía cuántos
+días le quedan a cada uno, y el finiquito obligaba a digitar el feriado proporcional a mano (§10.3 del plan Gestiones).
+**El saldo se CALCULA cada vez**; la tabla solo guarda lo que el cálculo no puede saber.
+
+- **Ganado** (`utils/vacacionesCalculos.ganado`): 1,25 días hábiles por mes completo + 1,25/30 por día suelto (15 al
+  año), ambos extremos inclusive. Es el mismo cálculo de la DT para el proporcional (art. 67 y 73).
+- **Desde cuándo**: el día siguiente al **saldo inicial** vigente si su fecha de corte es ≥ el ingreso del período
+  actual; si no, el **ingreso del período actual** (`trabajadores.fecha_ingreso`). Reingreso: el período anterior se
+  pagó en su finiquito → el saldo parte de nuevo y un saldo inicial anterior al ingreso no vale.
+- **Usado**: días con `V` en `asistencias` (fila vigente, `VIGENTE` como el Análisis) que caen **lunes a viernes y no
+  son feriado** (art. 69: el sábado es inhábil para el feriado). Feriados = tabla `feriados` **sin `tipo='obra'`**
+  (`feriadosEntre(…, { sinObra: true })`). Hasta hoy = **tomados**; después = **programados**. El período `V` sigue
+  marcando todos los días corridos (no se tocó `crearPeriodo`); el saldo solo descuenta los hábiles. Una licencia
+  encima de las vacaciones gana la fila (regla LM) y no descuenta.
+- **Disponible** = saldo inicial + ganado − tomados + ajustes. «Después de lo programado» = disponible − programados.
+  Puede ser negativo (vacaciones adelantadas: ámbar, no bloquea).
+- **Ajustes** (`tipo='ajuste'`, ± con motivo obligatorio, p. ej. feriado progresivo del art. 68, que v1 NO calcula
+  solo): cuentan los del período actual cargados **después** (id mayor) del saldo inicial vigente; cargar un saldo
+  nuevo los absorbe.
+- **Derecho**: antes del año del período actual la ficha dice «Puede exigirlas desde …» (el saldo igual se muestra).
+- **Acumula** (art. 70): disponible > 30 días hábiles (más de 2 períodos) → alerta.
+- **Saldo sin cargar**: sin saldo inicial y con ingreso > 30 días antes de su primera fila de asistencia en Bóveda
+  (o de hoy si no tiene) → el número puede venir inflado (vacaciones tomadas antes de Bóveda).
+- **Proporcional al término** (`/proporcional`): días hábiles = disponible al día de la baja (lo programado después
+  no existe); a corridos con el método DT (desde el día siguiente a la baja se recorren los hábiles enteros sumando
+  sábados, domingos y feriados en medio; la fracción al final). Monto = **sueldo base del cargo / 30 × corridos**,
+  redondeado, **solo con `cargos.sueldo.ver`** (si no, `monto: null`). **No incluye gratificación** ni otros fijos:
+  pendiente que RRHH (Daphne) confirme la base; la línea es editable.
+
+### Tabla `vacaciones_movimientos` (mig 164)
+`id, trabajador_id (FK CASCADE), tipo ENUM('saldo_inicial','ajuste'), fecha, dias DECIMAL(6,2), motivo, creado_por,
+creado_en, anulado_en, anulado_por`. Solo inserción: corregir = anular (`anulado_en`) y cargar otra. El saldo inicial
+vigente es el último no anulado. Sin la mig (1146) el saldo se calcula igual desde el ingreso y las escrituras dan
+409 `MIGRACION_PENDIENTE`.
+
+### API `/api/vacaciones` (`routes/vacaciones.routes.js`, `services/vacaciones.service.js`)
+| Ruta | Permiso |
+|---|---|
+| `GET /trabajador/:id` saldo + movimientos (`cuenta` = si entra hoy al saldo) | `trabajadores.ver` o `asistencia.periodo.crear` |
+| `GET /trabajador/:id/simular?desde&hasta` hábiles del rango, `nuevos` (sin los que ya eran V) y `queda` | `asistencia.periodo.crear` |
+| `GET /trabajador/:id/proporcional?fecha` (default: la baja) | `documentos.laborales.emitir` (+ `cargos.sueldo.ver` para el monto) |
+| `GET /pendientes` (activos sin prueba: `acumulan`, `sin_saldo`) · `GET /plantilla` | `vacaciones.ajustar` |
+| `POST /saldos-iniciales` `{fecha_corte, filas:[{rut, dias}]}` ≤ 500, **todo o nada** (400 `FILAS_CON_PROBLEMAS` + `problemas[]`) | `vacaciones.ajustar` |
+| `POST /trabajador/:id/movimientos` `{tipo, fecha?, dias, motivo?}` · `DELETE /movimientos/:mid` (anula) | `vacaciones.ajustar` |
+
+RUT se compara sin puntos, guion ni espacios. Fechas futuras y anteriores al ingreso: 400. Log manual sin montos.
+Los cálculos en lote (`calcular`) usan 4 queries para N trabajadores (sin N+1).
+
+### Dónde se ve
+- **Ficha** (`WorkerQuickView` → `vacaciones/SeccionVacaciones`): disponible, tomados, programados, chips (acumula,
+  adelantadas, saldo sin cargar, desde cuándo puede exigirlas) y movimientos; con `vacaciones.ajustar` «Saldo al
+  corte» / «Ajustar» (`AjusteVacacionesModal`) y anular. La sección «Asistencia» sigue contando las vacaciones en
+  días **corridos** (rótulo «días corridos»).
+- **Calendario** (`WorkerCalendarModal`): con estado V y fechas, «Usa N días hábiles (de M corridos) · le quedan X»;
+  negativo = aviso ámbar sin bloquear.
+- **Finiquito** (`EmitirFiniquitoModal`): agrega «Feriado proporcional (N días hábiles = M corridos, sobre sueldo
+  base)» con el monto (o $0 sin permiso de sueldos). Solo pisa una línea con ese texto exacto
+  (`aplicarLineaFeriado`); si RRHH la reescribió, se respeta.
+- **Inicio** (`dashboard.service`, solo con `vacaciones.ajustar` y sin filtro de obra): `pendingTasks` categoría
+  `vacaciones` («N acumulan…» warning, «N sin saldo…» info) + alerta de campana si alguien acumula. La ruta
+  `/?vacaciones=acumulan|sin_saldo` abre `VacacionesPendientesModal` **en el Inicio** con la ficha a un clic; la
+  pestaña «Sin saldo» trae `CargarSaldosModal` (plantilla `exceljs` con los activos → se llena «Saldo al corte» →
+  vista previa → POST). Recordatorio al celular de RR.HH. (`avisosPendientes`): solo «acumulan».
+- **Permiso** `vacaciones.ajustar` (módulo Trabajadores, mig 164): solo el Super Administrador; el dueño lo asigna a
+  RR.HH. a mano (re-login). Ver el saldo no pide permiso nuevo.
+- **Fuera de v1**: columna/filtro en Gestiones, Excel de saldos de todos, comprobante de vacaciones Word, feriado
+  progresivo automático, gratificación en la base del proporcional.
+- Tests: `backend/tests/vacaciones.test.js`, `frontend/src/components/vacaciones/vacaciones.test.ts`.
+
 ## Documentos laborales generados por Bóveda (plan Gestiones B2, mig 110 — 2026-09-11)
 
 Requerimientos 2, 8 y 10 de RRHH: los documentos del ingreso los **emite el sistema**, quedan en la
@@ -897,8 +968,8 @@ ingreso (B2); B5 agrega el CTA tras aprobar (ver § Solicitudes → Después de 
 - **Modales anidados** (kit dentro de la revisión de solicitud; finiquito dentro de desvincular): `ui/Modal`
   lleva una pila de modales abiertos y **Escape cierra solo el de más arriba** — antes cada modal escuchaba
   `keydown` y una sola tecla cerraba los dos (y desmontaba la pantalla de éxito del padre).
-- **Pendiente (§10.3 del plan)**: si RRHH quiere que el sistema calcule vacaciones proporcionales e
-  indemnizaciones, es un bloque aparte con vigencia histórica de sueldos.
+- **Pendiente (§10.3 del plan)**: el feriado proporcional ya lo sugiere Bóveda (§ Saldo de vacaciones, mig 164);
+  las indemnizaciones siguen siendo un bloque aparte con vigencia histórica de sueldos.
 
 ## Carta de aviso de término (mig 160 — 2026-11-26)
 

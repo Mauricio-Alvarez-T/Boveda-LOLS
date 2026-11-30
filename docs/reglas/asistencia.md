@@ -359,6 +359,9 @@ Regla jefatura 2026-08-17: los pagos SIEMPRE se calculan base 30 — mes de 31 s
 ## Períodos de ausencia (`periodos_ausencia`, mig 012)
 
 - Rango `fecha_inicio`–`fecha_fin` con estado asociado; pre-llenan la asistencia diaria.
+- **Vacaciones (V) marcan TODOS los días corridos del rango** (solo LM salta los no laborables). El **saldo de
+  vacaciones** (mig 164, `rrhh-trabajadores.md` § Saldo de vacaciones) descuenta solo los V de lunes a viernes que
+  no son feriado nacional; al asignar un período V el modal muestra cuántos hábiles usa y cuánto le queda.
 - **Justificativo adjunto (mig 118, 2026-10-06).** Un archivo por período (foto o PDF, JPG/PNG/WEBP,
   ≤10 MB) en `uploads/justificativos/<periodo_id>/`; columnas `justificativo_*` en
   `periodos_ausencia`. La **ruta nunca sale al JSON** (`getPeriodos` la quita y expone

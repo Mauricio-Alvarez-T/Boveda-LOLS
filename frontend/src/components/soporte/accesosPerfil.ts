@@ -147,6 +147,7 @@ export const MODULO_DE_PREFIJO: Readonly<Record<string, string>> = {
     inicio: 'Inicio',
     asistencia: 'Asistencia',
     trabajadores: 'Trabajadores',
+    vacaciones: 'Trabajadores', // mig 164: saldo de vacaciones (ficha e Inicio de RR.HH.)
     documentos: 'Documentos',
     reportes: 'Reportes',
     inventario: 'Inventario',

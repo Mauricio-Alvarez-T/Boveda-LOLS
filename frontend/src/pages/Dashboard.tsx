@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo, useCall
 import { useAparecer } from '../hooks/useAparecer';
 import { EVENTO_ASISTENCIA_GUARDADA, usePasarLista } from '../hooks/usePasarLista';
 import { toast } from 'sonner';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useObra } from '../context/ObraContext';
 import api from '../services/api';
@@ -57,6 +57,8 @@ import { nombreMes, type FaltasMesData, type TrabajadorFaltas } from '../compone
 import { contarBandeja } from '../components/dashboard/widgets/bandejaConteo';
 import { fechaDelDia, resumenDelDia } from '../utils/resumenInicio';
 import { NovedadesModal } from '../components/novedades/NovedadesModal';
+import { VacacionesPendientesModal, type VistaPendientes } from '../components/vacaciones/VacacionesPendientesModal';
+import WorkerQuickView from '../components/workers/WorkerQuickView';
 import InicioGerencia from '../components/dashboard/widgets/gerencia/InicioGerencia';
 import { esSuperAdmin } from '../components/dashboard/widgets/inventarioPerfil/perfil';
 import { AccesosVerComoInicio } from '../components/soporte/AccesosVerComoInicio';
@@ -498,6 +500,20 @@ const Dashboard: React.FC = () => {
         setElegido('asistencia');
         navigate(location.pathname, { replace: true, state: null });
     }, [location.state, location.pathname, navigate]);
+    // Vacaciones (mig 164): la bandeja y la campana llevan a `/?vacaciones=acumulan|sin_saldo` y la lista se abre
+    // aquí mismo, con la ficha a un clic (acción en el lugar del problema). Cerrar quita el parámetro.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const paramVac = searchParams.get('vacaciones');
+    const vistaVacaciones: VistaPendientes | null = (paramVac === 'acumulan' || paramVac === 'sin_saldo')
+        && permisos.includes('vacaciones.ajustar') ? paramVac : null;
+    const [fichaVacaciones, setFichaVacaciones] = useState<number | null>(null);
+    const cambiarVistaVacaciones = useCallback((v: VistaPendientes | null) => {
+        setSearchParams(prev => {
+            const next = new URLSearchParams(prev);
+            if (v) next.set('vacaciones', v); else next.delete('vacaciones');
+            return next;
+        }, { replace: true });
+    }, [setSearchParams]);
     // Detalle de Asistencia, fase 2: se pide SOLO al abrirlo (no pesa en el resumen) y al cambiar de obra o
     // pulsar «Actualizar» con el detalle abierto.
     const [mesAsistencia, setMesAsistencia] = useState<DetalleAsistenciaApi | null>(null);
@@ -772,6 +788,11 @@ const Dashboard: React.FC = () => {
                 <BarraModulos activo={activo} onElegir={elegirDesdeBarra}
                     items={visibles.map(m => ({ key: m, ...resumenes[m] }))} />
             )}
+            {vistaVacaciones && (
+                <VacacionesPendientesModal vista={vistaVacaciones} onVista={cambiarVistaVacaciones}
+                    onClose={() => cambiarVistaVacaciones(null)} onAbrirFicha={setFichaVacaciones} />
+            )}
+            <WorkerQuickView workerId={fichaVacaciones} onClose={() => setFichaVacaciones(null)} />
         </div>
         </DatosAparecen.Provider>
     );
