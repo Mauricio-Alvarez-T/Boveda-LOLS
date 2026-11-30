@@ -1,14 +1,15 @@
 /**
- * Piezas de la pantalla Análisis de trabajadores: tarjeta, KPI, barras horizontales (rankings) y serie
- * mensual. Colores con variables CSS (sin hex, diseno.md), `isAnimationActive={!reduce}` en cada hijo
- * animado de recharts, incluido el Tooltip (§9.1), y cada gráfico se puede ver como tabla.
+ * Piezas de la pantalla Análisis de trabajadores: encabezado de pestaña, tarjeta, KPI (con minigráfico),
+ * rankings de barras finas, ranking de personas y serie mensual. Colores con variables CSS (sin hex,
+ * diseno.md), `isAnimationActive={!reduce}` en cada hijo animado de recharts, incluido el Tooltip (§9.1),
+ * y cada gráfico se puede ver como tabla. Rediseño 2026-11-30 (dueño: «más diseño a la vista de Análisis»).
  */
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import {
-    Bar, BarChart, CartesianGrid, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis,
+    Area, Bar, CartesianGrid, ComposedChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
-import { useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, BarChart3, Table2 } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { ArrowUpRight, BarChart3, ChevronRight, Table2, type LucideIcon } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { Button } from '../../ui/Button';
 import { NumeroRodante } from '../../ui/NumeroRodante';
@@ -26,6 +27,21 @@ export const COLOR_CATEGORIA = ['var(--serie-1)', 'var(--serie-2)', 'var(--serie
 
 const TICK = { fill: 'var(--muted-foreground)', fontSize: 11 };
 
+/** Tile de ícono neutro (diseno-lols: íconos neutros salvo que comuniquen estado). */
+const TILE = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl';
+
+// ─── Encabezado de la pestaña ───────────────────────────────────────────────────────────────────
+
+/** Pregunta que responde la pestaña + los filtros vigentes (jerarquía por tipografía, no por color). */
+export const EncabezadoPanel: React.FC<{ titulo: string; pregunta: string; filtros?: string; children?: React.ReactNode }> = ({ titulo, pregunta, filtros, children }) => (
+    <header className="flex flex-col gap-1 px-1 pt-2">
+        <h2 className="text-title font-bold tracking-tight text-foreground">{titulo}</h2>
+        <p className="text-body text-muted-foreground">{pregunta}</p>
+        {filtros && <p className="text-sm text-muted-foreground"><span className="font-semibold text-foreground">Viendo:</span> {filtros}</p>}
+        {children}
+    </header>
+);
+
 // ─── Tarjeta ────────────────────────────────────────────────────────────────────────────────────
 
 export interface TablaVista { columnas: string[]; filas: Celda[][]; formato?: (v: Celda, col: number) => string }
@@ -33,25 +49,37 @@ export interface TablaVista { columnas: string[]; filas: Celda[][]; formato?: (v
 export const Tarjeta: React.FC<{
     titulo: string;
     subtitulo?: React.ReactNode;
+    icono?: LucideIcon;
     className?: string;
-    /** Si se da, la tarjeta ofrece «Ver tabla» (el gráfico nunca es la única forma de leer el dato). */
+    /** Si se da, la tarjeta ofrece «Tabla / Gráfico» (el gráfico nunca es la única forma de leer el dato). */
     tabla?: TablaVista;
     children: React.ReactNode;
-}> = ({ titulo, subtitulo, className, tabla, children }) => {
+}> = ({ titulo, subtitulo, icono: Icono, className, tabla, children }) => {
     const [verTabla, setVerTabla] = useState(false);
     return (
-        <section className={cn('min-w-0 rounded-3xl border border-border bg-card p-4 sm:p-5', className)}>
-            <header className="mb-3 flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                    <h3 className="text-section font-bold text-brand-dark">{titulo}</h3>
-                    {subtitulo && <p className="mt-0.5 text-caption text-muted-foreground">{subtitulo}</p>}
+        <section className={cn('min-w-0 rounded-3xl border border-border bg-card p-4 sm:p-6', className)}>
+            <header className="mb-4 flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-3">
+                    {Icono && <span className={cn(TILE, 'bg-muted text-muted-foreground')}><Icono aria-hidden className="h-[18px] w-[18px]" /></span>}
+                    <div className="min-w-0">
+                        <h3 className="text-base font-semibold leading-snug text-foreground">{titulo}</h3>
+                        {subtitulo && <p className="mt-0.5 text-sm text-muted-foreground">{subtitulo}</p>}
+                    </div>
                 </div>
                 {tabla && (
-                    <Button variant="ghost" size="sm" onClick={() => setVerTabla(v => !v)} className="shrink-0 text-muted-foreground"
-                        leftIcon={verTabla ? <BarChart3 className="h-4 w-4" /> : <Table2 className="h-4 w-4" />}
-                        aria-pressed={verTabla} title={verTabla ? 'Volver al gráfico' : 'Ver los datos en una tabla'}>
-                        {verTabla ? 'Gráfico' : 'Tabla'}
-                    </Button>
+                    <div role="group" aria-label="Forma de ver los datos" className="flex shrink-0 items-center rounded-full bg-muted p-0.5">
+                        {([['grafico', 'Gráfico', BarChart3], ['tabla', 'Tabla', Table2]] as const).map(([k, txt, Ic]) => {
+                            const activo = (k === 'tabla') === verTabla;
+                            return (
+                                <Button key={k} variant="ghost" size="sm" aria-pressed={activo} onClick={() => setVerTabla(k === 'tabla')}
+                                    title={k === 'tabla' ? 'Ver los datos en una tabla' : 'Volver al gráfico'}
+                                    className={cn('h-7 gap-1 px-2.5 text-label font-semibold focus-visible:ring-offset-0',
+                                        activo ? 'bg-card text-foreground shadow-sm hover:bg-card' : 'text-muted-foreground hover:bg-transparent hover:text-foreground')}>
+                                    <Ic aria-hidden className="h-3.5 w-3.5" /><span className="hidden sm:inline">{txt}</span>
+                                </Button>
+                            );
+                        })}
+                    </div>
                 )}
             </header>
             {tabla && verTabla ? <TablaSimple {...tabla} /> : children}
@@ -60,16 +88,16 @@ export const Tarjeta: React.FC<{
 };
 
 const TablaSimple: React.FC<TablaVista> = ({ columnas, filas, formato }) => (
-    <div className="max-h-80 overflow-auto rounded-xl border border-border">
-        <table className="w-full text-caption">
-            <thead className="sticky top-0 bg-muted text-muted-foreground">
-                <tr>{columnas.map((c, i) => <th key={i} className={cn('px-3 py-2 font-semibold', i === 0 ? 'text-left' : 'text-right')}>{c}</th>)}</tr>
+    <div className="max-h-80 overflow-auto rounded-2xl border border-border">
+        <table className="w-full text-sm">
+            <thead className="sticky top-0 bg-brand-primary text-white">
+                <tr>{columnas.map((c, i) => <th key={i} className={cn('px-3 py-2 text-label font-semibold', i === 0 ? 'text-left' : 'text-right')}>{c}</th>)}</tr>
             </thead>
             <tbody>
                 {filas.map((f, r) => (
                     <tr key={r} className="border-t border-border">
                         {f.map((v, c) => (
-                            <td key={c} className={cn('px-3 py-1.5', c === 0 ? 'text-left text-brand-dark' : 'text-right tabular-nums')}>
+                            <td key={c} className={cn('px-3 py-2', c === 0 ? 'text-left text-foreground' : 'text-right tabular-nums text-foreground')}>
                                 {formato ? formato(v, c) : typeof v === 'number' ? v.toLocaleString('es-CL') : (v ?? '—')}
                             </td>
                         ))}
@@ -83,55 +111,101 @@ const TablaSimple: React.FC<TablaVista> = ({ columnas, filas, formato }) => (
 
 // ─── KPI ────────────────────────────────────────────────────────────────────────────────────────
 
+/** Minigráfico de la tendencia del rango (decorativo: la cifra y la tarjeta con tabla dicen el dato). */
+const Minigrafico: React.FC<{ valores: number[] }> = ({ valores }) => {
+    const id = useId().replace(/:/g, '');
+    if (valores.length < 2) return null;
+    const W = 96, H = 36, P = 3;
+    const min = Math.min(...valores), max = Math.max(...valores);
+    const span = max - min || 1;
+    const pts = valores.map((v, i) => [P + (i * (W - 2 * P)) / (valores.length - 1), H - P - ((v - min) / span) * (H - 2 * P)] as const);
+    const linea = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+    const [ux, uy] = pts[pts.length - 1];
+    return (
+        <svg aria-hidden viewBox={`0 0 ${W} ${H}`} className="h-9 w-24 shrink-0 overflow-visible text-muted-foreground">
+            <defs>
+                <linearGradient id={`mg-${id}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="currentColor" stopOpacity={0.18} />
+                    <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
+                </linearGradient>
+            </defs>
+            <path d={`${linea} L${ux.toFixed(1)},${H} L${pts[0][0].toFixed(1)},${H} Z`} fill={`url(#mg-${id})`} />
+            <path d={linea} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
+            <circle cx={ux} cy={uy} r={2.75} className="fill-foreground" stroke="var(--card)" strokeWidth={1.5} />
+        </svg>
+    );
+};
+
 export const Kpi: React.FC<{
     label: string;
+    icono?: LucideIcon;
     /** Número que rueda (enteros). */
     n?: number | null;
     /** Texto ya formateado (porcentajes, montos, duraciones): no rueda. */
     texto?: string;
     detalle?: React.ReactNode;
+    /** «aviso» pinta en ámbar la cifra y el ícono cuando hay algo (> 0): es un pendiente. */
     tono?: 'neutro' | 'aviso';
+    /** Valores del rango, mes a mes, para el minigráfico. */
+    tendencia?: number[];
     /** Lleva a la grilla de Trabajadores con el filtro que explica la cifra. */
     onVer?: () => void;
-}> = ({ label, n, texto, detalle, tono = 'neutro', onVer }) => {
+}> = ({ label, icono: Icono, n, texto, detalle, tono = 'neutro', tendencia, onVer }) => {
     const cifra = texto ?? (n == null ? '—' : null);
+    const avisa = tono === 'aviso' && (n ?? 0) > 0;
     const contenido = (
         <>
-            <span className="block text-caption font-semibold uppercase tracking-wider text-muted-foreground">{label}</span>
-            <span className={cn('mt-1 block text-display-sm font-bold tabular-nums leading-none tracking-tight',
-                tono === 'aviso' && (n ?? 0) > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-brand-dark')}>
-                {cifra ?? <NumeroRodante value={n as number} />}
+            <span className="flex w-full items-center gap-2.5">
+                {Icono && (
+                    <span className={cn(TILE, 'h-8 w-8 rounded-lg', avisa ? 'bg-amber-500/15 text-amber-700 dark:text-amber-400' : 'bg-muted text-muted-foreground')}>
+                        <Icono aria-hidden className="h-4 w-4" />
+                    </span>
+                )}
+                <span className="min-w-0 flex-1 text-sm font-medium leading-tight text-muted-foreground">{label}</span>
+                {onVer && <ArrowUpRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground opacity-50 transition-opacity duration-200 group-hover:opacity-100 group-hover:text-brand-primary" />}
             </span>
-            {detalle && <span className="mt-1.5 block text-caption text-muted-foreground">{detalle}</span>}
+            <span className="mt-3 flex w-full items-end justify-between gap-2">
+                <span className={cn('block min-w-0 truncate text-headline font-bold tabular-nums leading-none tracking-tight',
+                    avisa ? 'text-amber-700 dark:text-amber-400' : 'text-foreground')}>
+                    {cifra ?? <NumeroRodante value={n as number} />}
+                </span>
+                {tendencia && <Minigrafico valores={tendencia} />}
+            </span>
+            {detalle && <span className="mt-2 block text-sm leading-snug text-muted-foreground">{detalle}</span>}
         </>
     );
-    if (!onVer) return <div className="min-w-0 rounded-2xl bg-muted/50 p-4">{contenido}</div>;
+    const base = 'relative flex min-w-0 flex-col items-start rounded-3xl border border-border bg-card p-4 text-left sm:p-5';
+    if (!onVer) return <div className={base}>{contenido}</div>;
     return (
         <Button variant="ghost" onClick={onVer} title="Ver estos trabajadores"
-            className="group relative h-auto min-w-0 flex-col items-start justify-start whitespace-normal rounded-2xl bg-muted/50 p-4 text-left hover:bg-muted">
+            className={cn(base, 'group h-auto justify-start whitespace-normal font-normal hover:border-brand-primary/40 hover:bg-card hover:shadow-[var(--shadow-md)] focus-visible:ring-offset-0')}>
             {contenido}
-            <ArrowUpRight aria-hidden className="absolute right-3 top-3 h-4 w-4 text-muted-foreground opacity-60 group-hover:text-brand-primary group-hover:opacity-100" />
         </Button>
     );
 };
 
 export const FilaKpis: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>
+    <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">{children}</div>
+);
+
+/** Tarjetas en dos columnas tipo mampostería: una lista corta no deja un hueco al lado de una larga. */
+export const Rejilla: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+    <div className="-mb-4 gap-4 md:columns-2 [&>*]:mb-4 [&>*]:break-inside-avoid">{children}</div>
 );
 
 // ─── Tooltip ────────────────────────────────────────────────────────────────────────────────────
 
 interface ItemTooltip { name?: string; value?: number | string; color?: string; dataKey?: string | number; payload?: Record<string, unknown> }
 const CajaTooltip: React.FC<{ titulo: string; items: { nombre: string; valor: string; color?: string }[]; pie?: string }> = ({ titulo, items, pie }) => (
-    <div className="rounded-xl border border-border bg-card px-3 py-2 text-caption shadow-[var(--shadow-md)]">
-        <p className="mb-1 font-semibold text-brand-dark">{titulo}</p>
+    <div className="rounded-xl border border-border bg-card px-3 py-2 text-sm shadow-[var(--shadow-md)]">
+        <p className="mb-1 font-semibold text-foreground">{titulo}</p>
         {items.map(it => (
             <p key={it.nombre} className="flex items-center gap-2 text-muted-foreground">
                 {it.color && <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: it.color }} />}
-                <span>{it.nombre}:</span><span className="font-semibold tabular-nums text-brand-dark">{it.valor}</span>
+                <span>{it.nombre}:</span><span className="font-semibold tabular-nums text-foreground">{it.valor}</span>
             </p>
         ))}
-        {pie && <p className="mt-1 text-micro text-muted-foreground">{pie}</p>}
+        {pie && <p className="mt-1 text-label text-muted-foreground">{pie}</p>}
     </div>
 );
 
@@ -140,9 +214,9 @@ const CajaTooltip: React.FC<{ titulo: string; items: { nombre: string; valor: st
 export interface Barra { id?: number | string | null; etiqueta: string; valor: number; nota?: string }
 
 /**
- * Ranking de barras horizontales con el valor escrito al final. Si `onElegir` existe, cada barra con id
- * lleva a la grilla filtrada (cursor de mano y pista en el tooltip). Máx. `max` barras; el resto se suma
- * en «Otras» (sin destino).
+ * Ranking en barras finas (HTML): nombre completo arriba, valor a la derecha y la barra debajo, sobre un
+ * riel neutro. Si `onElegir` existe, cada fila con id es un botón que lleva a la grilla filtrada. Máx. `max`
+ * filas; el resto se suma en «Otras» (sin destino). `participacion` agrega el % del total junto al valor.
  */
 export const BarrasH: React.FC<{
     datos: Barra[];
@@ -151,42 +225,94 @@ export const BarrasH: React.FC<{
     max?: number;
     color?: string;
     vacio?: string;
-    /** Espacio a la derecha para el valor escrito (montos completos: más ancho; nunca se abrevian). */
-    margenDerecho?: number;
-}> = ({ datos, formato = n => n.toLocaleString('es-CL'), onElegir, max = 12, color = COLOR_SERIE[0], vacio = 'Sin datos con estos filtros', margenDerecho = 56 }) => {
+    participacion?: boolean;
+}> = ({ datos, formato = n => n.toLocaleString('es-CL'), onElegir, max = 12, color = COLOR_SERIE[0], vacio = 'Sin datos con estos filtros', participacion = false }) => {
     const reduce = useReducedMotion();
-    if (!datos.length) return <p className="py-8 text-center text-caption text-muted-foreground">{vacio}</p>;
-    const visibles = datos.length > max
+    if (!datos.length) return <p className="py-8 text-center text-sm text-muted-foreground">{vacio}</p>;
+    const visibles: Barra[] = datos.length > max
         ? [...datos.slice(0, max - 1), { id: null, etiqueta: `Otras (${datos.length - max + 1})`, valor: datos.slice(max - 1).reduce((s, d) => s + d.valor, 0) }]
         : datos;
-    const filas = visibles.map(d => ({ ...d, corto: d.etiqueta.length > 26 ? `${d.etiqueta.slice(0, 25)}…` : d.etiqueta }));
-    const alto = Math.max(filas.length * 34 + 16, 80);
+    const tope = Math.max(...visibles.map(b => b.valor), 0);
+    const total = datos.reduce((s, d) => s + d.valor, 0);
     const clicable = (b: Barra) => !!onElegir && b.id != null && b.id !== '';
     return (
-        <div style={{ height: alto }} className="w-full [&_*:focus:not(:focus-visible)]:outline-none">
-            <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={filas} layout="vertical" margin={{ top: 4, right: margenDerecho, bottom: 4, left: 0 }} barCategoryGap={6}>
-                    <XAxis type="number" hide />
-                    <YAxis type="category" dataKey="corto" width={150} axisLine={false} tickLine={false} tick={{ ...TICK, fontSize: 12 }} interval={0} />
-                    <Tooltip isAnimationActive={!reduce} cursor={{ fill: 'var(--muted)', opacity: 0.5 }}
-                        content={({ active, payload }) => {
-                            if (!active || !payload?.length) return null;
-                            const b = (payload[0] as ItemTooltip).payload as unknown as Barra;
-                            return <CajaTooltip titulo={b.etiqueta} items={[{ nombre: 'Total', valor: formato(b.valor) }]}
-                                pie={[b.nota, clicable(b) ? 'Clic para ver a estas personas' : ''].filter(Boolean).join(' · ') || undefined} />;
-                        }} />
-                    <Bar dataKey="valor" fill={color} radius={[0, 4, 4, 0]} maxBarSize={22} isAnimationActive={!reduce} animationDuration={500}
-                        cursor={onElegir ? 'pointer' : undefined}
-                        onClick={(d: unknown) => {
-                            const b = (d as { payload?: Barra })?.payload ?? (d as Barra);
-                            if (b && clicable(b)) onElegir?.(b);
-                        }}>
-                        <LabelList dataKey="valor" position="right" formatter={(v: unknown) => formato(Number(v))}
-                            style={{ fill: 'var(--foreground)', fontSize: 12, fontWeight: 600 }} />
-                    </Bar>
-                </BarChart>
-            </ResponsiveContainer>
-        </div>
+        <ol className="-mx-2 flex flex-col">
+            {visibles.map((b, i) => {
+                const pct = tope > 0 ? Math.max((b.valor / tope) * 100, b.valor > 0 ? 1.5 : 0) : 0;
+                const fila = (
+                    <>
+                        <span className="flex w-full items-baseline justify-between gap-3">
+                            <span className="min-w-0 truncate text-sm text-foreground" title={b.etiqueta}>{b.etiqueta}</span>
+                            <span className="flex shrink-0 items-baseline gap-2 tabular-nums">
+                                {participacion && total > 0 && (
+                                    <span className="text-label text-muted-foreground">{Math.round((b.valor / total) * 100)}%</span>
+                                )}
+                                <span className="text-sm font-semibold text-foreground">{formato(b.valor)}</span>
+                                {clicable(b) && <ChevronRight aria-hidden className="h-3.5 w-3.5 self-center text-muted-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100" />}
+                            </span>
+                        </span>
+                        <span className="mt-1.5 block h-2 w-full overflow-hidden rounded-full bg-muted">
+                            <motion.span className="block h-full origin-left rounded-full" style={{ width: `${pct}%`, background: b.id === null && b.etiqueta.startsWith('Otras') ? 'var(--muted-foreground)' : color }}
+                                initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }}
+                                transition={{ duration: 0.5, delay: Math.min(i * 0.03, 0.3), ease: [0.23, 1, 0.32, 1] }} />
+                        </span>
+                        {b.nota && <span className="mt-1 block text-label text-muted-foreground">{b.nota}</span>}
+                    </>
+                );
+                return (
+                    <li key={`${b.id ?? 'x'}-${b.etiqueta}`}>
+                        {clicable(b) ? (
+                            <Button variant="ghost" onClick={() => onElegir?.(b)} title="Ver a estas personas"
+                                className="group block h-auto w-full rounded-xl px-2 py-2 text-left font-normal hover:bg-muted/60 focus-visible:ring-offset-0">
+                                {fila}
+                            </Button>
+                        ) : <div className="px-2 py-2">{fila}</div>}
+                    </li>
+                );
+            })}
+        </ol>
+    );
+};
+
+// ─── Ranking de personas ────────────────────────────────────────────────────────────────────────
+
+const iniciales = (nombre: string) => nombre.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase() ?? '').join('');
+
+/** Ranking de personas: cada fila abre «Por trabajador» de esa persona. `n` dibuja la barra relativa al primero. */
+export const ListaPersonas: React.FC<{
+    filas: { id: number; nombre: string; valor: string; n: number; nota?: string }[];
+    onVer: (id: number) => void;
+    vacio: string;
+}> = ({ filas, onVer, vacio }) => {
+    if (!filas.length) return <p className="py-8 text-center text-sm text-muted-foreground">{vacio}</p>;
+    const tope = Math.max(...filas.map(f => f.n), 0);
+    return (
+        <ol className="-mx-2 flex flex-col">
+            {filas.map((p, i) => (
+                <li key={p.id}>
+                    <Button variant="ghost" onClick={() => onVer(p.id)} title="Ver todas sus métricas"
+                        className="group h-auto w-full justify-start gap-3 rounded-xl px-2 py-2 text-left font-normal hover:bg-muted/60 focus-visible:ring-offset-0">
+                        <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-label font-bold',
+                            i < 3 ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground')} aria-hidden>
+                            {iniciales(p.nombre)}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <span className="flex items-baseline justify-between gap-3">
+                                <span className="min-w-0 truncate text-sm font-medium text-foreground group-hover:text-brand-primary">
+                                    <span className="sr-only">{i + 1}. </span>{p.nombre}
+                                </span>
+                                <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">{p.valor}</span>
+                            </span>
+                            <span className="mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                                <span className="block h-full rounded-full bg-muted-foreground/60" style={{ width: `${tope > 0 ? (p.n / tope) * 100 : 0}%` }} />
+                            </span>
+                            {p.nota && <span className="mt-1 block text-label text-muted-foreground">{p.nota}</span>}
+                        </span>
+                        <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-brand-primary" />
+                    </Button>
+                </li>
+            ))}
+        </ol>
     );
 };
 
@@ -195,8 +321,8 @@ export const BarrasH: React.FC<{
 export interface Serie { clave: string; nombre: string; tipo: 'barra' | 'linea'; color?: string }
 
 /**
- * Serie por mes con UN solo eje (nunca dos escalas). Barras agrupadas y/o líneas. Con ≥ 2 series lleva
- * leyenda. El mes en curso se marca «(en curso)» en el tooltip.
+ * Serie por mes con UN solo eje (nunca dos escalas). Barras agrupadas y/o líneas (área suave debajo y punto
+ * solo en el último mes). Con ≥ 2 series lleva leyenda. El mes en curso se marca «(en curso)» en el tooltip.
  */
 export const SerieMeses: React.FC<{
     datos: (Record<string, unknown> & { mes: string; parcial?: boolean })[];
@@ -208,15 +334,17 @@ export const SerieMeses: React.FC<{
     apilar?: boolean;
 }> = ({ datos, series, formato = n => n.toLocaleString('es-CL'), formatoEje, alto = 240, apilar = false }) => {
     const reduce = useReducedMotion();
+    const uid = useId().replace(/:/g, '');
     const filas = datos.map(d => ({ ...d, etiqueta: mesCorto(d.mes) }));
     const colorDe = (s: Serie, i: number) => s.color ?? COLOR_SERIE[i % COLOR_SERIE.length];
+    const ultimo = filas.length - 1;
     return (
         <div>
             {series.length > 1 && (
-                <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-caption text-muted-foreground">
+                <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
                     {series.map((s, i) => (
                         <li key={s.clave} className="flex items-center gap-1.5">
-                            <span aria-hidden className={cn('inline-block', s.tipo === 'linea' ? 'h-0.5 w-4' : 'h-2.5 w-2.5 rounded-sm')} style={{ background: colorDe(s, i) }} />
+                            <span aria-hidden className={cn('inline-block', s.tipo === 'linea' ? 'h-0.5 w-4 rounded-full' : 'h-2.5 w-2.5 rounded-sm')} style={{ background: colorDe(s, i) }} />
                             {s.nombre}
                         </li>
                     ))}
@@ -224,12 +352,20 @@ export const SerieMeses: React.FC<{
             )}
             <div style={{ height: alto }} className="w-full [&_*:focus:not(:focus-visible)]:outline-none">
                 <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={filas} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barGap={2}>
+                    <ComposedChart data={filas} margin={{ top: 10, right: 10, bottom: 0, left: 0 }} barGap={2}>
+                        <defs>
+                            {series.map((s, i) => s.tipo === 'linea' && (
+                                <linearGradient key={s.clave} id={`area-${uid}-${s.clave}`} x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor={colorDe(s, i)} stopOpacity={0.22} />
+                                    <stop offset="100%" stopColor={colorDe(s, i)} stopOpacity={0} />
+                                </linearGradient>
+                            ))}
+                        </defs>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
-                        <XAxis dataKey="etiqueta" axisLine={false} tickLine={false} tick={TICK} interval="preserveStartEnd" minTickGap={8} />
+                        <XAxis dataKey="etiqueta" axisLine={false} tickLine={false} tick={TICK} interval="preserveStartEnd" minTickGap={8} dy={4} />
                         <YAxis axisLine={false} tickLine={false} width={formatoEje ? 56 : 40} tick={TICK} allowDecimals={false}
                             tickFormatter={(v: number) => (formatoEje ?? formato)(v)} />
-                        <Tooltip isAnimationActive={!reduce} cursor={{ fill: 'var(--muted)', opacity: 0.4 }}
+                        <Tooltip isAnimationActive={!reduce} cursor={{ fill: 'var(--muted)', opacity: 0.4, stroke: 'var(--border)' }}
                             content={({ active, payload }) => {
                                 if (!active || !payload?.length) return null;
                                 const fila = (payload[0] as ItemTooltip).payload as { mes: string; parcial?: boolean };
@@ -237,14 +373,17 @@ export const SerieMeses: React.FC<{
                                     items={(payload as ItemTooltip[]).map(p => ({ nombre: String(p.name), valor: formato(Number(p.value) || 0), color: p.color }))} />;
                             }} />
                         {series.map((s, i) => s.tipo === 'barra' ? (
-                            <Bar key={s.clave} dataKey={s.clave} name={s.nombre} fill={colorDe(s, i)} maxBarSize={28}
+                            <Bar key={s.clave} dataKey={s.clave} name={s.nombre} fill={colorDe(s, i)} maxBarSize={apilar ? 26 : 18}
                                 stackId={apilar ? 'pila' : undefined}
                                 radius={!apilar || i === series.length - 1 ? [4, 4, 0, 0] : [0, 0, 0, 0]}
                                 stroke={apilar ? 'var(--card)' : undefined} strokeWidth={apilar ? 2 : 0}
                                 isAnimationActive={!reduce} animationDuration={500} />
                         ) : (
-                            <Line key={s.clave} dataKey={s.clave} name={s.nombre} type="monotone" stroke={colorDe(s, i)} strokeWidth={2}
-                                dot={{ r: 3.5, fill: 'var(--card)', stroke: colorDe(s, i), strokeWidth: 2 }}
+                            <Area key={s.clave} dataKey={s.clave} name={s.nombre} type="monotone" stroke={colorDe(s, i)} strokeWidth={2}
+                                fill={`url(#area-${uid}-${s.clave})`}
+                                dot={(p: { index?: number; cx?: number; cy?: number }) => (p.index === ultimo && p.cx != null && p.cy != null
+                                    ? <circle key={`u-${s.clave}`} cx={p.cx} cy={p.cy} r={4.5} fill={colorDe(s, i)} stroke="var(--card)" strokeWidth={2} />
+                                    : <g key={`d-${s.clave}-${p.index}`} />)}
                                 activeDot={{ r: 5, fill: colorDe(s, i), stroke: 'var(--card)', strokeWidth: 2 }}
                                 connectNulls isAnimationActive={!reduce} animationDuration={500} />
                         ))}
