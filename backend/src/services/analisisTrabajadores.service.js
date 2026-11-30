@@ -25,6 +25,7 @@ const C = require('../utils/analisisCalculos');
 
 const CATEGORIAS = ['obra', 'operaciones', 'rotativo'];
 const DIAS_POR_VENCER = 30;
+const MIN_DIAS_RANKING = 10;
 
 // Fila vigente de asistencia (docs/reglas/asistencia.md): si el mismo trabajador y día tiene filas en
 // dos obras, vale la de id mayor.
@@ -73,6 +74,7 @@ function condFicha(f, cols = {}) {
     return { sql: where.join(' AND '), params };
 }
 
+const nombreCorto = (x) => [x.nombres, x.apellido_paterno].filter(Boolean).join(' ');
 const respuesta = (f, datos) => ({ filtros: filtrosPublicos(f), generado_en: new Date().toISOString(), ...datos });
 
 /** Trabajadores (no prueba, según filtros de ficha) con sus períodos, para las series mensuales. */
@@ -238,6 +240,16 @@ async function asistencia(query, { verHorasExtra = false } = {}) {
           LIMIT 10`,
         params
     );
+    // Personas con más ausentismo (mín. 10 días registrados: con 2 días, 1 falta ya es 50%).
+    const [topAusentismo] = await pool.query(
+        `SELECT t.id AS trabajador_id, t.nombres, t.apellido_paterno, COUNT(*) AS registros, SUM(${AUS}) AS ausencias
+         ${base}
+          GROUP BY t.id, t.nombres, t.apellido_paterno
+         HAVING registros >= ? AND ausencias > 0
+          ORDER BY ausencias / registros DESC, ausencias DESC, t.apellido_paterno ASC
+          LIMIT 10`,
+        [...params, MIN_DIAS_RANKING]
+    );
 
     let horasExtra = null;
     if (verHorasExtra) {
@@ -260,7 +272,19 @@ async function asistencia(query, { verHorasExtra = false } = {}) {
             obras.set(x.obra_id, o);
         }
         const redondo = (n) => Math.round(n * 10) / 10;
+        const [topHx] = await pool.query(
+            `SELECT t.id AS trabajador_id, t.nombres, t.apellido_paterno, SUM(a.horas_extra) AS horas
+               FROM asistencias a
+               JOIN trabajadores t ON t.id = a.trabajador_id
+               JOIN obras o ON o.id = a.obra_id
+              WHERE a.fecha BETWEEN ? AND ? AND a.horas_extra > 0 AND o.es_prueba = 0 AND ${w.sql} ${VIGENTE}
+              GROUP BY t.id, t.nombres, t.apellido_paterno
+              ORDER BY horas DESC, t.apellido_paterno ASC
+              LIMIT 10`,
+            params
+        );
         horasExtra = {
+            top: topHx.map(x => ({ trabajador_id: x.trabajador_id, nombre: nombreCorto(x), horas: redondo(Number(x.horas) || 0) })),
             total: redondo([...porMes.values()].reduce((a, b) => a + b, 0)),
             serie: [...porMes.entries()].map(([mes, horas]) => ({ mes, horas: redondo(horas) })),
             por_obra: [...obras.values()].map(o => ({ ...o, n: redondo(o.n) })).sort((a, b) => b.n - a.n),
@@ -303,9 +327,17 @@ async function asistencia(query, { verHorasExtra = false } = {}) {
         por_cargo: ranking(porCargo, 'cargo_id', 'cargo'),
         top_faltas: topFaltas.map(x => ({
             trabajador_id: x.trabajador_id,
-            nombre: [x.nombres, x.apellido_paterno].filter(Boolean).join(' '),
+            nombre: nombreCorto(x),
             faltas: Number(x.faltas) || 0,
         })),
+        top_ausentismo: topAusentismo.map(x => ({
+            trabajador_id: x.trabajador_id,
+            nombre: nombreCorto(x),
+            registros: Number(x.registros) || 0,
+            ausencias: Number(x.ausencias) || 0,
+            ausentismo: C.porcentaje(Number(x.ausencias) || 0, Number(x.registros) || 0),
+        })),
+        min_dias_ranking: MIN_DIAS_RANKING,
         horas_extra: horasExtra,
     });
 }
@@ -503,4 +535,234 @@ async function costos(query) {
     });
 }
 
-module.exports = { dotacion, rotacion, asistencia, perfil, costos, construirFiltros, condFicha };
+// ─── Por trabajador ─────────────────────────────────────────────────────────────────────────────
+
+/** Lista liviana para el buscador «Por trabajador»: activos y desvinculados, sin prueba ni datos personales. */
+async function personas() {
+    const [filas] = await pool.query(
+        `SELECT t.id, t.rut, t.nombres, t.apellido_paterno, t.apellido_materno, t.activo,
+                c.nombre AS cargo, o.nombre AS obra, e.razon_social AS empresa
+           FROM trabajadores t
+           LEFT JOIN cargos c ON c.id = t.cargo_id
+           LEFT JOIN obras o ON o.id = t.obra_id
+           LEFT JOIN empresas e ON e.id = t.empresa_id
+          WHERE t.es_prueba = 0
+          ORDER BY t.activo DESC, t.apellido_paterno ASC, t.nombres ASC`
+    );
+    return filas.map(x => ({
+        id: x.id, rut: x.rut, nombres: x.nombres, apellido_paterno: x.apellido_paterno,
+        apellido_materno: x.apellido_materno, activo: Number(x.activo) === 1,
+        cargo: x.cargo || null, obra: x.obra || null, empresa: x.empresa || null,
+    }));
+}
+
+/** Ausentismo de un grupo (obra o cargo) en el rango, con el mismo criterio que la pestaña Asistencia. */
+async function ausentismoGrupo(f, col, id) {
+    if (id == null) return null;
+    const [[x]] = await pool.query(
+        `SELECT COUNT(*) AS registros, SUM(ea.es_presente = 0 AND ea.codigo <> 'V') AS ausencias
+           FROM asistencias a
+           JOIN estados_asistencia ea ON ea.id = a.estado_id
+           JOIN trabajadores t ON t.id = a.trabajador_id
+           JOIN obras o ON o.id = a.obra_id
+          WHERE a.fecha BETWEEN ? AND ? AND WEEKDAY(a.fecha) < 5 AND o.es_prueba = 0 AND t.es_prueba = 0
+            AND ${col} = ? ${VIGENTE}`,
+        [f.fechaDesde, f.fechaHasta, id]
+    );
+    return C.porcentaje(Number(x?.ausencias) || 0, Number(x?.registros) || 0);
+}
+
+/**
+ * Todas las métricas de UNA persona en el rango (pestaña «Por trabajador»). null = no existe o es de prueba (404).
+ * Solo datos de gestión: nada de dirección, cuenta, AFP ni el `detalle` interno de las bajas. Asistencia con la
+ * misma regla del resto del Análisis (lun–vie + fila vigente), por eso puede diferir de la ficha.
+ */
+async function trabajador(id, query, { verHorasExtra = false, verCostos = false } = {}) {
+    const f = construirFiltros(query);
+    const tid = idValido(id);
+    if (!tid) return null;
+    const [[t]] = await pool.query(
+        `SELECT t.id, t.rut, t.nombres, t.apellido_paterno, t.apellido_materno, t.activo, t.es_prueba,
+                t.fecha_ingreso, t.fecha_desvinculacion, t.fecha_termino_contrato, t.no_recontratar,
+                t.categoria_reporte AS categoria, t.causal_desvinculacion,
+                t.cargo_id, c.nombre AS cargo, t.obra_id, o.nombre AS obra, COALESCE(o.finalizada, 0) AS obra_finalizada,
+                t.empresa_id, e.razon_social AS empresa,
+                ${FALTA_CONTRATO} AS falta_contrato, ${FALTA_PAGO} AS falta_pago, ${FALTA_TALLAS} AS falta_tallas,
+                ${sqlCerrados('t')}
+           FROM trabajadores t
+           LEFT JOIN cargos c ON c.id = t.cargo_id
+           LEFT JOIN obras o ON o.id = t.obra_id
+           LEFT JOIN empresas e ON e.id = t.empresa_id
+          WHERE t.id = ?`,
+        [tid]
+    );
+    if (!t || Number(t.es_prueba) === 1) return null;
+    const hoy = f.hoy;
+    const activo = Number(t.activo) === 1;
+
+    // Historial laboral: bajas registradas (sin `detalle`) + el período en curso.
+    const [bajas] = await pool.query(
+        `SELECT d.fecha_ingreso_periodo, d.fecha_desvinculacion, d.causal_codigo, d.no_recontratar,
+                (d.reactivado_en IS NOT NULL) AS volvio,
+                o.nombre AS obra, c.nombre AS cargo, e.razon_social AS empresa
+           FROM trabajador_desvinculaciones d
+           LEFT JOIN obras o ON o.id = d.obra_id
+           LEFT JOIN cargos c ON c.id = d.cargo_id
+           LEFT JOIN empresas e ON e.id = d.empresa_id
+          WHERE d.trabajador_id = ?
+          ORDER BY d.fecha_desvinculacion ASC`,
+        [tid]
+    );
+    const periodos = bajas.map(b => ({
+        desde: toYmd(b.fecha_ingreso_periodo), hasta: toYmd(b.fecha_desvinculacion),
+        causal: labelCausal(b.causal_codigo) || b.causal_codigo, no_recontratar: Number(b.no_recontratar) === 1,
+        volvio: Number(b.volvio) === 1, obra: b.obra || null, cargo: b.cargo || null, empresa: b.empresa || null,
+        actual: false,
+    }));
+    if (activo) {
+        periodos.push({ desde: toYmd(t.fecha_ingreso), hasta: null, causal: null, no_recontratar: false, volvio: false,
+            obra: t.obra || null, cargo: t.cargo || null, empresa: t.empresa || null, actual: true });
+    } else if (periodos.length) {
+        periodos[periodos.length - 1].actual = true; // la baja vigente cierra el último período
+    }
+    const ingreso = toYmd(t.fecha_ingreso);
+    const egreso = toYmd(t.fecha_desvinculacion);
+    const antiguedadActual = ingreso ? Math.max(C.diasEntre(ingreso, activo || !egreso ? hoy : egreso), 0) : null;
+
+    // Asistencia del rango, día a día (fila vigente, lun–vie).
+    const [dias] = await pool.query(
+        `SELECT a.fecha, ea.codigo, ea.nombre, ea.es_presente, a.horas_extra
+           FROM asistencias a
+           JOIN estados_asistencia ea ON ea.id = a.estado_id
+           JOIN obras o ON o.id = a.obra_id
+          WHERE a.trabajador_id = ? AND a.fecha BETWEEN ? AND ? AND WEEKDAY(a.fecha) < 5 AND o.es_prueba = 0 ${VIGENTE}
+          ORDER BY a.fecha ASC`,
+        [tid, f.fechaDesde, f.fechaHasta]
+    );
+    const meses = new Map(f.meses.map(m => [m, { mes: m, registros: 0, ausencias: 0, faltas: 0, licencias: 0, vacaciones: 0, otras: 0, hx: 0 }]));
+    const estados = new Map();
+    const fechasFalta = [];
+    for (const d of dias) {
+        const fecha = toYmd(d.fecha);
+        const m = meses.get(C.mesDe(fecha));
+        const presente = Number(d.es_presente) === 1;
+        if (m) {
+            m.registros += 1;
+            if (!presente && d.codigo !== 'V') m.ausencias += 1;
+            if (d.codigo === 'F') m.faltas += 1;
+            else if (d.codigo === 'LM') m.licencias += 1;
+            else if (d.codigo === 'V') m.vacaciones += 1;
+            else if (!presente) m.otras += 1;
+            m.hx += Number(d.horas_extra) || 0;
+        }
+        if (d.codigo === 'F') fechasFalta.push(fecha);
+        const e = estados.get(d.codigo) || { codigo: d.codigo, nombre: d.nombre, presente, n: 0 };
+        e.n += 1;
+        estados.set(d.codigo, e);
+    }
+    const redondo = (n) => Math.round(n * 10) / 10;
+    const serie = [...meses.values()].map(({ hx, ...m }) => ({
+        ...m, ausentismo: C.porcentaje(m.ausencias, m.registros), ...(verHorasExtra ? { horas_extra: redondo(hx) } : {}),
+    }));
+    const suma = (k) => serie.reduce((s, m) => s + m[k], 0);
+    const registros = suma('registros');
+    const ausencias = suma('ausencias');
+
+    const ausObra = await ausentismoGrupo(f, 'a.obra_id', t.obra_id);
+    const ausCargo = await ausentismoGrupo(f, 't.cargo_id', t.cargo_id);
+
+    // Papeles.
+    const porVencer = sumarDias(hoy, DIAS_POR_VENCER);
+    const [[obl]] = await pool.query(
+        `SELECT (SELECT COUNT(*) FROM tipos_documento WHERE obligatorio = 1 AND activo = 1) AS total,
+                (SELECT COUNT(DISTINCT d.tipo_documento_id)
+                   FROM documentos d
+                   JOIN tipos_documento td ON td.id = d.tipo_documento_id AND td.obligatorio = 1 AND td.activo = 1
+                  WHERE d.trabajador_id = ? AND d.activo = 1) AS cargados,
+                (SELECT COUNT(*) FROM documentos d WHERE d.trabajador_id = ? AND d.activo = 1 AND d.fecha_vencimiento < ?) AS vencidos,
+                (SELECT COUNT(*) FROM documentos d WHERE d.trabajador_id = ? AND d.activo = 1
+                    AND d.fecha_vencimiento BETWEEN ? AND ?) AS por_vencer`,
+        [tid, tid, hoy, tid, hoy, porVencer]
+    );
+    const [emitidos] = await pool.query(
+        `SELECT td.codigo, td.nombre, COUNT(*) AS total,
+                SUM(d.estado = 'firmado' OR d.fecha_firmado IS NOT NULL) AS firmados,
+                SUM(DATE(d.created_at) BETWEEN ? AND ?) AS en_rango,
+                MAX(DATE(d.created_at)) AS ultimo
+           FROM documentos d
+           JOIN tipos_documento td ON td.id = d.tipo_documento_id
+          WHERE d.trabajador_id = ? AND d.activo = 1 AND d.origen = 'generado'
+          GROUP BY td.codigo, td.nombre
+          ORDER BY total DESC, td.nombre ASC`,
+        [f.fechaDesde, f.fechaHasta, tid]
+    );
+    const docsEmitidos = emitidos.map(x => ({
+        codigo: x.codigo || null, nombre: x.nombre, total: Number(x.total) || 0, firmados: Number(x.firmados) || 0,
+        en_rango: Number(x.en_rango) || 0, ultimo: toYmd(x.ultimo),
+    }));
+    const amon = docsEmitidos.find(x => x.codigo === 'AMONESTACION');
+
+    // Costo estimado del cargo (mismo criterio que la pestaña Costos).
+    let costo = null;
+    if (verCostos) {
+        let cs = null;
+        if (t.cargo_id) {
+            const [[fila]] = await pool.query(
+                'SELECT sueldo_base, bono_colacion, bono_movilizacion FROM cargo_sueldos WHERE cargo_id = ?', [t.cargo_id]
+            );
+            cs = fila || null;
+        }
+        const base = Number(cs?.sueldo_base) || 0;
+        const col = Number(cs?.bono_colacion) || 0;
+        const mov = Number(cs?.bono_movilizacion) || 0;
+        costo = { estimado: true, sueldo_base: base, bono_colacion: col, bono_movilizacion: mov,
+            total_mensual: base + col + mov, sin_dato: base + col + mov === 0 };
+    }
+
+    return respuesta(f, {
+        trabajador: {
+            id: t.id, rut: t.rut, nombres: t.nombres, apellido_paterno: t.apellido_paterno, apellido_materno: t.apellido_materno,
+            activo, cargo_id: t.cargo_id, cargo: t.cargo || null, obra_id: t.obra_id, obra: t.obra || null,
+            obra_finalizada: Number(t.obra_finalizada) === 1, empresa_id: t.empresa_id, empresa: t.empresa || null,
+            categoria: t.categoria || null, fecha_ingreso: ingreso, fecha_desvinculacion: egreso,
+            fecha_termino_contrato: toYmd(t.fecha_termino_contrato), no_recontratar: Number(t.no_recontratar) === 1,
+            causal_actual: !activo && t.causal_desvinculacion ? (labelCausal(t.causal_desvinculacion) || t.causal_desvinculacion) : null,
+        },
+        historial: {
+            periodos,
+            antiguedad_actual_dias: antiguedadActual,
+            antiguedad_total_dias: C.antiguedadTotal(C.periodosFila(t), hoy),
+            reingresos: bajas.filter(b => Number(b.volvio) === 1).length,
+            salidas: bajas.length,
+        },
+        asistencia: {
+            registros, ausencias,
+            faltas: suma('faltas'), licencias: suma('licencias'), vacaciones: suma('vacaciones'), otras: suma('otras'),
+            ausentismo: C.porcentaje(ausencias, registros),
+            ausentismo_obra: ausObra,
+            ausentismo_cargo: ausCargo,
+            serie,
+            estados: [...estados.values()].sort((a, b) => b.n - a.n),
+            faltas_por_dia: C.faltasPorDiaSemana(fechasFalta),
+            racha_faltas: C.rachaMaxima(fechasFalta),
+            ultima_falta: fechasFalta.length ? fechasFalta[fechasFalta.length - 1] : null,
+            horas_extra: verHorasExtra ? redondo(dias.reduce((s, d) => s + (Number(d.horas_extra) || 0), 0)) : null,
+        },
+        papeles: {
+            obligatorios: Number(obl?.total) || 0,
+            obligatorios_cargados: Number(obl?.cargados) || 0,
+            vencidos: Number(obl?.vencidos) || 0,
+            por_vencer: Number(obl?.por_vencer) || 0,
+            dias_por_vencer: DIAS_POR_VENCER,
+            ficha_incompleta: {
+                contrato: Number(t.falta_contrato) === 1, pago: Number(t.falta_pago) === 1, tallas: Number(t.falta_tallas) === 1,
+            },
+            emitidos: docsEmitidos,
+            amonestaciones: amon ? amon.total : 0,
+            amonestaciones_rango: amon ? amon.en_rango : 0,
+        },
+        costo,
+    });
+}
+
+module.exports = { dotacion, rotacion, asistencia, perfil, costos, personas, trabajador, construirFiltros, condFicha };

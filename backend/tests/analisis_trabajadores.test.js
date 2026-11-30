@@ -233,6 +233,129 @@ describe('GET /api/analisis-trabajadores', () => {
     });
 });
 
+describe('cálculos por trabajador', () => {
+    test('rachaMaxima: el fin de semana no corta; un hueco hábil sí', () => {
+        // vie 20 → lun 23 → mar 24 seguidos; jue 26 suelto (falta el mié 25).
+        expect(C.rachaMaxima(['2026-11-24', '2026-11-20', '2026-11-23', '2026-11-26']))
+            .toEqual({ dias: 3, desde: '2026-11-20', hasta: '2026-11-24' });
+        expect(C.rachaMaxima([])).toBeNull();
+        expect(C.rachaMaxima(['2026-11-20', '2026-11-20'])).toEqual({ dias: 1, desde: '2026-11-20', hasta: '2026-11-20' });
+    });
+
+    test('faltasPorDiaSemana: lunes a viernes, en orden', () => {
+        const r = C.faltasPorDiaSemana(['2026-11-23', '2026-11-30', '2026-11-27', '2026-11-28']); // 2 lunes, 1 viernes, 1 sábado (fuera)
+        expect(r.map(x => x.n)).toEqual([2, 0, 0, 0, 1]);
+        expect(r[0].etiqueta).toBe('Lunes');
+    });
+
+    test('antiguedadTotal: une períodos solapados y corta el abierto en hoy', () => {
+        const ps = [
+            { desde: '2026-01-01', hasta: '2026-03-01' },
+            { desde: '2026-02-01', hasta: '2026-04-01' }, // solapado (flujo viejo de reactivar)
+            { desde: '2026-10-01', hasta: null },
+            { desde: null, hasta: '2025-01-01' },          // sin inicio: no se cuenta
+        ];
+        expect(C.antiguedadTotal(ps, '2026-11-01')).toBe(90 + 31);
+    });
+});
+
+describe('GET /api/analisis-trabajadores/personas y /trabajador/:id', () => {
+    const FICHA = {
+        id: 7, rut: '11.111.111-1', nombres: 'Ana', apellido_paterno: 'Pérez', apellido_materno: 'Soto', activo: 1, es_prueba: 0,
+        fecha_ingreso: '2026-06-01', fecha_desvinculacion: null, fecha_termino_contrato: null, no_recontratar: 0,
+        categoria: 'obra', causal_desvinculacion: null, cargo_id: 3, cargo: 'Jornal', obra_id: 5, obra: 'Obra A', obra_finalizada: 0,
+        empresa_id: 1, empresa: 'E', falta_contrato: 0, falta_pago: 1, falta_tallas: 0,
+        periodos_cerrados: '2025-01-01|2025-03-31',
+    };
+    const mockTrabajador = (ficha = FICHA) => pool.query.mockImplementation(async (sql) => {
+        if (/WHERE t\.id = \?/.test(sql)) return [[ficha]];
+        if (/FROM trabajador_desvinculaciones d/.test(sql)) {
+            return [[{ fecha_ingreso_periodo: '2025-01-01', fecha_desvinculacion: '2025-03-31', causal_codigo: 'RENUNCIA', no_recontratar: 0, volvio: 1, obra: 'Obra B', cargo: 'Jornal', empresa: 'E' }]];
+        }
+        if (/WHERE a\.trabajador_id = \?/.test(sql)) {
+            return [[
+                { fecha: '2026-11-20', codigo: 'F', nombre: 'Falta', es_presente: 0, horas_extra: 0 },
+                { fecha: '2026-11-23', codigo: 'F', nombre: 'Falta', es_presente: 0, horas_extra: 0 },
+                { fecha: '2026-11-24', codigo: 'A', nombre: 'Asiste', es_presente: 1, horas_extra: 2 },
+                { fecha: '2026-11-25', codigo: 'V', nombre: 'Vacaciones', es_presente: 0, horas_extra: 0 },
+            ]];
+        }
+        if (/AS registros, SUM\(ea\.es_presente = 0/.test(sql)) return [[{ registros: 100, ausencias: 5 }]];
+        if (/AS cargados/.test(sql)) return [[{ total: 4, cargados: 3, vencidos: 1, por_vencer: 0 }]];
+        if (/d\.origen = 'generado'/.test(sql)) return [[{ codigo: 'AMONESTACION', nombre: 'Amonestación', total: 2, firmados: 1, en_rango: 1, ultimo: '2026-11-10' }]];
+        if (/FROM cargo_sueldos/.test(sql)) return [[{ sueldo_base: 600000, bono_colacion: 50000, bono_movilizacion: 50000 }]];
+        return [[]];
+    });
+
+    test('sin el permiso → 403 en ambas', async () => {
+        for (const ruta of ['personas', 'trabajador/7']) {
+            const r = await request(app).get(`/api/analisis-trabajadores/${ruta}`).set('Authorization', `Bearer ${token(['trabajadores.ver'])}`);
+            expect(r.status).toBe(403);
+        }
+    });
+
+    test('/personas: excluye prueba y no trae datos personales', async () => {
+        pool.query.mockImplementation(async () => [[{ id: 1, rut: '1-9', nombres: 'A', apellido_paterno: 'B', apellido_materno: null, activo: 0, cargo: 'J', obra: null, empresa: 'E' }]]);
+        const r = await request(app).get('/api/analisis-trabajadores/personas').set('Authorization', `Bearer ${token([VER])}`);
+        expect(r.status).toBe(200);
+        expect(r.body.data[0]).toEqual({ id: 1, rut: '1-9', nombres: 'A', apellido_paterno: 'B', apellido_materno: null, activo: false, cargo: 'J', obra: null, empresa: 'E' });
+        const sql = consultas()[consultas().length - 1].sql;
+        expect(sql).toContain('t.es_prueba = 0');
+        expect(sql).not.toMatch(/direccion|cuenta|afp|salud|telefono/i);
+    });
+
+    test('/trabajador/:id inexistente, de prueba o id inválido → 404', async () => {
+        pool.query.mockResolvedValue([[]]);
+        let r = await request(app).get('/api/analisis-trabajadores/trabajador/999').set('Authorization', `Bearer ${token([VER])}`);
+        expect(r.status).toBe(404);
+        mockTrabajador({ ...FICHA, es_prueba: 1 });
+        r = await request(app).get('/api/analisis-trabajadores/trabajador/7').set('Authorization', `Bearer ${token([VER])}`);
+        expect(r.status).toBe(404);
+        r = await request(app).get('/api/analisis-trabajadores/trabajador/abc').set('Authorization', `Bearer ${token([VER])}`);
+        expect(r.status).toBe(404);
+    });
+
+    test('/trabajador/:id: métricas; sin horas extra ni costo sin sus permisos; nunca lee el detalle', async () => {
+        mockTrabajador();
+        const r = await request(app).get('/api/analisis-trabajadores/trabajador/7').set('Authorization', `Bearer ${token([VER])}`);
+        expect(r.status).toBe(200);
+        const d = r.body.data;
+        expect(d.trabajador).toMatchObject({ id: 7, nombres: 'Ana', activo: true, obra: 'Obra A' });
+        expect(d.asistencia).toMatchObject({
+            registros: 4, faltas: 2, vacaciones: 1, ausencias: 2, ausentismo: 50, ausentismo_obra: 5, ausentismo_cargo: 5,
+            racha_faltas: { dias: 2, desde: '2026-11-20', hasta: '2026-11-23' }, ultima_falta: '2026-11-23', horas_extra: null,
+        });
+        expect(d.asistencia.serie.at(-1)).not.toHaveProperty('horas_extra');
+        expect(d.historial).toMatchObject({ reingresos: 1, salidas: 1 });
+        expect(d.historial.periodos).toHaveLength(2);
+        expect(d.historial.periodos[1]).toMatchObject({ desde: '2026-06-01', hasta: null, actual: true });
+        expect(d.papeles).toMatchObject({ obligatorios: 4, obligatorios_cargados: 3, vencidos: 1, amonestaciones: 2, amonestaciones_rango: 1 });
+        expect(d.papeles.ficha_incompleta).toEqual({ contrato: false, pago: true, tallas: false });
+        expect(d.costo).toBeNull();
+        consultas().forEach(c => expect(c.sql).not.toMatch(/\bdetalle\b/));
+        expect(JSON.stringify(d)).not.toMatch(/direccion|numero_cuenta|afp/i);
+    });
+
+    test('/trabajador/:id con horas extra y sueldos → los incluye', async () => {
+        mockTrabajador();
+        const r = await request(app).get('/api/analisis-trabajadores/trabajador/7')
+            .set('Authorization', `Bearer ${token([VER, 'asistencia.horas_extra.ver', 'cargos.sueldo.ver'])}`);
+        expect(r.body.data.asistencia.horas_extra).toBe(2);
+        expect(r.body.data.costo).toMatchObject({ estimado: true, total_mensual: 700000, sin_dato: false });
+    });
+
+    test('/asistencia: rankings de personas con id; horas extra solo con su permiso', async () => {
+        pool.query.mockImplementation(async (sql) => {
+            if (/HAVING registros >= \?/.test(sql)) return [[{ trabajador_id: 4, nombres: 'Luis', apellido_paterno: 'Rojas', registros: 20, ausencias: 5 }]];
+            return [[]];
+        });
+        const r = await request(app).get('/api/analisis-trabajadores/asistencia').set('Authorization', `Bearer ${token([VER])}`);
+        expect(r.body.data.top_ausentismo).toEqual([{ trabajador_id: 4, nombre: 'Luis Rojas', registros: 20, ausencias: 5, ausentismo: 25 }]);
+        expect(r.body.data.min_dias_ranking).toBe(10);
+        expect(r.body.data.horas_extra).toBeNull();
+    });
+});
+
 describe('migración 163', () => {
     const sql = fs.readFileSync(path.join(__dirname, '../db/migrations/163_permiso_analisis_trabajadores.sql'), 'utf8');
     test('crea el permiso en el catálogo y solo lo da al rol 1, idempotente', () => {
