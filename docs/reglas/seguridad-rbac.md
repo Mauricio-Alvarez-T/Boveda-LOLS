@@ -15,6 +15,10 @@
   cualquiera de las tres (`PERMISOS_MENU_SITIO_WEB`); en Soporte sus permisos van a esa tarjeta
   (`MENU_DE_MODULO['Sitio web'] = ['sitio_web']`). En «ver como» la pantalla no ofrece Publicar, Importar ni
   Resincronizar (el servidor igual corta toda escritura).
+- **Vacaciones (mig 164)**: `vacaciones.ajustar` (módulo Trabajadores; prefijo `vacaciones` → tarjeta Trabajadores en
+  Soporte, `MODULO_DE_PREFIJO`): cargar saldos al corte (uno a uno o Excel), ajustar/anular y ver la lista del Inicio.
+  Ver el saldo usa permisos existentes (`trabajadores.ver` o `asistencia.periodo.crear`); el monto del feriado
+  proporcional, `cargos.sueldo.ver`. Ver `rrhh-trabajadores.md` § Saldo de vacaciones.
 - El catálogo se **sincroniza al correr `migrate`/`maintenance`** (`syncCatalogoEnArranque`; NO en el
   boot del backend): INSERT … ON DUPLICATE KEY UPDATE de nombre/descr/orden; nunca borra claves. Agregar
   un permiso = agregarlo al array + migrate (el auto-migrate del deploy lo hace). Renombrar una clave =

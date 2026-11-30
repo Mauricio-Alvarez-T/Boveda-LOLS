@@ -25,6 +25,7 @@ import { descargarArchivo } from '../../utils/descargarArchivo';
 import { antiguedad, porcentajeDocs, terminoContrato, type TerminoContrato } from './fichaTrabajador';
 import { esDocDePeriodoAnterior, inicioDocsPeriodoActual, type PeriodoLaboral } from '../../utils/periodosLaborales';
 import { useAuth } from '../../context/AuthContext';
+import { SeccionVacaciones } from '../vacaciones/SeccionVacaciones';
 import type { Trabajador, EstadoAsistencia } from '../../types/entities';
 
 /** Color del aviso bajo la fecha de término: rojo vencido, ámbar en 30 días o menos, gris si falta. */
@@ -487,7 +488,7 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                                                         <p className={cn('text-title-sm font-bold tabular-nums leading-none', resumen.faltas > 0 ? 'text-red-600 dark:text-red-400' : 'text-brand-dark')}>{resumen.faltas}</p>
                                                         <p className="mt-1 text-micro font-bold uppercase tracking-wide text-muted-foreground">Faltas</p>
                                                     </div>
-                                                    {resumen.dias_vacaciones > 0 && dato('Vacaciones', `${resumen.dias_vacaciones} días`)}
+                                                    {resumen.dias_vacaciones > 0 && dato('Vacaciones', `${resumen.dias_vacaciones} días corridos`)}
                                                     {resumen.dias_licencia > 0 && dato('Licencia médica', `${resumen.dias_licencia} días`)}
                                                 </div>
                                                 {periodosAnteriores.length > 0 && resumen.total && (
@@ -497,6 +498,9 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                                                 )}
                                             </section>
                                         )}
+
+                                        {/* Saldo de vacaciones (mig 164): se carga solo; no aparece sin permiso. */}
+                                        <SeccionVacaciones trabajadorId={worker.id} version={refreshKey} />
 
                                         {/* Reingreso (mig 152): períodos laborales anteriores, del más reciente al más antiguo. */}
                                         {periodosAnteriores.length > 0 && (

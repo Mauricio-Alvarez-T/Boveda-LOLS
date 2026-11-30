@@ -31,6 +31,7 @@ import {
     type DocumentoEmitido, type WorkerBasico, type LineaMonto,
 } from './documentosLaborales';
 import { abrirGenerado } from './abrirDocumentoGenerado';
+import { aplicarLineaFeriado, fmtDias, type ProporcionalApi } from '../vacaciones/vacaciones';
 
 interface Props {
     isOpen: boolean;
@@ -139,6 +140,23 @@ export const EmitirFiniquitoModal: React.FC<Props> = ({ isOpen, onClose, worker,
         setHaberes(prev => (prev.length === 1 && prev[0].monto === 0 && /^Días trabajados/.test(prev[0].concepto)
             ? [lineaVacia(conceptoDiasTrabajados(fechaBaja))] : prev));
     }, [isOpen, fechaBaja]);
+
+    // Feriado proporcional (mig 164): Bóveda sugiere la línea con los días al día de la baja y, con
+    // «Ver sueldos por cargo», el monto (sueldo base / 30 × días corridos). Editable o se quita.
+    const [proporcional, setProporcional] = useState<ProporcionalApi | null>(null);
+    useEffect(() => {
+        if (!isOpen || !workerId || !fechaBaja) return;
+        let vivo = true;
+        api.get<{ data: ProporcionalApi }>(`/vacaciones/trabajador/${workerId}/proporcional?fecha=${fechaBaja.slice(0, 10)}`)
+            .then(r => {
+                if (!vivo) return;
+                const p = r.data?.data ?? null;
+                setProporcional(p);
+                setHaberes(prev => aplicarLineaFeriado(prev, p, MAX_LINEAS_FINIQUITO));
+            })
+            .catch(() => { if (vivo) setProporcional(null); });
+        return () => { vivo = false; };
+    }, [isOpen, workerId, fechaBaja]);
 
     // Causal operativa (sin artículo): hay que elegir la legal que se imprime → catálogo con artículo.
     const causalSinArticulo = !!baja && !baja.articulo_texto;
@@ -309,7 +327,13 @@ export const EmitirFiniquitoModal: React.FC<Props> = ({ isOpen, onClose, worker,
                         )}
 
                         <p className="text-label text-muted-foreground">
-                            El sistema suma el total y lo escribe en letras. No calcula indemnizaciones ni feriado proporcional: RRHH digita cada concepto.
+                            El sistema suma el total y lo escribe en letras. No calcula indemnizaciones: RRHH digita cada concepto.
+                            {proporcional && proporcional.dias_habiles > 0 && (<>
+                                {' '}El feriado proporcional lo sugiere Bóveda ({fmtDias(proporcional.dias_habiles)} hábiles al día de la baja, según el saldo de vacaciones)
+                                {proporcional.monto === null
+                                    ? (proporcional.sin_sueldo ? '; el cargo no tiene sueldo base cargado, así que el monto va en $0.' : '; el monto lo digitas tú (requiere «Ver sueldos por cargo» para sugerirlo).')
+                                    : ' sobre el sueldo base del cargo; si corresponde sumar la gratificación u otros fijos, corrige el monto.'}
+                            </>)}
                         </p>
                     </>
                 )}

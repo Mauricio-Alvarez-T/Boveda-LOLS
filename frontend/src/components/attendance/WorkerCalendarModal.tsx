@@ -8,11 +8,13 @@ import WorkerCalendar from './WorkerCalendar';
 import api from '../../services/api';
 import { toast } from 'sonner';
 import { useAuth } from '../../context/AuthContext';
+import { cn } from '../../utils/cn';
 import type { Trabajador, EstadoAsistencia, PeriodoAusencia } from '../../types/entities';
 import { empresaTag } from '../../utils/empresaTag';
 import { navegadorMuestraPdf, formatearTamano } from '../../utils/archivos';
 import { compressImage } from '../../utils/compressImage';
 import { conDuracion } from '../../utils/avisos';
+import { textoSimulacion, type SimulacionApi } from '../vacaciones/vacaciones';
 
 /**
  * Estados que llevan respaldo. Solo la Falta justificada: jefatura (13-10-2026)
@@ -85,6 +87,25 @@ export const WorkerCalendarModal: React.FC<Props> = ({
 
     const selectedEstado = estados.find(e => e.id === estadoId);
     const admiteJustificativo = !!selectedEstado && CODIGOS_CON_JUSTIFICATIVO.includes(selectedEstado.codigo);
+
+    // Vacaciones (mig 164): cuántos días hábiles usa el período y cómo queda el saldo. Aviso, no bloquea.
+    // La respuesta se guarda con su clave: si cambian las fechas, la vieja simplemente no se muestra.
+    const esVacaciones = selectedEstado?.codigo === 'V';
+    const claveSim = esVacaciones && worker && fechaInicio && fechaFin && fechaFin >= fechaInicio
+        && hasPermission('asistencia.periodo.crear') ? `${worker.id}|${fechaInicio}|${fechaFin}` : null;
+    const [simulacion, setSimulacion] = useState<{ clave: string; data: SimulacionApi } | null>(null);
+    useEffect(() => {
+        if (!claveSim) return;
+        const [id, desde, hasta] = claveSim.split('|');
+        let vivo = true;
+        const t = setTimeout(() => {
+            api.get(`/vacaciones/trabajador/${id}/simular?desde=${desde}&hasta=${hasta}`)
+                .then(res => { if (vivo) setSimulacion({ clave: claveSim, data: res.data.data }); })
+                .catch(() => { /* sin saldo no hay aviso: el período se guarda igual */ });
+        }, 300);
+        return () => { vivo = false; clearTimeout(t); };
+    }, [claveSim]);
+    const sim = simulacion && simulacion.clave === claveSim ? simulacion.data : null;
 
     // Fetch períodos activos para la detección de superposición
     useEffect(() => {
@@ -478,6 +499,22 @@ export const WorkerCalendarModal: React.FC<Props> = ({
                                                 {fechaFin.split('-').reverse().join('/')}
                                             </p>
                                         </div>
+                                    </div>
+                                )}
+
+                                {/* Saldo de vacaciones (mig 164) */}
+                                {sim && (
+                                    <div className={cn('rounded-xl border p-3 text-sm',
+                                        sim.queda !== null && sim.queda < 0 ? 'border-warning/30 bg-warning/10' : 'border-border bg-card')}>
+                                        <p className="font-semibold text-brand-dark">{textoSimulacion(sim)}</p>
+                                        {sim.queda !== null && sim.queda < 0 && (
+                                            <p className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-300">
+                                                Quedaría con saldo negativo: serían vacaciones adelantadas. Se puede guardar igual.
+                                            </p>
+                                        )}
+                                        {sim.saldo?.sin_saldo_inicial && (
+                                            <p className="mt-0.5 text-xs text-muted-foreground">Su saldo aún no se carga en Bóveda: el número puede venir inflado.</p>
+                                        )}
                                     </div>
                                 )}
 

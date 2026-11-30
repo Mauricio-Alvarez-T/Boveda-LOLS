@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
     Inbox, ClipboardCheck, FileText, Users, FileX, Boxes, ArrowLeftRight,
-    ArrowRight, ChevronDown, ChevronRight, Truck, UserPlus
+    ArrowRight, ChevronDown, ChevronRight, Truck, UserPlus, TreePalm
 } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { EmptyState } from '../../ui/EmptyState';
@@ -11,7 +11,7 @@ import { EncabezadoTarjeta } from './EncabezadoTarjeta';
 
 export interface PendingTask {
     severity: 'critical' | 'warning' | 'info';
-    category: 'documentos' | 'asistencia' | 'contratos';
+    category: 'documentos' | 'asistencia' | 'contratos' | 'vacaciones';
     title: string;
     description: string;
     action: { label: string; ruta: string };
@@ -65,6 +65,7 @@ const GROUPS: { key: PendingTask['category']; label: string; icon: React.Element
     { key: 'asistencia', label: 'Asistencia', icon: ClipboardCheck },
     { key: 'documentos', label: 'Documentos', icon: FileText },
     { key: 'contratos', label: 'Contratos', icon: Users },
+    { key: 'vacaciones', label: 'Vacaciones', icon: TreePalm },
 ];
 
 /** Grupo de filas que no vienen de `tasks` (vehículos, solicitudes, documentos físicos, inventario). */
