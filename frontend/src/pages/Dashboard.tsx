@@ -803,7 +803,9 @@ const Dashboard: React.FC = () => {
                 <BarraModulos activo={activo} onElegir={elegirDesdeBarra}
                     items={visibles.map(m => ({ key: m, ...resumenes[m] }))} />
             )}
-            {vistaVacaciones && (
+            {/* La ficha es un panel aparte: mientras está abierta la lista se oculta (si no, el modal la tapa)
+                y al cerrarla se vuelve a la lista, que sigue en la URL. */}
+            {vistaVacaciones && fichaVacaciones === null && (
                 <VacacionesPendientesModal vista={vistaVacaciones} onVista={cambiarVistaVacaciones}
                     onClose={() => cambiarVistaVacaciones(null)} onAbrirFicha={setFichaVacaciones} />
             )}
