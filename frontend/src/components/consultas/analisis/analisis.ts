@@ -4,7 +4,9 @@
  * Reglas: docs/reglas/rrhh-trabajadores.md § Análisis de trabajadores.
  */
 
-export type PestanaAnalisis = 'dotacion' | 'rotacion' | 'asistencia' | 'perfil' | 'costos';
+import { coincide, indexar, ranking, tokenizar, type TrabajadorIndexado } from '../../../utils/busquedaTrabajadores';
+
+export type PestanaAnalisis = 'dotacion' | 'rotacion' | 'asistencia' | 'perfil' | 'costos' | 'trabajador';
 
 export const PESTANAS: { key: PestanaAnalisis; label: string }[] = [
     { key: 'dotacion', label: 'Dotación' },
@@ -12,7 +14,23 @@ export const PESTANAS: { key: PestanaAnalisis; label: string }[] = [
     { key: 'asistencia', label: 'Asistencia' },
     { key: 'perfil', label: 'Perfil y papeles' },
     { key: 'costos', label: 'Costos' },
+    { key: 'trabajador', label: 'Por trabajador' },
 ];
+
+// ─── URL (`?tab=analisis&vista=…&trabajador=…`) ─────────────────────────────────────────────────
+
+export const PARAM_VISTA = 'vista';
+export const PARAM_TRABAJADOR = 'trabajador';
+
+/** Pestaña desde la URL (inválida o ausente → Dotación). */
+export const vistaDesdeUrl = (v: string | null | undefined): PestanaAnalisis =>
+    (PESTANAS.some(p => p.key === v) ? v as PestanaAnalisis : 'dotacion');
+
+/** Id del trabajador desde la URL (entero positivo o null). */
+export function trabajadorDesdeUrl(v: string | null | undefined): number | null {
+    const n = Number(v);
+    return v && Number.isInteger(n) && n > 0 ? n : null;
+}
 
 // ─── Respuestas ─────────────────────────────────────────────────────────────────────────────────
 
@@ -54,7 +72,12 @@ export interface AsistenciaApi extends Base {
     estados: { codigo: string; nombre: string; presente: boolean; n: number }[];
     por_obra: RankingAsistencia[]; por_cargo: RankingAsistencia[];
     top_faltas: { trabajador_id: number; nombre: string; faltas: number }[];
-    horas_extra: { total: number; serie: { mes: string; horas: number }[]; por_obra: Grupo[] } | null;
+    top_ausentismo?: { trabajador_id: number; nombre: string; registros: number; ausencias: number; ausentismo: number | null }[];
+    min_dias_ranking?: number;
+    horas_extra: {
+        total: number; serie: { mes: string; horas: number }[]; por_obra: Grupo[];
+        top?: { trabajador_id: number; nombre: string; horas: number }[];
+    } | null;
 }
 
 export interface PerfilApi extends Base {
@@ -79,9 +102,118 @@ export interface CostosApi extends Base {
     por_cargo: GrupoCosto[]; por_obra: GrupoCosto[]; por_empresa: GrupoCosto[];
 }
 
-export interface DatosPorPestana {
-    dotacion: DotacionApi; rotacion: RotacionApi; asistencia: AsistenciaApi; perfil: PerfilApi; costos: CostosApi;
+// ─── Por trabajador ───
+
+/** Fila de GET /analisis-trabajadores/personas (buscador). */
+export interface Persona {
+    id: number; rut: string | null; nombres: string | null; apellido_paterno: string | null; apellido_materno: string | null;
+    activo: boolean; cargo: string | null; obra: string | null; empresa: string | null;
 }
+
+export interface PeriodoLaboral {
+    desde: string | null; hasta: string | null; causal: string | null; no_recontratar: boolean; volvio: boolean;
+    obra: string | null; cargo: string | null; empresa: string | null; actual: boolean;
+}
+export interface MesTrabajador {
+    mes: string; registros: number; ausencias: number; faltas: number; licencias: number; vacaciones: number; otras: number;
+    ausentismo: number | null; horas_extra?: number;
+}
+export interface DocEmitido { codigo: string | null; nombre: string; total: number; firmados: number; en_rango: number; ultimo: string | null }
+
+export interface TrabajadorApi extends Base {
+    trabajador: {
+        id: number; rut: string | null; nombres: string | null; apellido_paterno: string | null; apellido_materno: string | null;
+        activo: boolean; cargo_id: number | null; cargo: string | null; obra_id: number | null; obra: string | null;
+        obra_finalizada: boolean; empresa_id: number | null; empresa: string | null; categoria: string | null;
+        fecha_ingreso: string | null; fecha_desvinculacion: string | null; fecha_termino_contrato: string | null;
+        no_recontratar: boolean; causal_actual: string | null;
+    };
+    historial: {
+        periodos: PeriodoLaboral[]; antiguedad_actual_dias: number | null; antiguedad_total_dias: number;
+        reingresos: number; salidas: number;
+    };
+    asistencia: {
+        registros: number; ausencias: number; faltas: number; licencias: number; vacaciones: number; otras: number;
+        ausentismo: number | null; ausentismo_obra: number | null; ausentismo_cargo: number | null;
+        serie: MesTrabajador[];
+        estados: { codigo: string; nombre: string; presente: boolean; n: number }[];
+        faltas_por_dia: Conteo[];
+        racha_faltas: { dias: number; desde: string; hasta: string } | null;
+        ultima_falta: string | null;
+        horas_extra: number | null;
+    };
+    papeles: {
+        obligatorios: number; obligatorios_cargados: number; vencidos: number; por_vencer: number; dias_por_vencer: number;
+        ficha_incompleta: { contrato: boolean; pago: boolean; tallas: boolean };
+        emitidos: DocEmitido[]; amonestaciones: number; amonestaciones_rango: number;
+    };
+    costo: {
+        estimado: true; sueldo_base: number; bono_colacion: number; bono_movilizacion: number; total_mensual: number; sin_dato: boolean;
+    } | null;
+}
+
+export interface DatosPorPestana {
+    dotacion: DotacionApi; rotacion: RotacionApi; asistencia: AsistenciaApi; perfil: PerfilApi; costos: CostosApi; trabajador: TrabajadorApi;
+}
+
+/** «Nombres Apellido Apellido». */
+export const nombreCompleto = (p: Pick<Persona, 'nombres' | 'apellido_paterno' | 'apellido_materno'>): string =>
+    [p.nombres, p.apellido_paterno, p.apellido_materno].filter(Boolean).join(' ').trim() || 'Sin nombre';
+
+// ─── Buscador de personas ───
+
+export interface PersonaIndexada { persona: Persona; idx: TrabajadorIndexado }
+
+/** Índice una sola vez por lista (la búsqueda por tecla solo hace `indexOf`, ver utils/busquedaTrabajadores). */
+export const indexarPersonas = (ps: Persona[]): PersonaIndexada[] => ps.map(p => ({
+    persona: p,
+    idx: indexar({ ...p, cargo_nombre: p.cargo, empresa_nombre: p.empresa, obra_nombre: p.obra }, { incluirObra: true }),
+}));
+
+/** Sugerencias: coinciden todos los tokens; primero por prefijo del nombre y, a igual puntaje, los activos. */
+export function buscarPersonas(indice: PersonaIndexada[], q: string, max = 8): Persona[] {
+    const tokens = tokenizar(q);
+    if (!tokens.length) return [];
+    return indice
+        .filter(x => coincide(x.idx, tokens))
+        .map(x => ({ x, r: ranking(x.idx, q) }))
+        .sort((a, b) => a.r - b.r || Number(b.x.persona.activo) - Number(a.x.persona.activo)
+            || a.x.idx.nombreNorm.localeCompare(b.x.idx.nombreNorm))
+        .slice(0, max)
+        .map(({ x }) => x.persona);
+}
+
+// ─── Vistos recientemente (por usuario, en este navegador) ───
+
+export interface Reciente { id: number; nombre: string; detalle: string }
+export const CLAVE_RECIENTES = 'boveda.analisis.recientes.';
+export const MAX_RECIENTES = 8;
+type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
+const storage = (): StorageLike | null => { try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; } };
+
+/** Lista guardada (o []): nunca lanza; descarta lo que no tenga forma de Reciente. */
+export function leerRecientes(userId: number | string | null | undefined, st: StorageLike | null = storage()): Reciente[] {
+    if (userId == null || userId === '' || !st) return [];
+    try {
+        const v = JSON.parse(st.getItem(CLAVE_RECIENTES + userId) || '[]');
+        return Array.isArray(v)
+            ? v.filter(r => r && Number.isInteger(r.id) && typeof r.nombre === 'string').slice(0, MAX_RECIENTES)
+            : [];
+    } catch { return []; }
+}
+
+/** La persona va primero, sin repetir, máximo MAX_RECIENTES. */
+export const agregarReciente = (lista: Reciente[], r: Reciente): Reciente[] =>
+    [r, ...lista.filter(x => x.id !== r.id)].slice(0, MAX_RECIENTES);
+
+export function guardarRecientes(userId: number | string | null | undefined, lista: Reciente[], st: StorageLike | null = storage()): void {
+    if (userId == null || userId === '' || !st) return;
+    try { st.setItem(CLAVE_RECIENTES + userId, JSON.stringify(lista.slice(0, MAX_RECIENTES))); } catch { /* comodidad: sin storage no hay recientes */ }
+}
+
+/** Fecha 'YYYY-MM-DD' → 'DD-MM-YYYY' (como el resto de Gestiones). */
+export const fechaCorta = (ymd: string | null | undefined): string =>
+    (ymd ? `${ymd.slice(8, 10)}-${ymd.slice(5, 7)}-${ymd.slice(0, 4)}` : '—');
 
 // ─── Filtros ────────────────────────────────────────────────────────────────────────────────────
 
@@ -297,6 +429,44 @@ export function tablasDe<K extends PestanaAnalisis>(pestana: K, d: DatosPorPesta
                     ['Trabajadores con sueldo del cargo', x.trabajadores_con_sueldo], ['Promedio por trabajador', x.promedio_por_trabajador],
                     ['Trabajadores sin sueldo cargado', x.sin_dato],
                 ], pesos: [] },
+            ];
+        }
+        case 'trabajador': {
+            const x = d as TrabajadorApi;
+            const t = x.trabajador;
+            const a = x.asistencia;
+            const p = x.papeles;
+            const resumen: Celda[][] = [
+                ['Trabajador', nombreCompleto(t)], ['RUT', t.rut], ['Cargo', t.cargo], ['Obra', t.obra], ['Empresa', t.empresa],
+                ['Estado', t.activo ? 'Activo' : `Desvinculado${t.causal_actual ? ` (${t.causal_actual})` : ''}`],
+                ['Ingreso del período actual', fechaCorta(t.fecha_ingreso)],
+                ['Antigüedad del período actual (días)', x.historial.antiguedad_actual_dias],
+                ['Antigüedad total (días)', x.historial.antiguedad_total_dias],
+                ['Salidas registradas', x.historial.salidas], ['Reingresos', x.historial.reingresos],
+                ['«No recontratar»', t.no_recontratar ? 'Sí' : 'No'],
+                ['Días registrados (lun. a vie.)', a.registros], ['Ausentismo %', a.ausentismo],
+                ['Ausentismo de su obra %', a.ausentismo_obra], ['Ausentismo de su cargo %', a.ausentismo_cargo],
+                ['Faltas', a.faltas], ['Licencias', a.licencias], ['Vacaciones', a.vacaciones], ['Otras ausencias', a.otras],
+                ['Racha más larga de faltas (días hábiles)', a.racha_faltas?.dias ?? 0], ['Última falta', fechaCorta(a.ultima_falta)],
+                ['Documentos obligatorios', `${p.obligatorios_cargados} de ${p.obligatorios}`],
+                ['Documentos vencidos', p.vencidos], [`Vencen en ${p.dias_por_vencer} días`, p.por_vencer],
+                ['Amonestaciones (total)', p.amonestaciones], ['Amonestaciones en el rango', p.amonestaciones_rango],
+            ];
+            if (a.horas_extra != null) resumen.push(['Horas extra del rango', a.horas_extra]);
+            if (x.costo) resumen.push(['Costo mensual estimado del cargo', x.costo.total_mensual]);
+            const conHx = a.horas_extra != null;
+            return [
+                { nombre: 'Resumen', columnas: ['Indicador', 'Valor'], filas: resumen },
+                { nombre: 'Asistencia mensual',
+                    columnas: ['Mes', 'Días registrados', 'Faltas', 'Licencias', 'Vacaciones', 'Otras', 'Ausentismo %', ...(conHx ? ['Horas extra'] : [])],
+                    filas: a.serie.map(m => [mesLargo(m.mes), m.registros, m.faltas, m.licencias, m.vacaciones, m.otras, m.ausentismo,
+                        ...(conHx ? [m.horas_extra ?? 0] : [])]), pct: [6] },
+                { nombre: 'Faltas por día', columnas: ['Día', 'Faltas'], filas: a.faltas_por_dia.map(f => [f.etiqueta, f.n]) },
+                { nombre: 'Historial laboral', columnas: ['Desde', 'Hasta', 'Obra', 'Cargo', 'Empresa', 'Causal de salida', 'Volvió'],
+                    filas: x.historial.periodos.map(pe => [fechaCorta(pe.desde), pe.hasta ? fechaCorta(pe.hasta) : 'En curso',
+                        pe.obra, pe.cargo, pe.empresa, pe.causal, pe.volvio ? 'Sí' : '']) },
+                { nombre: 'Documentos emitidos', columnas: ['Documento', 'Emitidos', 'Firmados', 'En el rango', 'Último'],
+                    filas: p.emitidos.map(e => [e.nombre, e.total, e.firmados, e.en_rango, fechaCorta(e.ultimo)]) },
             ];
         }
         default: return [];

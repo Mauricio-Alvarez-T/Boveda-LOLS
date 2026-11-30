@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Pencil, FileText, Calendar, Building2, Briefcase, MapPin, Clock, Loader2, Phone, Mail, Download, ArrowLeft, FilePlus, Save, Eye, CalendarCheck, CalendarOff, AlertTriangle, IdCard, FolderOpen } from 'lucide-react';
+import { X, Pencil, FileText, Calendar, Building2, Briefcase, MapPin, Clock, Loader2, Phone, Mail, Download, ArrowLeft, FilePlus, Save, Eye, CalendarCheck, CalendarOff, AlertTriangle, IdCard, FolderOpen, BarChart3 } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../../services/api';
 import { fmtFecha } from '../../utils/format';
@@ -113,6 +113,11 @@ interface WorkerQuickViewProps {
     onViewDocuments?: (id: number) => void;
     onViewAttendance?: (id: number) => void;
     onUpdate?: () => void;
+    /**
+     * Abre Gestiones → Análisis → «Por trabajador» de esta persona. El botón «Métricas» aparece solo si se pasa y
+     * el usuario tiene `trabajadores.analisis.ver`.
+     */
+    onVerMetricas?: (id: number) => void;
 }
 
 /**
@@ -125,7 +130,7 @@ interface WorkerQuickViewProps {
  * La lógica de carga, permisos y modales no cambia.
  */
 const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
-    workerId, onClose, onEditWorker, onViewDocuments, onViewAttendance, onUpdate
+    workerId, onClose, onEditWorker, onViewDocuments, onViewAttendance, onUpdate, onVerMetricas
 }) => {
     const [worker, setWorker] = useState<WorkerData | null>(null);
     const [resumen, setResumen] = useState<ResumenData | null>(null);
@@ -407,6 +412,12 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                                             onClick={() => setShowCalendar(true)}>
                                             Asistencia
                                         </Button>
+                                        {onVerMetricas && hasPermission('trabajadores.analisis.ver') && (
+                                            <Button size="sm" variant="glass" className="flex-1" leftIcon={<BarChart3 className="h-4 w-4" />}
+                                                title="Todas sus métricas en Gestiones → Análisis" onClick={() => onVerMetricas(worker.id)}>
+                                                Métricas
+                                            </Button>
+                                        )}
                                     </div>
 
                                     <div className="mt-3 flex rounded-2xl bg-muted p-1">

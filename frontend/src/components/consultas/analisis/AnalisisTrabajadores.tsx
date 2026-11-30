@@ -6,7 +6,8 @@
  * Reglas: docs/reglas/rrhh-trabajadores.md § Análisis de trabajadores.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, BarChart3, Download, RotateCcw } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { AlertTriangle, BarChart3, ChevronRight, Download, RotateCcw } from 'lucide-react';
 import api from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import { cn } from '../../../utils/cn';
@@ -22,10 +23,13 @@ import { toast } from 'sonner';
 import {
     PESTANAS, RANGOS, destinoGrilla, etiquetaCategoria, filtrosActivos, filtrosIniciales, fmtDuracion, fmtNum, fmtPct,
     mesCorto, paramsApi, rangoActivo, sumarMeses, rangoRapido, tablasDe, textoRango,
+    PARAM_TRABAJADOR, PARAM_VISTA, agregarReciente, guardarRecientes, indexarPersonas, leerRecientes, nombreCompleto,
+    trabajadorDesdeUrl, vistaDesdeUrl, type Persona, type Reciente, type TrabajadorApi,
     type AsistenciaApi, type CostosApi, type DatosPorPestana, type Dimension, type DotacionApi, type FiltrosAnalisis,
     type Grupo, type GrupoCosto, type PerfilApi, type PestanaAnalisis, type RotacionApi, type Tabla,
 } from './analisis';
 import { BarrasH, FilaKpis, Kpi, SerieMeses, Tarjeta, type Barra, type TablaVista } from './graficos';
+import { PanelTrabajador } from './PanelTrabajador';
 
 interface Opcion { value: string | number; label: string }
 
@@ -35,6 +39,8 @@ interface Props {
     cargos: Opcion[];
     /** Abre la grilla de Trabajadores con esos filtros (mismo camino que los atajos de la portada). */
     onVerTrabajadores: (params: Record<string, string>) => void;
+    /** Abre la ficha del trabajador (WorkerQuickView de Gestiones) desde «Por trabajador». */
+    onAbrirFicha?: (id: number) => void;
 }
 
 const CATEGORIAS: Opcion[] = [
@@ -48,40 +54,94 @@ const aBarrasCosto = (xs: GrupoCosto[]): Barra[] => xs.map(g => ({ id: g.id, eti
 const vista = (t: Tabla | undefined, formato?: TablaVista['formato']): TablaVista | undefined =>
     (t ? { columnas: t.columnas.map((c, i) => c || (i === 0 ? t.nombre : '')), filas: t.filas, formato } : undefined);
 
-export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos, onVerTrabajadores }) => {
-    const { hasPermission } = useAuth();
+export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos, onVerTrabajadores, onAbrirFicha }) => {
+    const { hasPermission, user } = useAuth();
     const verCostos = hasPermission('cargos.sueldo.ver');
     const hoy = useMemo(() => hoyChile(), []);
     const [filtros, setFiltros] = useState<FiltrosAnalisis>(() => filtrosIniciales(hoy));
-    const [pestana, setPestana] = useState<PestanaAnalisis>('dotacion');
     const [cache, setCache] = useState<Record<string, unknown>>({});
-    const [error, setError] = useState<string | null>(null);
+    // El error es de UNA consulta (clave): al cambiar de pestaña, filtros o persona deja de mostrarse solo.
+    const [falla, setFalla] = useState<{ clave: string; msg: string } | null>(null);
     const [exportando, setExportando] = useState(false);
     const pedido = useRef(0);
+    // Vistos recientemente: se anota a la persona cuando llegan sus datos (sirve para todas las entradas).
+    const [recientes, setRecientes] = useState<Reciente[]>(() => leerRecientes(user?.id));
+    const anotarReciente = useCallback((d: TrabajadorApi) => {
+        const t = d.trabajador;
+        setRecientes(prev => {
+            const lista = agregarReciente(prev, { id: t.id, nombre: nombreCompleto(t), detalle: [t.cargo, t.obra].filter(Boolean).join(' · ') });
+            guardarRecientes(user?.id, lista);
+            return lista;
+        });
+    }, [user?.id]);
+
+    // La URL manda (link propio y «Atrás»): `vista` = pestaña, `trabajador` = persona de «Por trabajador».
+    const [searchParams, setSearchParams] = useSearchParams();
+    const pestanaUrl = vistaDesdeUrl(searchParams.get(PARAM_VISTA));
+    const pestana: PestanaAnalisis = pestanaUrl === 'costos' && !verCostos ? 'dotacion' : pestanaUrl;
+    const trabajadorId = pestana === 'trabajador' ? trabajadorDesdeUrl(searchParams.get(PARAM_TRABAJADOR)) : null;
+    const setPestana = useCallback((k: PestanaAnalisis) => setSearchParams(prev => {
+        const next = new URLSearchParams(prev);
+        next.set(PARAM_VISTA, k);
+        return next;
+    }, { replace: true }), [setSearchParams]);
+    /** Abre «Por trabajador» de esa persona (push: «Atrás» vuelve a donde estaba). */
+    const verPersona = useCallback((id: number) => setSearchParams(prev => {
+        const next = new URLSearchParams(prev);
+        next.set(PARAM_VISTA, 'trabajador');
+        next.set(PARAM_TRABAJADOR, String(id));
+        return next;
+    }), [setSearchParams]);
 
     const pestanas = useMemo(() => PESTANAS.filter(p => p.key !== 'costos' || verCostos), [verCostos]);
     const params = useMemo(() => paramsApi(filtros), [filtros]);
-    const clave = `${pestana}|${JSON.stringify(params)}`;
-    const datos = cache[clave] as DatosPorPestana[PestanaAnalisis] | undefined;
+    // «Por trabajador» solo usa el rango: los filtros de empresa/obra/cargo no aplican a una persona.
+    const paramsPedido = useMemo(() => (pestana === 'trabajador' ? { desde: filtros.desde, hasta: filtros.hasta } : params),
+        [pestana, params, filtros.desde, filtros.hasta]);
+    const clave = pestana === 'trabajador'
+        ? (trabajadorId ? `trabajador|${trabajadorId}|${filtros.desde}|${filtros.hasta}` : null)
+        : `${pestana}|${JSON.stringify(params)}`;
+    const datos = clave ? cache[clave] as DatosPorPestana[PestanaAnalisis] | undefined : undefined;
+    const error = falla && falla.clave === clave ? falla.msg : null;
     const cargando = !datos && !error;
     const aparecer = useAparecer(cargando);
 
     const cargar = useCallback(async () => {
+        if (!clave) return;
         const id = ++pedido.current;
-        setError(null);
+        setFalla(null);
         try {
-            const r = await api.get<{ data: unknown }>(`/analisis-trabajadores/${pestana}`, { params });
-            if (id === pedido.current) setCache(c => ({ ...c, [clave]: r.data.data }));
+            const url = pestana === 'trabajador' ? `/analisis-trabajadores/trabajador/${trabajadorId}` : `/analisis-trabajadores/${pestana}`;
+            const r = await api.get<{ data: unknown }>(url, { params: paramsPedido });
+            if (id !== pedido.current) return;
+            setCache(c => ({ ...c, [clave]: r.data.data }));
+            if (pestana === 'trabajador') anotarReciente(r.data.data as TrabajadorApi);
         } catch (e) {
             if (id !== pedido.current) return;
             const status = (e as { response?: { status?: number } })?.response?.status;
-            setError(status === 403
+            setFalla({ clave, msg: status === 403
                 ? 'Tu sesión no tiene este permiso. Si te lo acaban de dar, cierra sesión y vuelve a entrar.'
-                : 'No se pudo cargar el análisis. Revisa tu conexión e inténtalo otra vez.');
+                : status === 404
+                    ? 'No se encontró a esta persona (puede ser una ficha de prueba o un link antiguo). Búscala de nuevo.'
+                    : 'No se pudo cargar el análisis. Revisa tu conexión e inténtalo otra vez.' });
         }
-    }, [pestana, params, clave]);
+    }, [pestana, trabajadorId, paramsPedido, clave, anotarReciente]);
 
-    useEffect(() => { if (!cache[clave]) cargar(); }, [clave]); // eslint-disable-line react-hooks/exhaustive-deps -- solo al cambiar filtros o pestaña; el caché evita recargar
+    useEffect(() => { if (clave && !cache[clave]) cargar(); }, [clave]); // eslint-disable-line react-hooks/exhaustive-deps -- solo al cambiar filtros, pestaña o persona; el caché evita recargar
+
+    // Lista para el buscador: una vez, al abrir «Por trabajador».
+    const [personas, setPersonas] = useState<Persona[] | null>(null);
+    useEffect(() => {
+        if (pestana !== 'trabajador' || personas) return;
+        let vivo = true;
+        api.get<{ data: Persona[] }>('/analisis-trabajadores/personas')
+            .then(r => { if (vivo) setPersonas(r.data.data); })
+            .catch(() => { if (vivo) toast.error('No se pudo cargar la lista de trabajadores para buscar'); });
+        return () => { vivo = false; };
+    }, [pestana, personas]);
+    const indice = useMemo(() => (personas ? indexarPersonas(personas) : null), [personas]);
+
+
 
     const cambiar = (patch: Partial<FiltrosAnalisis>) => setFiltros(f => {
         const n = { ...f, ...patch };
@@ -118,11 +178,16 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
         setExportando(true);
         try {
             const { descargarExcelAnalisis } = await import('./excelAnalisis');
-            const titulo = `Análisis de trabajadores · ${PESTANAS.find(p => p.key === pestana)?.label}`;
+            const persona = pestana === 'trabajador' ? (datos as TrabajadorApi).trabajador : null;
+            const titulo = persona
+                ? `Métricas de ${nombreCompleto(persona)}`
+                : `Análisis de trabajadores · ${PESTANAS.find(p => p.key === pestana)?.label}`;
             await descargarExcelAnalisis(tablasDe(pestana, datos as never), {
                 titulo,
-                subtitulo: `${textoFiltros} · Generado el ${new Date().toLocaleString('es-CL')}${pestana === 'costos' ? ' · Montos ESTIMADOS por sueldo del cargo' : ''}`,
-                archivo: `Analisis_${pestana}_${filtros.desde}_${filtros.hasta}`,
+                subtitulo: `${persona ? textoRango(filtros.desde, filtros.hasta) : textoFiltros} · Generado el ${new Date().toLocaleString('es-CL')}${pestana === 'costos' ? ' · Montos ESTIMADOS por sueldo del cargo' : ''}${persona && (datos as TrabajadorApi).costo ? ' · Costo ESTIMADO por sueldo del cargo' : ''}`,
+                archivo: persona
+                    ? `Metricas_${persona.apellido_paterno ?? ''}_${persona.nombres ?? ''}_${filtros.desde}_${filtros.hasta}`
+                    : `Analisis_${pestana}_${filtros.desde}_${filtros.hasta}`,
             });
         } catch {
             toast.error('No se pudo generar el Excel');
@@ -152,7 +217,7 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
                                 onChange={e => e.target.value && cambiar({ hasta: e.target.value })} className={cn(CLASE_CAMPO, 'h-9 flex-1 sm:w-[11.5rem] sm:flex-none')} />
                         </div>
                         <div className="ml-auto flex items-center gap-2">
-                            {filtrosActivos(filtros) > 0 && (
+                            {pestana !== 'trabajador' && filtrosActivos(filtros) > 0 && (
                                 <Button size="sm" variant="ghost" leftIcon={<RotateCcw className="h-4 w-4" />}
                                     onClick={() => cambiar({ empresa_id: '', obra_id: '', cargo_id: '', categoria: '' })}>Limpiar</Button>
                             )}
@@ -160,12 +225,12 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
                                 disabled={!datos} onClick={exportar} title="Excel con las tablas de esta pestaña y los filtros usados">Excel</Button>
                         </div>
                     </div>
-                    <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+                    {pestana !== 'trabajador' && <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
                         <SelectFiltro id="an-empresa" label="Empresa" value={filtros.empresa_id} opciones={empresas} todas="Todas las empresas" onChange={v => cambiar({ empresa_id: v })} />
                         <SelectFiltro id="an-obra" label="Obra" value={filtros.obra_id} opciones={obras} todas="Todas las obras" onChange={v => cambiar({ obra_id: v })} />
                         <SelectFiltro id="an-cargo" label="Cargo" value={filtros.cargo_id} opciones={cargos} todas="Todos los cargos" onChange={v => cambiar({ cargo_id: v })} />
                         <SelectFiltro id="an-categoria" label="Categoría" value={filtros.categoria} opciones={CATEGORIAS} todas="Todas las categorías" onChange={v => cambiar({ categoria: v })} />
-                    </div>
+                    </div>}
                 </section>
 
                 {/* Pestañas */}
@@ -186,7 +251,12 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
                     )}</BarraPaginada>
                 </div>
 
-                {error ? (
+                {pestana === 'trabajador' ? (
+                    <div className={cn('flex flex-col gap-4', datos ? aparecer : '')}>
+                        <PanelTrabajador id={trabajadorId} datos={datos as TrabajadorApi | undefined} error={error} onReintentar={cargar}
+                            indice={indice} recientes={recientes} onElegir={p => verPersona(p.id)} onAbrirFicha={onAbrirFicha} hoy={hoy} />
+                    </div>
+                ) : error ? (
                     <EmptyState icon={AlertTriangle} title="No se pudo cargar" description={error}
                         action={<Button variant="glass" onClick={cargar}>Reintentar</Button>} />
                 ) : cargando ? (
@@ -201,7 +271,7 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
                     <div className={cn('flex flex-col gap-4', aparecer)}>
                         {pestana === 'dotacion' && <PanelDotacion d={datos as DotacionApi} verDim={verDim} ver={ver} />}
                         {pestana === 'rotacion' && <PanelRotacion d={datos as RotacionApi} verDim={verDim} ver={ver} filtros={filtros} hoy={hoy} />}
-                        {pestana === 'asistencia' && <PanelAsistencia d={datos as AsistenciaApi} verDim={verDim} />}
+                        {pestana === 'asistencia' && <PanelAsistencia d={datos as AsistenciaApi} verDim={verDim} verPersona={verPersona} />}
                         {pestana === 'perfil' && <PanelPerfil d={datos as PerfilApi} ver={ver} />}
                         {pestana === 'costos' && verCostos && <PanelCostos d={datos as CostosApi} verDim={verDim} />}
                     </div>
@@ -316,7 +386,7 @@ const PanelRotacion: React.FC<{ d: RotacionApi; verDim: VerDim; ver: Ver; filtro
 
 // ─── Asistencia ───
 
-const PanelAsistencia: React.FC<{ d: AsistenciaApi; verDim: VerDim }> = ({ d, verDim }) => {
+const PanelAsistencia: React.FC<{ d: AsistenciaApi; verDim: VerDim; verPersona: (id: number) => void }> = ({ d, verDim, verPersona }) => {
     const t = tablasDe('asistencia', d);
     const pct = (xs: AsistenciaApi['por_obra']): Barra[] => xs
         .filter(x => x.registros > 0)
@@ -339,17 +409,17 @@ const PanelAsistencia: React.FC<{ d: AsistenciaApi; verDim: VerDim }> = ({ d, ve
             <Tarjeta titulo="Días por estado">
                 <BarrasH datos={d.estados.map(e => ({ etiqueta: `${e.codigo} · ${e.nombre}`, valor: e.n }))} />
             </Tarjeta>
-            <Tarjeta titulo="Más faltas en el rango" subtitulo="Las 10 personas con más días F.">
-                {d.top_faltas.length ? (
-                    <ol className="divide-y divide-border">
-                        {d.top_faltas.map((p, i) => (
-                            <li key={p.trabajador_id} className="flex items-center justify-between gap-3 py-2 text-ui">
-                                <span className="min-w-0 truncate text-brand-dark"><span className="mr-2 tabular-nums text-muted-foreground">{i + 1}.</span>{p.nombre}</span>
-                                <span className="shrink-0 font-semibold tabular-nums">{fmtNum(p.faltas)}</span>
-                            </li>
-                        ))}
-                    </ol>
-                ) : <p className="py-8 text-center text-caption text-muted-foreground">Nadie con faltas en el rango</p>}
+            <Tarjeta titulo="Más faltas en el rango" subtitulo="Las 10 personas con más días F. Clic para ver sus métricas.">
+                <ListaPersonas onVer={verPersona} vacio="Nadie con faltas en el rango"
+                    filas={d.top_faltas.map(p => ({ id: p.trabajador_id, nombre: p.nombre, valor: fmtNum(p.faltas) }))} />
+            </Tarjeta>
+            <Tarjeta titulo="Más ausentismo en el rango"
+                subtitulo={`Las 10 personas con mayor % de ausencias (con al menos ${d.min_dias_ranking ?? 10} días registrados).`}>
+                <ListaPersonas onVer={verPersona} vacio="Nadie con ausencias en el rango"
+                    filas={(d.top_ausentismo ?? []).map(p => ({
+                        id: p.trabajador_id, nombre: p.nombre, valor: fmtPct(p.ausentismo),
+                        nota: `${fmtNum(p.ausencias)} de ${fmtNum(p.registros)} días`,
+                    }))} />
             </Tarjeta>
             <Tarjeta titulo="Ausentismo por obra" subtitulo="Clic para ver a los activos de esa obra.">
                 <BarrasH datos={pct(d.por_obra)} formato={n => fmtPct(n)} onElegir={verDim('obra')} />
@@ -366,10 +436,43 @@ const PanelAsistencia: React.FC<{ d: AsistenciaApi; verDim: VerDim }> = ({ d, ve
                 <Tarjeta titulo="Horas extra por obra">
                     <BarrasH datos={aBarras(d.horas_extra.por_obra)} />
                 </Tarjeta>
+                <Tarjeta titulo="Más horas extra" subtitulo="Las 10 personas con más horas extra en el rango.">
+                    <ListaPersonas onVer={verPersona} vacio="Nadie con horas extra en el rango"
+                        filas={(d.horas_extra.top ?? []).map(p => ({ id: p.trabajador_id, nombre: p.nombre, valor: `${fmtNum(p.horas)} h` }))} />
+                </Tarjeta>
             </Rejilla>
         )}
     </>);
 };
+
+/** Ranking de personas: cada fila abre «Por trabajador» de esa persona. */
+const ListaPersonas: React.FC<{
+    filas: { id: number; nombre: string; valor: string; nota?: string }[];
+    onVer: (id: number) => void;
+    vacio: string;
+}> = ({ filas, onVer, vacio }) => (
+    filas.length ? (
+        <ol className="flex flex-col">
+            {filas.map((p, i) => (
+                <li key={p.id}>
+                    <Button variant="ghost" onClick={() => onVer(p.id)} title="Ver todas sus métricas"
+                        className="group h-auto w-full justify-between gap-3 whitespace-normal rounded-xl px-2 py-2 text-left">
+                        <span className="min-w-0">
+                            <span className="block truncate text-ui text-brand-dark group-hover:text-brand-primary">
+                                <span className="mr-2 tabular-nums text-muted-foreground">{i + 1}.</span>{p.nombre}
+                            </span>
+                            {p.nota && <span className="block text-caption text-muted-foreground">{p.nota}</span>}
+                        </span>
+                        <span className="flex shrink-0 items-center gap-1 text-ui font-semibold tabular-nums text-brand-dark">
+                            {p.valor}
+                            <ChevronRight aria-hidden className="h-4 w-4 text-muted-foreground group-hover:text-brand-primary" />
+                        </span>
+                    </Button>
+                </li>
+            ))}
+        </ol>
+    ) : <p className="py-8 text-center text-caption text-muted-foreground">{vacio}</p>
+);
 
 // ─── Perfil y papeles ───
 
