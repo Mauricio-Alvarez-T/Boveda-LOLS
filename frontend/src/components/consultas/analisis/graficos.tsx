@@ -114,15 +114,16 @@ const TablaSimple: React.FC<TablaVista> = ({ columnas, filas, formato }) => (
 /** Minigráfico de la tendencia del rango (decorativo: la cifra y la tarjeta con tabla dicen el dato). */
 const Minigrafico: React.FC<{ valores: number[] }> = ({ valores }) => {
     const id = useId().replace(/:/g, '');
-    if (valores.length < 2) return null;
-    const W = 96, H = 36, P = 3;
     const min = Math.min(...valores), max = Math.max(...valores);
-    const span = max - min || 1;
+    // Plano (p. ej. todo 0): una raya no dice nada, mejor nada.
+    if (valores.length < 2 || max === min) return null;
+    const W = 96, H = 36, P = 3;
+    const span = max - min;
     const pts = valores.map((v, i) => [P + (i * (W - 2 * P)) / (valores.length - 1), H - P - ((v - min) / span) * (H - 2 * P)] as const);
     const linea = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
     const [ux, uy] = pts[pts.length - 1];
     return (
-        <svg aria-hidden viewBox={`0 0 ${W} ${H}`} className="h-9 w-24 shrink-0 overflow-visible text-muted-foreground">
+        <svg aria-hidden viewBox={`0 0 ${W} ${H}`} className="hidden h-9 w-24 shrink-0 overflow-visible text-muted-foreground sm:block">
             <defs>
                 <linearGradient id={`mg-${id}`} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="currentColor" stopOpacity={0.18} />
@@ -165,7 +166,7 @@ export const Kpi: React.FC<{
                 {onVer && <ArrowUpRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground opacity-50 transition-opacity duration-200 group-hover:opacity-100 group-hover:text-brand-primary" />}
             </span>
             <span className="mt-3 flex w-full items-end justify-between gap-2">
-                <span className={cn('block min-w-0 truncate text-headline font-bold tabular-nums leading-none tracking-tight',
+                <span className={cn('block min-w-0 truncate text-title font-bold tabular-nums leading-none tracking-tight sm:text-headline',
                     avisa ? 'text-amber-700 dark:text-amber-400' : 'text-foreground')}>
                     {cifra ?? <NumeroRodante value={n as number} />}
                 </span>
@@ -185,7 +186,7 @@ export const Kpi: React.FC<{
 };
 
 export const FilaKpis: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">{children}</div>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{children}</div>
 );
 
 /** Tarjetas en dos columnas tipo mampostería: una lista corta no deja un hueco al lado de una larga. */
