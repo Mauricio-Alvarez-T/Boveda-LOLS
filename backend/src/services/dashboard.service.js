@@ -519,6 +519,44 @@ const getSummary = async (obraId = null, permisos = [], userName = '') => {
         }
     }
 
+    // ── VACACIONES (mig 164): acumulan más de 2 períodos (art. 70) / sin saldo inicial ──
+    // Solo para quien puede actuar (vacaciones.ajustar = RR.HH.). La ruta abre la lista EN el Inicio
+    // (`/?vacaciones=...`), con la ficha a un clic: la acción va donde está el problema.
+    if (Array.isArray(permisos) && permisos.includes('vacaciones.ajustar') && !obraId) {
+        try {
+            const vacacionesService = require('./vacaciones.service');
+            const { acumulan, sin_saldo: sinSaldo, tope } = await vacacionesService.pendientes();
+            if (acumulan.length) {
+                const ruta = '/?vacaciones=acumulan';
+                alertas.push({
+                    tipo: 'warning',
+                    titulo: 'Vacaciones acumuladas',
+                    mensaje: `${acumulan.length} trabajador(es) tienen más de ${tope} días hábiles de vacaciones (más de 2 períodos).`,
+                    count: acumulan.length,
+                    ruta,
+                });
+                pendingTasks.push({
+                    severity: 'warning',
+                    category: 'vacaciones',
+                    title: `${acumulan.length} ${acumulan.length === 1 ? 'acumula' : 'acumulan'} más de 2 períodos de vacaciones`,
+                    description: 'Deben salir antes de que se junte un tercer período (art. 70)',
+                    action: { label: 'Ver lista', ruta },
+                });
+            }
+            if (sinSaldo.length) {
+                pendingTasks.push({
+                    severity: 'info',
+                    category: 'vacaciones',
+                    title: `${sinSaldo.length} sin saldo de vacaciones cargado`,
+                    description: 'Ingresaron antes de que Bóveda registrara sus vacaciones: carga su saldo al corte',
+                    action: { label: 'Cargar saldos', ruta: '/?vacaciones=sin_saldo' },
+                });
+            }
+        } catch (e) {
+            logger.error('[Dashboard] Error calculando saldos de vacaciones', { err: e.message });
+        }
+    }
+
     // ── SORT PENDING TASKS BY SEVERITY ──
     const severityOrder = { critical: 0, warning: 1, info: 2 };
     pendingTasks.sort((a, b) => (severityOrder[a.severity] ?? 3) - (severityOrder[b.severity] ?? 3));
