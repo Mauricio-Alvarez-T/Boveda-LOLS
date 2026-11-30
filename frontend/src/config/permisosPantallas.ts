@@ -160,6 +160,9 @@ const DEFS: PantallaDef[] = [
     // Mig 163 (Daphne 2026-11-27): tablero de análisis. Los montos además piden «Ver sueldos por cargo».
     { id: 'analisis', nombre: 'Análisis de trabajadores', grupo: 'gestiones', etiquetas: ['Ve'], items: [
         i('trabajadores.analisis.ver', 'Ver el análisis de trabajadores', 1)] },
+    // Mig 164: saldo de vacaciones. Verlo sale con la ficha; cargar/ajustar es de RR.HH.
+    { id: 'vacaciones', nombre: 'Saldo de vacaciones', grupo: 'gestiones', etiquetas: ['Ajusta'], items: [
+        i('vacaciones.ajustar', 'Cargar y ajustar saldos de vacaciones', 1)] },
     { id: 'fisicos', nombre: 'Documentos físicos', grupo: 'gestiones', libre: true,
         explicitos: [
             { etiqueta: 'Lleva', claves: ['documentos.entrega.portar'] },

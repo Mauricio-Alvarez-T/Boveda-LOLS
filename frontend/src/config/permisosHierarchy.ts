@@ -224,6 +224,8 @@ export const PERMISO_HIERARCHY: Record<string, HierarchyEntry> = {
     'trabajadores.solicitud.aprobar':          { seccion: 'configuracion', subseccion: 'Trabajadores', verbo: 'editar' },
     // Mig 163: Gestiones → Análisis (montos: + cargos.sueldo.ver).
     'trabajadores.analisis.ver':               { seccion: 'configuracion', subseccion: 'Trabajadores', verbo: 'ver' },
+    // Mig 164: saldo de vacaciones (cargar al corte / ajustar). Ver el saldo no pide permiso propio.
+    'vacaciones.ajustar':                      { seccion: 'configuracion', subseccion: 'Trabajadores', verbo: 'editar' },
 
     // Empresas
     'empresas.ver':                            { seccion: 'configuracion', subseccion: 'Empresas', verbo: 'ver' },

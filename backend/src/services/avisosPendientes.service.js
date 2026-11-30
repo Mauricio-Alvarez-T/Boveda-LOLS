@@ -174,6 +174,14 @@ async function pendientesDe(usuario, hora) {
         }
     }
 
+    // RR.HH.: vacaciones acumuladas de más de 2 períodos (mig 164). Lo de «sin saldo cargado» es de puesta en
+    // marcha: queda en el Inicio, no se recuerda al celular.
+    if (tiene('vacaciones.ajustar')) {
+        const vac = await require('./vacaciones.service').pendientes().catch(() => null);
+        const n = vac?.acumulan?.length || 0;
+        if (n > 0) items.push({ clave: 'vacaciones', n, texto: `${n} ${plural(n, 'trabajador acumula', 'trabajadores acumulan')} más de 2 períodos de vacaciones`, dias: null, url: '/?vacaciones=acumulan' });
+    }
+
     // Asistencia de hoy sin registrar en su obra (desde el mediodía).
     if (hora >= 12 && tiene('asistencia.guardar') && usuario.obra_id) {
         const [[a]] = await db.query(
@@ -217,6 +225,7 @@ async function temasDe(usuario, hora) {
         if (tiene('documentos.ver')) temas.push('Papeles laborales atrasados');
         if (tiene('trabajadores.ver')) temas.push('Contratos vencidos o por vencer');
     }
+    if (tiene('vacaciones.ajustar')) temas.push('Vacaciones acumuladas (más de 2 períodos)');
     if (hora >= 12 && tiene('asistencia.guardar') && usuario.obra_id) temas.push('Asistencia de hoy sin registrar');
     if (tiene(PERMISO_DIAS_PASADOS)) {
         temas.push('Obras que no pasaron la lista (importante)');
