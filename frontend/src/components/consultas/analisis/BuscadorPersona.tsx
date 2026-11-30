@@ -45,7 +45,7 @@ export const BuscadorPersona: React.FC<{
                 aria-activedescendant={mostrar && sugerencias[activa] ? `${id}-op-${sugerencias[activa].id}` : undefined}
                 aria-autocomplete="list"
                 aria-label="Buscar trabajador por nombre o RUT"
-                placeholder={indice ? 'Buscar por nombre o RUT…' : 'Cargando trabajadores…'}
+                placeholder={!indice ? 'Cargando trabajadores…' : compacto ? 'Buscar otro…' : 'Buscar por nombre o RUT…'}
                 disabled={!indice}
                 autoFocus={autoFocus}
                 value={q}

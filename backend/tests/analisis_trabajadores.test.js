@@ -346,12 +346,15 @@ describe('GET /api/analisis-trabajadores/personas y /trabajador/:id', () => {
 
     test('/asistencia: rankings de personas con id; horas extra solo con su permiso', async () => {
         pool.query.mockImplementation(async (sql) => {
-            if (/HAVING registros >= \?/.test(sql)) return [[{ trabajador_id: 4, nombres: 'Luis', apellido_paterno: 'Rojas', registros: 20, ausencias: 5 }]];
+            if (/HAVING COUNT\(\*\) >= \?/.test(sql)) return [[{ trabajador_id: 4, nombres: 'Luis', apellido_paterno: 'Rojas', registros: 20, ausencias: 5 }]];
             return [[]];
         });
         const r = await request(app).get('/api/analisis-trabajadores/asistencia').set('Authorization', `Bearer ${token([VER])}`);
         expect(r.body.data.top_ausentismo).toEqual([{ trabajador_id: 4, nombre: 'Luis Rojas', registros: 20, ausencias: 5, ausentismo: 25 }]);
         expect(r.body.data.min_dias_ranking).toBe(10);
+        // MariaDB rechaza alias de agregados dentro de expresiones (ORDER BY ausencias / registros → 500 en staging).
+        const top = consultas().find(c => /HAVING COUNT/.test(c.sql)).sql;
+        expect(top).not.toMatch(/ORDER BY\s+ausencias|HAVING\s+registros/);
         expect(r.body.data.horas_extra).toBeNull();
     });
 });

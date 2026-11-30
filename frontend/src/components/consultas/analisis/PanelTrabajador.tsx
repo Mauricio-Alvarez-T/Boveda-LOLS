@@ -204,7 +204,8 @@ const Metricas: React.FC<{ d: TrabajadorApi; hoy: string }> = ({ d, hoy }) => {
             </Tarjeta>
         </Rejilla>
 
-        {a.horas_extra != null && (
+        {/* Sin horas extra en el rango el gráfico sería un eje vacío: basta el KPI en 0. */}
+        {a.horas_extra != null && a.horas_extra > 0 && (
             <Tarjeta titulo="Horas extra por mes">
                 <SerieMeses datos={a.serie as never} series={[{ clave: 'horas_extra', nombre: 'Horas extra', tipo: 'barra' }]} alto={200} />
             </Tarjeta>
