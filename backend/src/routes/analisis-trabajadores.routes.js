@@ -8,6 +8,8 @@
  *   GET /asistencia   ausentismo, estados, rankings; horas extra solo con asistencia.horas_extra.ver
  *   GET /perfil       conteos agregados (nunca nombres ni RUT), fichas incompletas, documentos, solicitudes
  *   GET /costos       además cargos.sueldo.ver: costo mensual ESTIMADO por sueldo del cargo
+ *   GET /personas     lista liviana para el buscador «Por trabajador» (sin prueba, sin datos personales)
+ *   GET /trabajador/:id  métricas de una persona; 404 si no existe o es de prueba
  */
 const router = require('express').Router();
 const auth = require('../middleware/auth');
@@ -31,6 +33,18 @@ router.get('/asistencia', responder(req => service.asistencia(req.query, {
     verHorasExtra: tiene(req, 'asistencia.horas_extra.ver'),
 })));
 router.get('/perfil', responder(req => service.perfil(req.query)));
+// Por trabajador: lista para el buscador y todas las métricas de una persona (horas extra y costo con su permiso).
+router.get('/personas', responder(() => service.personas()));
+router.get('/trabajador/:id', async (req, res, next) => {
+    try {
+        const data = await service.trabajador(req.params.id, req.query, {
+            verHorasExtra: tiene(req, 'asistencia.horas_extra.ver'),
+            verCostos: tiene(req, 'cargos.sueldo.ver'),
+        });
+        if (!data) return res.status(404).json({ error: 'Trabajador no encontrado' });
+        res.json({ data });
+    } catch (err) { next(err); }
+});
 // Montos: además el permiso de sueldos (gate exclusivo, igual que /api/cargo-sueldos).
 router.get('/costos', checkPermission('cargos.sueldo.ver'), responder(req => service.costos(req.query)));
 

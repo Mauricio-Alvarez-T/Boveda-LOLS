@@ -162,9 +162,74 @@ function mediana(nums) {
     return v.length % 2 ? v[m] : Math.round((v[m - 1] + v[m]) / 2);
 }
 
+// ─── Por trabajador ─────────────────────────────────────────────────────────────────────────────
+
+const utc = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const ymdUtc = (dt) => dt.toISOString().slice(0, 10);
+/** 0 = lunes … 6 = domingo. */
+const diaSemana = (ymd) => (utc(ymd).getUTCDay() + 6) % 7;
+
+/** Día hábil siguiente (lun–vie; los feriados no se saltan: el rango ya viene solo con días registrados). */
+function siguienteHabil(ymd) {
+    const dt = utc(ymd);
+    do { dt.setUTCDate(dt.getUTCDate() + 1); } while (dt.getUTCDay() === 0 || dt.getUTCDay() === 6);
+    return ymdUtc(dt);
+}
+
+/**
+ * Racha más larga de faltas en días hábiles seguidos: viernes y el lunes siguiente cuentan como seguidos (el fin
+ * de semana no corta). → { dias, desde, hasta } o null sin faltas.
+ */
+function rachaMaxima(fechas) {
+    const fs = [...new Set((fechas || []).map(toYmd).filter(Boolean))].sort();
+    if (!fs.length) return null;
+    let mejor = { dias: 1, desde: fs[0], hasta: fs[0] };
+    let actual = { dias: 1, desde: fs[0], hasta: fs[0] };
+    for (let i = 1; i < fs.length; i++) {
+        actual = siguienteHabil(fs[i - 1]) === fs[i]
+            ? { dias: actual.dias + 1, desde: actual.desde, hasta: fs[i] }
+            : { dias: 1, desde: fs[i], hasta: fs[i] };
+        if (actual.dias > mejor.dias) mejor = actual;
+    }
+    return mejor;
+}
+
+const DIAS_SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
+/** Faltas por día de la semana (lun–vie) → [{ etiqueta, n }] en orden de la semana. */
+function faltasPorDiaSemana(fechas) {
+    const n = [0, 0, 0, 0, 0];
+    for (const f of new Set((fechas || []).map(toYmd).filter(Boolean))) {
+        const d = diaSemana(f);
+        if (d < 5) n[d] += 1;
+    }
+    return DIAS_SEMANA.map((etiqueta, i) => ({ etiqueta, n: n[i] }));
+}
+
+/**
+ * Días trabajados sumando todos los períodos (los solapados del flujo viejo de reactivar se unen, no se suman dos
+ * veces). Un período abierto llega hasta hoy. Sin fecha de inicio no se puede contar: se ignora.
+ */
+function antiguedadTotal(periodos, hoy) {
+    const tramos = (periodos || [])
+        .filter(p => p && p.desde && p.desde <= hoy)
+        .map(p => ({ desde: p.desde, hasta: !p.hasta || p.hasta > hoy ? hoy : p.hasta }))
+        .filter(p => p.hasta >= p.desde)
+        .sort((a, b) => a.desde.localeCompare(b.desde));
+    let total = 0;
+    let cur = null;
+    for (const t of tramos) {
+        if (cur && t.desde <= cur.hasta) { if (t.hasta > cur.hasta) cur.hasta = t.hasta; continue; }
+        if (cur) total += diasEntre(cur.desde, cur.hasta);
+        cur = { ...t };
+    }
+    if (cur) total += diasEntre(cur.desde, cur.hasta);
+    return total;
+}
+
 const porcentaje = (n, total) => (total > 0 ? Math.round((n / total) * 1000) / 10 : null);
 
 module.exports = {
     rangoMeses, serieDotacion, agrupar, tramoEdad, tramoAntiguedad, contar, mediana, porcentaje, diasEntre,
     TRAMOS_EDAD, TRAMOS_ANTIGUEDAD, sumarMeses, ultimoDia, mesDe,
+    rachaMaxima, faltasPorDiaSemana, antiguedadTotal, diaSemana, periodosFila,
 };
