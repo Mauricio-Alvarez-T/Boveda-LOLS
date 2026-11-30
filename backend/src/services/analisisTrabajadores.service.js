@@ -240,13 +240,14 @@ async function asistencia(query, { verHorasExtra = false } = {}) {
           LIMIT 10`,
         params
     );
-    // Personas con más ausentismo (mín. 10 días registrados: con 2 días, 1 falta ya es 50%).
+    // Personas con más ausentismo (mín. 10 días registrados: con 2 días, 1 falta ya es 50%). HAVING/ORDER BY con las
+    // funciones y no con sus alias: MariaDB no acepta un alias de agregado dentro de una expresión (error 1247).
     const [topAusentismo] = await pool.query(
         `SELECT t.id AS trabajador_id, t.nombres, t.apellido_paterno, COUNT(*) AS registros, SUM(${AUS}) AS ausencias
          ${base}
           GROUP BY t.id, t.nombres, t.apellido_paterno
-         HAVING registros >= ? AND ausencias > 0
-          ORDER BY ausencias / registros DESC, ausencias DESC, t.apellido_paterno ASC
+         HAVING COUNT(*) >= ? AND SUM(${AUS}) > 0
+          ORDER BY SUM(${AUS}) / COUNT(*) DESC, SUM(${AUS}) DESC, t.apellido_paterno ASC
           LIMIT 10`,
         [...params, MIN_DIAS_RANKING]
     );
