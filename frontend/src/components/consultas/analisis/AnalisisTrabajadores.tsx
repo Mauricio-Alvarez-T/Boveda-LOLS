@@ -34,12 +34,18 @@ import {
     type Grupo, type GrupoCosto, type PerfilApi, type PestanaAnalisis, type RotacionApi, type Tabla,
 } from './analisis';
 import { BarrasH, EncabezadoPanel, FilaKpis, Kpi, ListaPersonas, Rejilla, SerieMeses, Tarjeta, type Barra, type TablaVista } from './graficos';
+import { PALETA, type Color } from './colores';
 import { PanelTrabajador } from './PanelTrabajador';
 
 interface Opcion { value: string | number; label: string }
 
 const ICONO_PESTANA: Record<PestanaAnalisis, LucideIcon> = {
     dotacion: Users, rotacion: Repeat, asistencia: CalendarDays, perfil: ListChecks, costos: Wallet, trabajador: UserSearch,
+};
+
+/** Color de cada tema (círculo del encabezado). */
+const COLOR_PESTANA: Record<PestanaAnalisis, Color> = {
+    dotacion: 'verde', rotacion: 'violeta', asistencia: 'azul', perfil: 'ambar', costos: 'cian', trabajador: 'verde',
 };
 
 /** La pregunta que responde cada pestaña (encabezado del panel). */
@@ -280,7 +286,8 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
                 </section>
 
                 {pestana !== 'trabajador' && (
-                    <EncabezadoPanel titulo={PESTANAS.find(p => p.key === pestana)?.label ?? ''} pregunta={PREGUNTA[pestana]} filtros={textoFiltros}>
+                    <EncabezadoPanel titulo={PESTANAS.find(p => p.key === pestana)?.label ?? ''} pregunta={PREGUNTA[pestana]} filtros={textoFiltros}
+                        icono={ICONO_PESTANA[pestana]} color={COLOR_PESTANA[pestana]}>
                         {pestana === 'perfil' && datos && (
                             <p className="text-sm text-muted-foreground">
                                 Solo cifras de los {fmtNum((datos as PerfilApi).activos)} activos con estos filtros: este apartado no muestra nombres ni datos personales.
@@ -357,28 +364,28 @@ const PanelDotacion: React.FC<{ d: DotacionApi; verDim: VerDim; ver: Ver }> = ({
     const cambio = d.variacion.hasta - d.variacion.desde;
     return (<>
         <FilaKpis>
-            <Kpi label="Activos hoy" icono={Users} n={d.activos} tendencia={tendencia(d.serie, m => m.dotacion)}
+            <Kpi label="Activos hoy" color="verde" icono={Users} n={d.activos} tendencia={tendencia(d.serie, m => m.dotacion)}
                 detalle="Con contrato vigente" onVer={() => ver({ activo: 'true' })} />
-            <Kpi label="Cambio en el rango" icono={cambio < 0 ? TrendingDown : TrendingUp} texto={signo(cambio)}
+            <Kpi label="Cambio en el rango" color="azul" icono={cambio < 0 ? TrendingDown : TrendingUp} texto={signo(cambio)}
                 detalle={`${fmtNum(d.variacion.desde)} al cierre de ${mesCorto(sumarMeses(d.filtros.desde, -1))} → ${fmtNum(d.variacion.hasta)} ${d.serie[d.serie.length - 1]?.parcial ? 'hoy' : `al cierre de ${mesCorto(d.filtros.hasta)}`}`} />
-            <Kpi label="Ingresos del rango" icono={UserPlus} n={ingresos} tendencia={tendencia(d.serie, m => m.ingresos)}
+            <Kpi label="Ingresos del rango" color="cian" icono={UserPlus} n={ingresos} tendencia={tendencia(d.serie, m => m.ingresos)}
                 detalle={reingresos ? `${fmtNum(reingresos)} fueron reingresos` : 'Ninguno fue reingreso'} />
             <Kpi label="En obra finalizada" icono={Building2} n={d.en_obra_finalizada} tono="aviso" detalle="Activos cuya obra ya cerró" />
         </FilaKpis>
-        <Tarjeta titulo="Dotación al cierre de cada mes" icono={ChartLine} subtitulo="Personas con contrato vigente el último día del mes (el mes en curso, a hoy)." tabla={vista(t[0])}>
+        <Tarjeta titulo="Dotación al cierre de cada mes" color="verde" icono={ChartLine} subtitulo="Personas con contrato vigente el último día del mes (el mes en curso, a hoy)." tabla={vista(t[0])}>
             <SerieMeses datos={d.serie} series={[{ clave: 'dotacion', nombre: 'Dotación', tipo: 'linea' }]} alto={260} />
         </Tarjeta>
         <Rejilla>
-            <Tarjeta titulo="Activos por obra" icono={Building2} subtitulo="Toca una fila para ver a esas personas.">
+            <Tarjeta titulo="Activos por obra" color="verde" icono={Building2} subtitulo="Toca una fila para ver a esas personas.">
                 <BarrasH datos={aBarras(d.por_obra)} participacion onElegir={verDim('obra')} />
             </Tarjeta>
-            <Tarjeta titulo="Activos por cargo" icono={Briefcase}>
+            <Tarjeta titulo="Activos por cargo" color="azul" icono={Briefcase}>
                 <BarrasH datos={aBarras(d.por_cargo)} participacion onElegir={verDim('cargo')} />
             </Tarjeta>
-            <Tarjeta titulo="Activos por empresa" icono={Factory}>
+            <Tarjeta titulo="Activos por empresa" color="violeta" icono={Factory}>
                 <BarrasH datos={aBarras(d.por_empresa)} participacion onElegir={verDim('empresa')} />
             </Tarjeta>
-            <Tarjeta titulo="Activos por categoría" icono={Tags}>
+            <Tarjeta titulo="Activos por categoría" color="naranja" icono={Tags}>
                 <BarrasH datos={aBarras(d.por_categoria).map(b => ({ ...b, etiqueta: etiquetaCategoria(b.etiqueta) }))} participacion onElegir={verDim('categoria')} />
             </Tarjeta>
         </Rejilla>
@@ -392,40 +399,40 @@ const PanelRotacion: React.FC<{ d: RotacionApi; verDim: VerDim; ver: Ver; filtro
     const salidasRango = { activo: '', salida_desde: `${filtros.desde}-01`, salida_hasta: hoyFin(filtros.hasta, hoy) };
     return (<>
         <FilaKpis>
-            <Kpi label="Ingresos" icono={UserPlus} n={d.ingresos} tendencia={tendencia(d.serie, m => m.ingresos)}
+            <Kpi label="Ingresos" color="verde" icono={UserPlus} n={d.ingresos} tendencia={tendencia(d.serie, m => m.ingresos)}
                 detalle={d.reingresos ? `${fmtNum(d.reingresos)} reingresos` : 'Sin reingresos'} />
-            <Kpi label="Salidas" icono={UserMinus} n={d.salidas} tendencia={tendencia(d.serie, m => m.salidas)}
+            <Kpi label="Salidas" color="naranja" icono={UserMinus} n={d.salidas} tendencia={tendencia(d.serie, m => m.salidas)}
                 detalle="Desvinculaciones del rango" onVer={() => ver(salidasRango)} />
-            <Kpi label="Rotación del rango" icono={Repeat} texto={fmtPct(d.tasa_rango)} tendencia={tendencia(d.serie, m => m.tasa)}
+            <Kpi label="Rotación del rango" color="violeta" icono={Repeat} texto={fmtPct(d.tasa_rango)} tendencia={tendencia(d.serie, m => m.tasa)}
                 detalle="Salidas ÷ dotación promedio" />
-            <Kpi label="Permanencia (mediana)" icono={Hourglass} texto={fmtDuracion(d.permanencia.mediana_dias)}
+            <Kpi label="Permanencia (mediana)" color="azul" icono={Hourglass} texto={fmtDuracion(d.permanencia.mediana_dias)}
                 detalle={d.permanencia.con_dato ? `Promedio ${fmtDuracion(d.permanencia.promedio_dias)} · ${fmtNum(d.permanencia.con_dato)} salidas` : 'Sin salidas con fecha de ingreso'} />
             <Kpi label="Se fueron antes de 30 días" icono={Timer} n={d.salidas_antes_30} tono="aviso" detalle={`${fmtNum(d.salidas_antes_90)} antes de 90 días`} />
-            <Kpi label="Marcados «No recontratar»" icono={Ban} n={d.no_recontratar}
+            <Kpi label="Marcados «No recontratar»" color="rojo" icono={Ban} n={d.no_recontratar}
                 detalle="Salidas del rango con la marca" onVer={d.no_recontratar ? () => ver({ ...salidasRango, no_recontratar: 'true' }) : undefined} />
-            <Kpi label="Ya volvieron" icono={Undo2} n={d.volvieron} detalle="Salidas del rango que luego reingresaron" />
+            <Kpi label="Ya volvieron" color="cian" icono={Undo2} n={d.volvieron} detalle="Salidas del rango que luego reingresaron" />
         </FilaKpis>
-        <Tarjeta titulo="Ingresos y salidas por mes" icono={ChartColumn} subtitulo="Un reingreso cuenta como ingreso." tabla={vista(t[0], (v, c) => (c === 5 ? fmtPct(v as number | null) : typeof v === 'number' ? fmtNum(v) : String(v ?? '—')))}>
+        <Tarjeta titulo="Ingresos y salidas por mes" color="violeta" icono={ChartColumn} subtitulo="Un reingreso cuenta como ingreso." tabla={vista(t[0], (v, c) => (c === 5 ? fmtPct(v as number | null) : typeof v === 'number' ? fmtNum(v) : String(v ?? '—')))}>
             <SerieMeses datos={d.serie} series={[
                 { clave: 'ingresos', nombre: 'Ingresos', tipo: 'barra' },
-                { clave: 'salidas', nombre: 'Salidas', tipo: 'barra' },
+                { clave: 'salidas', nombre: 'Salidas', tipo: 'barra', color: PALETA.naranja.css },
             ]} />
         </Tarjeta>
-        <Tarjeta titulo="Rotación mensual" icono={ChartLine} subtitulo="Salidas del mes ÷ dotación promedio del mes.">
-            <SerieMeses datos={d.serie.map(m => ({ ...m, tasa: m.tasa ?? 0 }))} series={[{ clave: 'tasa', nombre: 'Rotación', tipo: 'linea', color: 'var(--brand-secondary)' }]}
+        <Tarjeta titulo="Rotación mensual" color="violeta" icono={ChartLine} subtitulo="Salidas del mes ÷ dotación promedio del mes.">
+            <SerieMeses datos={d.serie.map(m => ({ ...m, tasa: m.tasa ?? 0 }))} series={[{ clave: 'tasa', nombre: 'Rotación', tipo: 'linea', color: PALETA.violeta.css }]}
                 formato={n => fmtPct(n)} alto={200} />
         </Tarjeta>
         <Rejilla>
-            <Tarjeta titulo="Causales de salida" icono={FileX}>
+            <Tarjeta titulo="Causales de salida" color="rosa" icono={FileX}>
                 <BarrasH datos={d.causales.map(c => ({ etiqueta: c.etiqueta, valor: c.n }))} participacion />
             </Tarjeta>
-            <Tarjeta titulo="Salidas por obra" icono={Building2} subtitulo="Obra donde estaba al irse.">
+            <Tarjeta titulo="Salidas por obra" color="naranja" icono={Building2} subtitulo="Obra donde estaba al irse.">
                 <BarrasH datos={aBarras(d.por_obra)} onElegir={verDim('obra', true)} />
             </Tarjeta>
-            <Tarjeta titulo="Salidas por cargo" icono={Briefcase}>
+            <Tarjeta titulo="Salidas por cargo" color="violeta" icono={Briefcase}>
                 <BarrasH datos={aBarras(d.por_cargo)} onElegir={verDim('cargo', true)} />
             </Tarjeta>
-            <Tarjeta titulo="Salidas por empresa" icono={Factory}>
+            <Tarjeta titulo="Salidas por empresa" color="azul" icono={Factory}>
                 <BarrasH datos={aBarras(d.por_empresa)} onElegir={verDim('empresa', true)} />
             </Tarjeta>
         </Rejilla>
@@ -441,25 +448,25 @@ const PanelAsistencia: React.FC<{ d: AsistenciaApi; verDim: VerDim; verPersona: 
         .map(x => ({ id: x.id, etiqueta: x.etiqueta, valor: x.ausentismo ?? 0, nota: `${fmtNum(x.ausencias)} ausencias · ${fmtNum(x.faltas)} faltas de ${fmtNum(x.registros)} días` }));
     return (<>
         <FilaKpis>
-            <Kpi label="Ausentismo" icono={Percent} texto={fmtPct(d.ausentismo)} tendencia={tendencia(d.serie, m => m.ausentismo)}
+            <Kpi label="Ausentismo" color="azul" icono={Percent} texto={fmtPct(d.ausentismo)} tendencia={tendencia(d.serie, m => m.ausentismo)}
                 detalle={`${fmtNum(d.ausencias)} ausencias en ${fmtNum(d.registros)} días`} />
             <Kpi label="Faltas" icono={CalendarX} n={d.faltas} tono="aviso" tendencia={tendencia(d.serie, m => m.faltas)} detalle="Días marcados F (lun. a vie.)" />
-            <Kpi label="Días registrados" icono={CalendarDays} n={d.registros} tendencia={tendencia(d.serie, m => m.registros)} detalle="Lunes a viernes" />
+            <Kpi label="Días registrados" color="verde" icono={CalendarDays} n={d.registros} tendencia={tendencia(d.serie, m => m.registros)} detalle="Lunes a viernes" />
             {d.horas_extra
-                ? <Kpi label="Horas extra" icono={Clock} texto={fmtNum(d.horas_extra.total)} tendencia={tendencia(d.horas_extra.serie, m => m.horas)} detalle="Suma del rango" />
-                : <Kpi label="Estados distintos" icono={ListChecks} n={d.estados.length} />}
+                ? <Kpi label="Horas extra" color="violeta" icono={Clock} texto={fmtNum(d.horas_extra.total)} tendencia={tendencia(d.horas_extra.serie, m => m.horas)} detalle="Suma del rango" />
+                : <Kpi label="Estados distintos" color="cian" icono={ListChecks} n={d.estados.length} />}
         </FilaKpis>
-        <Tarjeta titulo="Ausentismo por mes" icono={ChartLine} subtitulo="Ausencias (todo lo que no es presente, salvo vacaciones) ÷ días registrados de lunes a viernes."
+        <Tarjeta titulo="Ausentismo por mes" color="azul" icono={ChartLine} subtitulo="Ausencias (todo lo que no es presente, salvo vacaciones) ÷ días registrados de lunes a viernes."
             tabla={vista(t[0], (v, c) => (c === 4 ? fmtPct(v as number | null) : typeof v === 'number' ? fmtNum(v) : String(v ?? '—')))}>
-            <SerieMeses datos={d.serie.map(m => ({ ...m, ausentismo: m.ausentismo ?? 0 }))} series={[{ clave: 'ausentismo', nombre: 'Ausentismo', tipo: 'linea', color: 'var(--brand-secondary)' }]}
+            <SerieMeses datos={d.serie.map(m => ({ ...m, ausentismo: m.ausentismo ?? 0 }))} series={[{ clave: 'ausentismo', nombre: 'Ausentismo', tipo: 'linea', color: PALETA.azul.css }]}
                 formato={n => fmtPct(n)} alto={220} />
         </Tarjeta>
         <Rejilla>
-            <Tarjeta titulo="Más faltas en el rango" icono={CalendarX} subtitulo="Las 10 personas con más días F. Toca para ver sus métricas.">
+            <Tarjeta titulo="Más faltas en el rango" color="ambar" icono={CalendarX} subtitulo="Las 10 personas con más días F. Toca para ver sus métricas.">
                 <ListaPersonas onVer={verPersona} vacio="Nadie con faltas en el rango"
                     filas={d.top_faltas.map(p => ({ id: p.trabajador_id, nombre: p.nombre, valor: fmtNum(p.faltas), n: p.faltas }))} />
             </Tarjeta>
-            <Tarjeta titulo="Más ausentismo en el rango" icono={Percent}
+            <Tarjeta titulo="Más ausentismo en el rango" color="azul" icono={Percent}
                 subtitulo={`Las 10 personas con mayor % de ausencias (con al menos ${d.min_dias_ranking ?? 10} días registrados).`}>
                 <ListaPersonas onVer={verPersona} vacio="Nadie con ausencias en el rango"
                     filas={(d.top_ausentismo ?? []).map(p => ({
@@ -467,26 +474,26 @@ const PanelAsistencia: React.FC<{ d: AsistenciaApi; verDim: VerDim; verPersona: 
                         nota: `${fmtNum(p.ausencias)} de ${fmtNum(p.registros)} días`,
                     }))} />
             </Tarjeta>
-            <Tarjeta titulo="Días por estado" icono={ListChecks}>
+            <Tarjeta titulo="Días por estado" color="cian" icono={ListChecks}>
                 <BarrasH datos={d.estados.map(e => ({ etiqueta: `${e.codigo} · ${e.nombre}`, valor: e.n }))} participacion />
             </Tarjeta>
-            <Tarjeta titulo="Ausentismo por obra" icono={Building2} subtitulo="Toca para ver a los activos de esa obra.">
-                <BarrasH datos={pct(d.por_obra)} formato={n => fmtPct(n)} color="var(--brand-secondary)" onElegir={verDim('obra')} />
+            <Tarjeta titulo="Ausentismo por obra" color="azul" icono={Building2} subtitulo="Toca para ver a los activos de esa obra.">
+                <BarrasH datos={pct(d.por_obra)} formato={n => fmtPct(n)} onElegir={verDim('obra')} />
             </Tarjeta>
-            <Tarjeta titulo="Ausentismo por cargo" icono={Briefcase}>
-                <BarrasH datos={pct(d.por_cargo)} formato={n => fmtPct(n)} color="var(--brand-secondary)" onElegir={verDim('cargo')} />
+            <Tarjeta titulo="Ausentismo por cargo" color="violeta" icono={Briefcase}>
+                <BarrasH datos={pct(d.por_cargo)} formato={n => fmtPct(n)} onElegir={verDim('cargo')} />
             </Tarjeta>
         </Rejilla>
         {d.horas_extra && (
             <Rejilla>
-                <Tarjeta titulo="Horas extra por mes" icono={ChartColumn}>
-                    <SerieMeses datos={d.horas_extra.serie} series={[{ clave: 'horas', nombre: 'Horas extra', tipo: 'barra' }]} alto={200} />
+                <Tarjeta titulo="Horas extra por mes" color="violeta" icono={ChartColumn}>
+                    <SerieMeses datos={d.horas_extra.serie} series={[{ clave: 'horas', nombre: 'Horas extra', tipo: 'barra', color: PALETA.violeta.css }]} alto={200} />
                 </Tarjeta>
-                <Tarjeta titulo="Más horas extra" icono={Clock} subtitulo="Las 10 personas con más horas extra en el rango.">
+                <Tarjeta titulo="Más horas extra" color="violeta" icono={Clock} subtitulo="Las 10 personas con más horas extra en el rango.">
                     <ListaPersonas onVer={verPersona} vacio="Nadie con horas extra en el rango"
                         filas={(d.horas_extra.top ?? []).map(p => ({ id: p.trabajador_id, nombre: p.nombre, valor: `${fmtNum(p.horas)} h`, n: p.horas }))} />
                 </Tarjeta>
-                <Tarjeta titulo="Horas extra por obra" icono={Building2}>
+                <Tarjeta titulo="Horas extra por obra" color="cian" icono={Building2}>
                     <BarrasH datos={aBarras(d.horas_extra.por_obra)} participacion />
                 </Tarjeta>
             </Rejilla>
@@ -505,26 +512,26 @@ const PanelPerfil: React.FC<{ d: PerfilApi; ver: Ver }> = ({ d, ver }) => {
             <Kpi label="Sin datos de pago" icono={Wallet} n={d.fichas_incompletas.pago} tono="aviso" onVer={() => ver({ activo: 'true', falta_dato: 'pago' })} />
             <Kpi label="Sin tallas" icono={Shirt} n={d.fichas_incompletas.tallas} tono="aviso" onVer={() => ver({ activo: 'true', falta_dato: 'tallas' })} />
             <Kpi label="Documentos vencidos" icono={FileX} n={d.documentos.vencidos} tono="aviso" onVer={() => ver({ activo: 'true', doc_vigencia: 'vencido' })} />
-            <Kpi label={`Vencen en ${d.documentos.dias_por_vencer} días`} icono={FileClock} n={d.documentos.por_vencer} onVer={() => ver({ activo: 'true', doc_vigencia: '30' })} />
-            <Kpi label="Contratos a plazo por vencer" icono={CalendarClock} n={d.contratos_vencen} detalle="Terminan en los próximos 30 días" />
-            <Kpi label="Solicitudes de ingreso" icono={Inbox} n={sol.total}
+            <Kpi color="naranja" label={`Vencen en ${d.documentos.dias_por_vencer} días`} icono={FileClock} n={d.documentos.por_vencer} onVer={() => ver({ activo: 'true', doc_vigencia: '30' })} />
+            <Kpi label="Contratos a plazo por vencer" color="azul" icono={CalendarClock} n={d.contratos_vencen} detalle="Terminan en los próximos 30 días" />
+            <Kpi label="Solicitudes de ingreso" color="cian" icono={Inbox} n={sol.total}
                 detalle={`${fmtNum(sol.aprobada)} aprobadas · ${fmtNum(sol.rechazada)} rechazadas · ${fmtNum(sol.pendiente)} pendientes`} />
-            <Kpi label="Tiempo hasta aprobar" icono={Timer} texto={sol.horas_aprobacion == null ? '—' : sol.horas_aprobacion < 48 ? `${fmtNum(sol.horas_aprobacion)} h` : `${fmtNum(Math.round(sol.horas_aprobacion / 24))} días`}
+            <Kpi label="Tiempo hasta aprobar" color="violeta" icono={Timer} texto={sol.horas_aprobacion == null ? '—' : sol.horas_aprobacion < 48 ? `${fmtNum(sol.horas_aprobacion)} h` : `${fmtNum(Math.round(sol.horas_aprobacion / 24))} días`}
                 detalle="Promedio de las aprobadas en el rango" />
         </FilaKpis>
-        <Tarjeta titulo="Documentos obligatorios completos por obra" icono={CircleCheck} subtitulo={`Activos con los ${fmtNum(d.documentos.obligatorios)} tipos obligatorios cargados. Toca una obra para ver a quién le falta.`}>
+        <Tarjeta titulo="Documentos obligatorios completos por obra" color="verde" icono={CircleCheck} subtitulo={`Activos con los ${fmtNum(d.documentos.obligatorios)} tipos obligatorios cargados. Toca una obra para ver a quién le falta.`}>
             <BarrasH datos={d.documentos.por_obra.map(o => ({ id: o.id, etiqueta: o.etiqueta, valor: o.porcentaje ?? 0, nota: `${fmtNum(o.completos)} de ${fmtNum(o.trabajadores)}` }))}
                 formato={n => fmtPct(n)} onElegir={b => ver(b.id == null ? null : { activo: 'true', obra_id: String(b.id), completitud: 'faltantes' })} />
         </Tarjeta>
         <Rejilla>
-            <Tarjeta titulo="Edad" icono={Users}><BarrasH datos={barras(d.edad)} participacion /></Tarjeta>
-            <Tarjeta titulo="Antigüedad en el contrato actual" icono={Hourglass}><BarrasH datos={barras(d.antiguedad)} participacion /></Tarjeta>
-            <Tarjeta titulo="Nacionalidad" icono={Globe}><BarrasH datos={barras(d.nacionalidad)} participacion /></Tarjeta>
-            <Tarjeta titulo="Comuna" icono={MapPin} subtitulo="Las 10 con más trabajadores."><BarrasH datos={barras(d.comunas)} participacion /></Tarjeta>
-            <Tarjeta titulo="AFP" icono={Wallet}><BarrasH datos={barras(d.afp)} participacion /></Tarjeta>
-            <Tarjeta titulo="Salud" icono={HeartPulse}><BarrasH datos={barras(d.salud)} participacion /></Tarjeta>
-            <Tarjeta titulo="Estado civil" icono={User}><BarrasH datos={barras(d.estado_civil)} participacion /></Tarjeta>
-            <Tarjeta titulo="Cargas familiares" icono={Users}><BarrasH datos={barras(d.cargas)} participacion /></Tarjeta>
+            <Tarjeta titulo="Edad" color="azul" icono={Users}><BarrasH datos={barras(d.edad)} participacion /></Tarjeta>
+            <Tarjeta titulo="Antigüedad en el contrato actual" color="violeta" icono={Hourglass}><BarrasH datos={barras(d.antiguedad)} participacion /></Tarjeta>
+            <Tarjeta titulo="Nacionalidad" color="cian" icono={Globe}><BarrasH datos={barras(d.nacionalidad)} participacion /></Tarjeta>
+            <Tarjeta titulo="Comuna" color="verde" icono={MapPin} subtitulo="Las 10 con más trabajadores."><BarrasH datos={barras(d.comunas)} participacion /></Tarjeta>
+            <Tarjeta titulo="AFP" color="naranja" icono={Wallet}><BarrasH datos={barras(d.afp)} participacion /></Tarjeta>
+            <Tarjeta titulo="Salud" color="rosa" icono={HeartPulse}><BarrasH datos={barras(d.salud)} participacion /></Tarjeta>
+            <Tarjeta titulo="Estado civil" color="azul" icono={User}><BarrasH datos={barras(d.estado_civil)} participacion /></Tarjeta>
+            <Tarjeta titulo="Cargas familiares" color="violeta" icono={Users}><BarrasH datos={barras(d.cargas)} participacion /></Tarjeta>
         </Rejilla>
     </>);
 };
@@ -538,17 +545,17 @@ const PanelCostos: React.FC<{ d: CostosApi; verDim: VerDim }> = ({ d, verDim }) 
             (no incluye horas extra, bonos personales ni leyes sociales). El rango de meses no cambia esta cifra.</p>
     </div>
     <FilaKpis>
-        <Kpi label="Costo mensual estimado" icono={Receipt} texto={fmtMoney(d.total_mensual)} detalle={`Solo sueldos base: ${fmtMoney(d.sueldo_base_total)}`} />
-        <Kpi label="Promedio por trabajador" icono={User} texto={d.promedio_por_trabajador == null ? '—' : fmtMoney(d.promedio_por_trabajador)} />
-        <Kpi label="Con sueldo del cargo" icono={CircleCheck} n={d.trabajadores_con_sueldo} />
+        <Kpi label="Costo mensual estimado" color="cian" icono={Receipt} texto={fmtMoney(d.total_mensual)} detalle={`Solo sueldos base: ${fmtMoney(d.sueldo_base_total)}`} />
+        <Kpi label="Promedio por trabajador" color="azul" icono={User} texto={d.promedio_por_trabajador == null ? '—' : fmtMoney(d.promedio_por_trabajador)} />
+        <Kpi label="Con sueldo del cargo" color="verde" icono={CircleCheck} n={d.trabajadores_con_sueldo} />
         <Kpi label="Sin sueldo cargado" icono={CircleAlert} n={d.sin_dato} tono="aviso" detalle="Su cargo no tiene sueldo en Configuración" />
     </FilaKpis>
     <Rejilla>
-        <Tarjeta titulo="Por obra" icono={Building2}><BarrasH datos={aBarrasCosto(d.por_obra)} formato={fmtMoney} participacion onElegir={verDim('obra')} /></Tarjeta>
-        <Tarjeta titulo="Por cargo" icono={Briefcase}><BarrasH datos={aBarrasCosto(d.por_cargo)} formato={fmtMoney} participacion onElegir={verDim('cargo')} /></Tarjeta>
-        <Tarjeta titulo="Por empresa" icono={Factory}><BarrasH datos={aBarrasCosto(d.por_empresa)} formato={fmtMoney} participacion onElegir={verDim('empresa')} /></Tarjeta>
-        <Tarjeta titulo="Cargos sin sueldo cargado" icono={CircleAlert} subtitulo="Personas activas cuyo cargo no tiene sueldo: no entran al total.">
-            <BarrasH datos={aBarras(d.cargos_sin_dato)} onElegir={verDim('cargo')} color="var(--warning)" vacio="Todos los cargos tienen sueldo" />
+        <Tarjeta titulo="Por obra" color="cian" icono={Building2}><BarrasH datos={aBarrasCosto(d.por_obra)} formato={fmtMoney} participacion onElegir={verDim('obra')} /></Tarjeta>
+        <Tarjeta titulo="Por cargo" color="violeta" icono={Briefcase}><BarrasH datos={aBarrasCosto(d.por_cargo)} formato={fmtMoney} participacion onElegir={verDim('cargo')} /></Tarjeta>
+        <Tarjeta titulo="Por empresa" color="azul" icono={Factory}><BarrasH datos={aBarrasCosto(d.por_empresa)} formato={fmtMoney} participacion onElegir={verDim('empresa')} /></Tarjeta>
+        <Tarjeta titulo="Cargos sin sueldo cargado" color="ambar" icono={CircleAlert} subtitulo="Personas activas cuyo cargo no tiene sueldo: no entran al total.">
+            <BarrasH datos={aBarras(d.cargos_sin_dato)} onElegir={verDim('cargo')} vacio="Todos los cargos tienen sueldo" />
         </Tarjeta>
     </Rejilla>
 </>);
