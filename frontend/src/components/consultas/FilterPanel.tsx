@@ -18,7 +18,7 @@ import {
 import { FilterSelect, FilterToggle } from '../ui/Filters';
 import { Button } from '../ui/Button';
 import { cn } from '../../utils/cn';
-import { GRUPOS, type GrupoFiltroId } from './filtrosPanel';
+import { GRUPOS, type GrupoFiltroId, type ValoresFiltros } from './filtrosPanel';
 
 interface SelectOption {
     value: string | number;
@@ -29,36 +29,11 @@ interface FilterPanelProps {
     obras: SelectOption[];
     empresas: SelectOption[];
     cargos: SelectOption[];
-    filterObra: string;
-    setFilterObra: (val: string) => void;
-    filterEmpresa: string;
-    setFilterEmpresa: (val: string) => void;
-    filterCargo: string;
-    setFilterCargo: (val: string) => void;
-    filterCategoria: string;
-    setFilterCategoria: (val: string) => void;
-    filterActivo: string;
-    setFilterActivo: (val: string) => void;
-    filterCompletitud: string;
-    setFilterCompletitud: (val: string) => void;
-    filterAusentes: boolean;
-    setFilterAusentes: (val: boolean) => void;
-    filterIngresoDesde: string;
-    setFilterIngresoDesde: (val: string) => void;
-    filterIngresoHasta: string;
-    setFilterIngresoHasta: (val: string) => void;
     /** Tipos de documento obligatorios y activos, para "le falta este documento". */
     tiposObligatorios: SelectOption[];
-    filterFaltaDato: string;
-    setFilterFaltaDato: (val: string) => void;
-    filterDocTipoFalta: string;
-    setFilterDocTipoFalta: (val: string) => void;
-    filterDocVigencia: string;
-    setFilterDocVigencia: (val: string) => void;
-    filterSalidaDesde: string;
-    setFilterSalidaDesde: (val: string) => void;
-    filterSalidaHasta: string;
-    setFilterSalidaHasta: (val: string) => void;
+    /** Valores de los controles y cómo cambiarlos (uno o varios a la vez). */
+    filtros: ValoresFiltros;
+    onCambio: (cambios: Partial<ValoresFiltros>) => void;
     /** Grupos desplegados y su contador de filtros puestos (los calcula `filtrosPanel.ts`). */
     abiertos: readonly GrupoFiltroId[];
     onToggleGrupo: (id: GrupoFiltroId) => void;
@@ -127,47 +102,29 @@ const CabeceraGrupo: React.FC<{ titulo: string; abierto: boolean; conteo: number
 );
 
 export const FilterPanel: React.FC<FilterPanelProps> = ({
-    obras,
-    empresas,
-    cargos,
-    filterObra, setFilterObra,
-    filterEmpresa, setFilterEmpresa,
-    filterCargo, setFilterCargo,
-    filterCategoria, setFilterCategoria,
-    filterActivo, setFilterActivo,
-    filterCompletitud, setFilterCompletitud,
-    filterAusentes, setFilterAusentes,
-    filterIngresoDesde, setFilterIngresoDesde,
-    filterIngresoHasta, setFilterIngresoHasta,
-    tiposObligatorios,
-    filterFaltaDato, setFilterFaltaDato,
-    filterDocTipoFalta, setFilterDocTipoFalta,
-    filterDocVigencia, setFilterDocVigencia,
-    filterSalidaDesde, setFilterSalidaDesde,
-    filterSalidaHasta, setFilterSalidaHasta,
-    abiertos, onToggleGrupo, conteos,
+    obras, empresas, cargos, tiposObligatorios, filtros, onCambio, abiertos, onToggleGrupo, conteos,
 }) => {
     const contenido: Record<GrupoFiltroId, React.ReactNode> = {
         trabajo: (<>
             <FilterSelect
                 label={<><Building2 className="h-4 w-4" /> Obra / Proyecto</>}
                 options={obras}
-                value={filterObra}
-                onChange={(e) => setFilterObra(e.target.value)}
+                value={filtros.obra}
+                onChange={(e) => onCambio({ obra: e.target.value })}
                 placeholder="Todas las Obras"
             />
             <FilterSelect
                 label={<><Building2 className="h-4 w-4" /> Empresa</>}
                 options={empresas}
-                value={filterEmpresa}
-                onChange={(e) => setFilterEmpresa(e.target.value)}
+                value={filtros.empresa}
+                onChange={(e) => onCambio({ empresa: e.target.value })}
                 placeholder="Todas las Empresas"
             />
             <FilterSelect
                 label={<><Briefcase className="h-4 w-4" /> Cargo</>}
                 options={cargos}
-                value={filterCargo}
-                onChange={(e) => setFilterCargo(e.target.value)}
+                value={filtros.cargo}
+                onChange={(e) => onCambio({ cargo: e.target.value })}
                 placeholder="Todos los Cargos"
             />
             <FilterSelect
@@ -177,8 +134,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                     { value: 'operaciones', label: 'Operaciones' },
                     { value: 'rotativo', label: 'Personal Rotativo' }
                 ]}
-                value={filterCategoria}
-                onChange={(e) => setFilterCategoria(e.target.value)}
+                value={filtros.categoria}
+                onChange={(e) => onCambio({ categoria: e.target.value })}
                 placeholder="Todas las Categorías"
             />
         </>),
@@ -190,15 +147,15 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                     { value: 'true', label: 'Solo Activos' },
                     { value: 'false', label: 'Solo Finiquitados' }
                 ]}
-                value={filterActivo}
-                onChange={(e) => setFilterActivo(e.target.value)}
+                value={filtros.activo}
+                onChange={(e) => onCambio({ activo: e.target.value })}
                 placeholder="Todos los Estados"
             />
             {/* Antes era un toggle dibujado a mano acá; ahora usa la primitiva del DS. */}
             <FilterToggle
                 label="Ausentes hoy"
-                checked={filterAusentes}
-                onChange={setFilterAusentes}
+                checked={filtros.ausentes}
+                onChange={(v) => onCambio({ ausentes: v })}
             />
         </>),
 
@@ -209,15 +166,15 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                     { value: '100', label: 'Completos' },
                     { value: 'faltantes', label: 'Le faltan alguno' }
                 ]}
-                value={filterCompletitud}
-                onChange={(e) => setFilterCompletitud(e.target.value)}
+                value={filtros.completitud}
+                onChange={(e) => onCambio({ completitud: e.target.value })}
                 placeholder="Cualquier estado"
             />
             {/* "Le faltan papeles" no es una tarea; "le falta LA ODI" sí. */}
             <FilterSelect
                 label={<><ClipboardX className="h-4 w-4" /> Le falta este documento</>}
-                value={filterDocTipoFalta}
-                onChange={(e) => setFilterDocTipoFalta(e.target.value)}
+                value={filtros.docTipoFalta}
+                onChange={(e) => onCambio({ docTipoFalta: e.target.value })}
                 options={[{ value: '', label: 'Cualquiera' }, ...tiposObligatorios]}
                 placeholder="Cualquiera"
             />
@@ -225,8 +182,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                 Cubre cualquier tipo con vigencia configurada, igual que la alerta del Inicio. */}
             <FilterSelect
                 label={<><CalendarClock className="h-4 w-4" /> Vigencia de papeles</>}
-                value={filterDocVigencia}
-                onChange={(e) => setFilterDocVigencia(e.target.value)}
+                value={filtros.docVigencia}
+                onChange={(e) => onCambio({ docVigencia: e.target.value })}
                 options={[
                     { value: '', label: 'No filtrar' },
                     { value: 'vencido', label: 'Con alguno vencido' },
@@ -244,8 +201,8 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
                mirar desde este endpoint sin romper el gate de cargos.sueldo.ver. */
             <FilterSelect
                 label={<><IdCard className="h-4 w-4" /> Falta en la ficha</>}
-                value={filterFaltaDato}
-                onChange={(e) => setFilterFaltaDato(e.target.value)}
+                value={filtros.faltaDato}
+                onChange={(e) => onCambio({ faltaDato: e.target.value })}
                 options={[
                     { value: '', label: 'No filtrar' },
                     { value: 'contrato', label: 'Datos personales del contrato' },
@@ -260,16 +217,16 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
             <RangoFechas
                 icono={<CalendarPlus className="h-4 w-4" />}
                 titulo="Entró entre"
-                desde={filterIngresoDesde} hasta={filterIngresoHasta}
-                setDesde={setFilterIngresoDesde} setHasta={setFilterIngresoHasta}
+                desde={filtros.ingresoDesde} hasta={filtros.ingresoHasta}
+                setDesde={(v) => onCambio({ ingresoDesde: v })} setHasta={(v) => onCambio({ ingresoHasta: v })}
                 ariaDesde="Ingreso desde" ariaHasta="Ingreso hasta"
             />
             {/* Bajas del período. Además acota "finiquito pendiente" para que la lista sea manejable. */}
             <RangoFechas
                 icono={<CalendarMinus className="h-4 w-4" />}
                 titulo="Salió entre"
-                desde={filterSalidaDesde} hasta={filterSalidaHasta}
-                setDesde={setFilterSalidaDesde} setHasta={setFilterSalidaHasta}
+                desde={filtros.salidaDesde} hasta={filtros.salidaHasta}
+                setDesde={(v) => onCambio({ salidaDesde: v })} setHasta={(v) => onCambio({ salidaHasta: v })}
                 ariaDesde="Salida desde" ariaHasta="Salida hasta"
             />
         </>),

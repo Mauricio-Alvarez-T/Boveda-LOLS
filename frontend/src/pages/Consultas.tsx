@@ -58,11 +58,10 @@ import { mesEnCurso, ultimosDias } from '../components/consultas/rangosFecha';
 import { FiltrosRail } from '../components/consultas/FiltrosRail';
 import { BotonFiltros } from '../components/consultas/BotonFiltros';
 import {
-    contarPorGrupo, gruposIniciales, leerRailAbierto, guardarRailAbierto,
-    type GrupoFiltroId, type ValoresFiltros,
+    contarPorGrupo, gruposIniciales, leerRailAbierto, guardarRailAbierto, type GrupoFiltroId,
 } from '../components/consultas/filtrosPanel';
+import { excelPideIds, filtrosExcel } from '../components/consultas/filtrosGrilla';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { useObra } from '../context/ObraContext';
 
 import {
     useConsultasFilters,
@@ -127,42 +126,18 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
     const conCrear = esGrilla;
 
     // --- Custom Hooks ---
-    // 1. Filtros
+    // 1. Filtros (qué filtros hay y cómo se leen, cuentan y consultan: components/consultas/filtrosGrilla.ts)
     const {
         busquedaDiferida, resetBusqueda, publicarBusqueda, leerBusquedaInicial,
-        filterObra, setFilterObra,
-        filterEmpresa, setFilterEmpresa,
-        filterCargo, setFilterCargo,
-        filterCategoria, setFilterCategoria,
-        filterActivo, setFilterActivo,
-        filterCompletitud, setFilterCompletitud,
-        filterAusentes, setFilterAusentes,
-        filterAniversario10m, setFilterAniversario10m, clearAniversario10m,
-        filterIngresoDesde, setFilterIngresoDesde,
-        filterIngresoHasta, setFilterIngresoHasta,
-        filterFaltaDato, setFilterFaltaDato,
-        filterDocTipoFalta, setFilterDocTipoFalta,
-        filterDocVigencia, setFilterDocVigencia,
-        filterSalidaDesde, setFilterSalidaDesde,
-        filterSalidaHasta, setFilterSalidaHasta,
-        filterNoRecontratar, setFilterNoRecontratar,
-        filterReingresoSinFecha, setFilterReingresoSinFecha,
-        filterFiniquito, setFilterFiniquito,
-        filterSoloPrueba, setFilterSoloPrueba,
-        handleClearFilters,
-        aplicarFiltros,
-        activeFilterCount
+        filtros, cambiarFiltros, obraContexto, clearAniversario10m,
+        handleClearFilters, aplicarFiltros, activeFilterCount,
     } = useConsultasFilters();
 
-    // 2. Data & Paginación
+    // 2. Datos
     const {
         empresas, obras, cargos, tiposObligatorios, fetchCatalogs,
         workers, loading, performSearch
-    } = useConsultasData({
-        filterObra, filterEmpresa, filterCargo, filterCategoria, filterActivo, filterCompletitud, filterAusentes, filterAniversario10m, filterIngresoDesde, filterIngresoHasta,
-        filterFaltaDato, filterDocTipoFalta, filterDocVigencia, filterSalidaDesde, filterSalidaHasta,
-        filterNoRecontratar, filterReingresoSinFecha, filterFiniquito, filterSoloPrueba
-    }, puedeVerTrabajadores && esGrilla);
+    } = useConsultasData(filtros, puedeVerTrabajadores && esGrilla);
 
     // Búsqueda por texto: se filtra EN EL CLIENTE (2026-09-17). El backend ya devuelve el set completo de
     // los demás filtros —no pagina— y son menos de 500 personas, así que teclear no necesita red y el
@@ -174,7 +149,7 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
     // útil. En Asistencia va apagado — ver el porqué en `OpcionesIndice`.
     // Con un rango de fecha de ingreso («Ingresos de este mes», «Entró entre») los últimos ingresos van
     // arriba (idea #6 de Daphne, 2026-11-25); sin él, el orden alfabético que trae el backend.
-    const ordenIngresoReciente = !!(filterIngresoDesde || filterIngresoHasta);
+    const ordenIngresoReciente = !!(filtros.ingresoDesde || filtros.ingresoHasta);
     const workersOrdenados = useMemo(
         () => (ordenIngresoReciente ? ordenarPorIngresoReciente(workers) : workers),
         [workers, ordenIngresoReciente]
@@ -193,7 +168,7 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
     }, [indice, workersOrdenados, busquedaDiferida]);
 
     // Etiqueta legible (MM/AAAA) del filtro de aniversario, si está activo.
-    const aniversario10mLabel = etiquetaAniversario(filterAniversario10m);
+    const aniversario10mLabel = etiquetaAniversario(filtros.aniversario10m);
 
     // ids memoizados: evita recrear el array en cada render (dep del hook de selección).
     // Son los VISIBLES, no los que trajo el servidor: con texto escrito la lista ya está filtrada acá.
@@ -209,13 +184,8 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
     // `workersVisibles` —en el render de baja prioridad— y la tecla recién pulsada no arrastra consigo
     // una recomposición del header.
     const exportIds = useMemo(
-        () => (busquedaDiferida || filterIngresoDesde || filterIngresoHasta || filterCompletitud || filterAusentes
-            || filterAniversario10m || filterFaltaDato || filterDocTipoFalta || filterDocVigencia
-            || filterSalidaDesde || filterSalidaHasta || filterNoRecontratar || filterReingresoSinFecha || filterFiniquito
-            || filterSoloPrueba) ? workerIds : undefined,
-        [busquedaDiferida, filterIngresoDesde, filterIngresoHasta, filterCompletitud, filterAusentes, filterAniversario10m,
-            filterFaltaDato, filterDocTipoFalta, filterDocVigencia, filterSalidaDesde, filterSalidaHasta,
-            filterNoRecontratar, filterReingresoSinFecha, filterFiniquito, filterSoloPrueba, workerIds]
+        () => (excelPideIds(filtros, busquedaDiferida) ? workerIds : undefined),
+        [filtros, busquedaDiferida, workerIds]
     );
 
     /**
@@ -230,58 +200,51 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
         return [
             {
                 id: 'ingresos-mes', label: 'Ingresos de este mes', icon: CalendarPlus,
-                activo: filterIngresoDesde === mes.desde && filterIngresoHasta === mes.hasta,
-                encender: () => { setFilterIngresoDesde(mes.desde); setFilterIngresoHasta(mes.hasta); },
-                apagar: () => { setFilterIngresoDesde(''); setFilterIngresoHasta(''); },
+                activo: filtros.ingresoDesde === mes.desde && filtros.ingresoHasta === mes.hasta,
+                encender: () => cambiarFiltros({ ingresoDesde: mes.desde, ingresoHasta: mes.hasta }),
+                apagar: () => cambiarFiltros({ ingresoDesde: '', ingresoHasta: '' }),
             },
             {
                 id: 'aniv10m', label: 'Cumplen 10 meses', icon: CalendarClock,
                 // El mes objetivo lo fija la alerta del Inicio y puede no ser el actual: va en el tooltip
                 // (antes lo decía un banner propio que ocupaba una fila entera de la lista).
                 nota: aniversario10mLabel ? 'Cumplen 10 meses de contrato en ' + aniversario10mLabel : undefined,
-                activo: filterAniversario10m === mes.mes,
-                encender: () => setFilterAniversario10m(mes.mes),
+                activo: filtros.aniversario10m === mes.mes,
+                encender: () => cambiarFiltros({ aniversario10m: mes.mes }),
                 apagar: clearAniversario10m,
             },
             {
                 id: 'finiquito', label: 'Finiquito pendiente', icon: FileSignature, tono: 'aviso',
                 nota: 'Muestra desvinculados de los últimos 60 días sin finiquito emitido',
-                activo: filterFiniquito === 'pendiente',
-                encender: () => {
-                    setFilterFiniquito('pendiente');
-                    setFilterActivo('false');                       // son bajas: con "Solo activos" saldría vacío
-                    setFilterSalidaDesde(ult60.desde); setFilterSalidaHasta(ult60.hasta);
-                },
-                apagar: () => { setFilterFiniquito(''); setFilterSalidaDesde(''); setFilterSalidaHasta(''); },
+                activo: filtros.finiquito === 'pendiente',
+                // activo 'false': son bajas, con "Solo activos" saldría vacío.
+                encender: () => cambiarFiltros({ finiquito: 'pendiente', activo: 'false', salidaDesde: ult60.desde, salidaHasta: ult60.hasta }),
+                apagar: () => cambiarFiltros({ finiquito: '', salidaDesde: '', salidaHasta: '' }),
             },
             {
                 id: 'no-recontratar', label: 'No recontratar', icon: AlertTriangle, tono: 'peligro',
                 nota: 'Incluye desvinculados: la marca se conserva entre períodos',
-                activo: filterNoRecontratar,
-                encender: () => { setFilterNoRecontratar(true); setFilterActivo(''); },
-                apagar: () => setFilterNoRecontratar(false),
+                activo: filtros.noRecontratar,
+                encender: () => cambiarFiltros({ noRecontratar: true, activo: '' }),
+                apagar: () => cambiarFiltros({ noRecontratar: false }),
             },
             // Reingreso (mig 152): reactivados con el flujo viejo, que conservaban el ingreso del primer
             // período. RRHH les pone la fecha real de reingreso (Editar) y salen solos de la lista.
             ...(hasPermission('trabajadores.ver') ? [{
                 id: 'reingreso-sin-fecha', label: 'Reactivados con ingreso antiguo', icon: History, tono: 'aviso' as const,
                 nota: 'Volvieron antes del cambio de reingreso: ponles la fecha real de reingreso en Editar',
-                activo: filterReingresoSinFecha,
-                encender: () => { setFilterReingresoSinFecha(true); setFilterActivo('true'); },
-                apagar: () => setFilterReingresoSinFecha(false),
+                activo: filtros.reingresoSinFecha,
+                encender: () => cambiarFiltros({ reingresoSinFecha: true, activo: 'true' }),
+                apagar: () => cambiarFiltros({ reingresoSinFecha: false }),
             }] : []),
             {
                 id: 'prueba', label: 'Fichas de prueba', icon: FlaskConical, tono: 'aviso',
-                activo: filterSoloPrueba,
-                encender: () => setFilterSoloPrueba(true),
-                apagar: () => setFilterSoloPrueba(false),
+                activo: filtros.soloPrueba,
+                encender: () => cambiarFiltros({ soloPrueba: true }),
+                apagar: () => cambiarFiltros({ soloPrueba: false }),
             },
         ];
-    }, [filterIngresoDesde, filterIngresoHasta, filterAniversario10m, aniversario10mLabel, filterFiniquito, filterNoRecontratar,
-        filterReingresoSinFecha, setFilterReingresoSinFecha, hasPermission,
-        filterSoloPrueba, setFilterIngresoDesde, setFilterIngresoHasta, setFilterAniversario10m,
-        clearAniversario10m, setFilterFiniquito, setFilterActivo, setFilterSalidaDesde, setFilterSalidaHasta,
-        setFilterNoRecontratar, setFilterSoloPrueba]);
+    }, [filtros, aniversario10mLabel, hasPermission, cambiarFiltros, clearAniversario10m]);
 
     // Opciones de filtros memoizadas: identidad estable hacia FilterPanel (react-select).
     const obraOptions = useMemo(() => obras.map(o => ({ value: o.value, label: o.label })), [obras]);
@@ -290,22 +253,10 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
 
     // ── Rail de filtros: agrupación y contador por grupo (lógica pura en filtrosPanel.ts) ──
     // La obra del selector global no cuenta como filtro elegido, igual que en activeFilterCount.
-    const { selectedObra } = useObra();
-    const obraContexto = selectedObra ? String(selectedObra.id) : '';
-    const valoresPanel = useMemo<ValoresFiltros>(() => ({
-        obra: filterObra, empresa: filterEmpresa, cargo: filterCargo, categoria: filterCategoria,
-        activo: filterActivo, ausentes: filterAusentes,
-        completitud: filterCompletitud, docTipoFalta: filterDocTipoFalta, docVigencia: filterDocVigencia,
-        faltaDato: filterFaltaDato,
-        ingresoDesde: filterIngresoDesde, ingresoHasta: filterIngresoHasta,
-        salidaDesde: filterSalidaDesde, salidaHasta: filterSalidaHasta,
-    }), [filterObra, filterEmpresa, filterCargo, filterCategoria, filterActivo, filterAusentes,
-        filterCompletitud, filterDocTipoFalta, filterDocVigencia, filterFaltaDato,
-        filterIngresoDesde, filterIngresoHasta, filterSalidaDesde, filterSalidaHasta]);
-    const conteosGrupo = useMemo(() => contarPorGrupo(valoresPanel, { obraContexto }), [valoresPanel, obraContexto]);
+    const conteosGrupo = useMemo(() => contarPorGrupo(filtros, { obraContexto }), [filtros, obraContexto]);
     // Al montar se despliegan los dos primeros grupos, más el que traiga un deep-link
     // (la alerta "Documentos Vencidos" del Inicio entra con doc_vigencia y debe verse su control).
-    const [gruposAbiertos, setGruposAbiertos] = useState<GrupoFiltroId[]>(() => gruposIniciales(valoresPanel, { obraContexto }));
+    const [gruposAbiertos, setGruposAbiertos] = useState<GrupoFiltroId[]>(() => gruposIniciales(filtros, { obraContexto }));
     const toggleGrupo = useCallback((id: GrupoFiltroId) => {
         setGruposAbiertos(prev => prev.includes(id) ? prev.filter(g => g !== id) : [...prev, id]);
     }, []);
@@ -317,25 +268,18 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
         clearSelection
     } = useConsultasSelection();
 
-    // 4. Exportación
+    // 4. Exportación. El Excel es de ASISTENCIA y solo entiende obra, empresa, cargo, categoría y estado.
+    // SIN texto de búsqueda (2026-09-17): se filtra en el cliente, y para que el archivo coincida con la
+    // pantalla viajan los ids visibles (`exportIds`). Tampoco puede cambiar en cada tecla: `handleExportExcel`
+    // va por prop a la grilla memoizada.
+    const filtrosDelExcel = useMemo(() => filtrosExcel(filtros), [filtros]);
     const {
         exporting,
         handleExportExcel
-    } = useConsultasExport(useMemo(() => ({
-        obra_id: filterObra,
-        empresa_id: filterEmpresa,
-        cargo_id: filterCargo,
-        categoria_reporte: filterCategoria,
-        activo: filterActivo,
-        // SIN `q` (2026-09-17). Dos razones: (1) el texto ya no se filtra en el servidor, así que mandarlo
-        // sería una segunda implementación de la misma regla, y el Excel podría no coincidir con la
-        // pantalla — para eso está `exportIds`, que manda los ids que se ven; (2) si `q` entrara acá,
-        // `handleExportExcel` cambiaría de identidad en cada tecla y, como la grilla lo recibe por prop,
-        // su `React.memo` no podría saltarse ni un render. Con la lista vacía los botones van disabled.
-    }), [filterObra, filterEmpresa, filterCargo, filterCategoria, filterActivo]));
+    } = useConsultasExport(filtrosDelExcel);
 
     // 5. Acciones CRUD (Eliminar/Reactivar)
-    const acciones = useConsultasActions(() => performSearch(true));
+    const acciones = useConsultasActions(performSearch);
     const { setModalType, setSelectedWorkerForAction, handleDelete, handleReactivate, handleDepurar } = acciones;
 
     // Estados Locales UI Varios
@@ -577,42 +521,14 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
             obras={obraOptions}
             empresas={empresaOptions}
             cargos={cargoOptions}
-            filterObra={filterObra}
-            setFilterObra={setFilterObra}
-            filterEmpresa={filterEmpresa}
-            setFilterEmpresa={setFilterEmpresa}
-            filterCargo={filterCargo}
-            setFilterCargo={setFilterCargo}
-            filterCategoria={filterCategoria}
-            setFilterCategoria={setFilterCategoria}
-            filterActivo={filterActivo}
-            setFilterActivo={setFilterActivo}
-            filterCompletitud={filterCompletitud}
-            setFilterCompletitud={setFilterCompletitud}
-            filterAusentes={filterAusentes}
-            setFilterAusentes={setFilterAusentes}
-            filterIngresoDesde={filterIngresoDesde}
-            setFilterIngresoDesde={setFilterIngresoDesde}
-            filterIngresoHasta={filterIngresoHasta}
-            setFilterIngresoHasta={setFilterIngresoHasta}
             tiposObligatorios={tiposObligatorios}
-            filterFaltaDato={filterFaltaDato}
-            setFilterFaltaDato={setFilterFaltaDato}
-            filterDocTipoFalta={filterDocTipoFalta}
-            setFilterDocTipoFalta={setFilterDocTipoFalta}
-            filterDocVigencia={filterDocVigencia}
-            setFilterDocVigencia={setFilterDocVigencia}
-            filterSalidaDesde={filterSalidaDesde}
-            setFilterSalidaDesde={setFilterSalidaDesde}
-            filterSalidaHasta={filterSalidaHasta}
-            setFilterSalidaHasta={setFilterSalidaHasta}
+            filtros={filtros}
+            onCambio={cambiarFiltros}
             abiertos={gruposAbiertos}
             onToggleGrupo={toggleGrupo}
             conteos={conteosGrupo}
         />
     );
-
-    // Componentes extraídos al directorio components/consultas/...
 
     return (
         // Alto sin números mágicos (2026-09-16): el padre ya es un flex column con alto definido
@@ -691,7 +607,7 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
             ) : seccion === 'solicitudes' ? (
                 <SolicitudesIngresoPanel
                     refreshKey={solicitudesVersion}
-                    onAprobada={() => performSearch(true)}
+                    onAprobada={performSearch}
                     onNuevoIngreso={() => setModalType('solicitud')}
                 />
             ) : (
@@ -745,15 +661,8 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
                 isOpen={emailModalOpen}
                 onClose={() => setEmailModalOpen(false)}
                 destinatarioEmail=""
-                filters={{
-                    obra_id: filterObra,
-                    empresa_id: filterEmpresa,
-                    cargo_id: filterCargo,
-                    categoria_reporte: filterCategoria,
-                    activo: filterActivo,
-                    // Sin `q`: el texto se filtra en el cliente y lo que viaja son los ids visibles
-                    // (`trabajador_ids`), que por construcción son lo que se ve en pantalla.
-                }}
+                // Los mismos cinco filtros del Excel, sin texto: lo que se ve viaja como `trabajador_ids`.
+                filters={filtrosDelExcel}
                 // SOLO la selección explícita: `trabajador_ids` no elige únicamente las filas del Excel —
                 // en `fiscalizacion.routes.js` también dispara `zipService.createZip(...)`, que adjunta
                 // los DOCUMENTOS de cada id. Mandar acá los ids visibles enviaría por correo los papeles
@@ -765,7 +674,7 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
                 acciones={acciones}
                 informeAbierto={informeModalOpen}
                 onCerrarInforme={() => setInformeModalOpen(false)}
-                onRecargar={() => performSearch(true)}
+                onRecargar={performSearch}
                 onCatalogoCreado={fetchCatalogs}
                 onSolicitudEnviada={() => { solicitudes.refetch(); setSolicitudesVersion(v => v + 1); }}
                 onEditar={abrirEdicion}
@@ -842,7 +751,7 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
                 <WorkerQuickView
                     workerId={quickViewId}
                     onClose={() => setQuickViewId(null)}
-                    onUpdate={() => performSearch(true)}
+                    onUpdate={performSearch}
                     onVerMetricas={id => { setQuickViewId(null); irASeccion('analisis', { vista: 'trabajador', trabajador: String(id) }); }}
                 />
             )}
