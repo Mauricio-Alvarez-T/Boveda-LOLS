@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, ChevronDown, Plus, ShoppingBag, MapPin, Trash2 } from 'lucide-react';
+import { ChevronDown, Plus, ShoppingBag, MapPin, Trash2 } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { QtyStepper } from '../../ui/QtyStepper';
 import { Button } from '../../ui/Button';
@@ -36,9 +36,7 @@ const MaterialesAprobacionPanel: React.FC<{
     loading: boolean;
     onConfirm: (edits: MatAprobacionEdit[], nuevos: { descripcion: string; cantidad: number; unidad?: string; observacion?: string; fuente?: 'comprar' | 'obra'; origen_obra_id?: number | null }[]) => void;
     onCancel: () => void;
-    /** En modal: el Modal aporta título y marco → no renderiza su card de color ni su header propio. */
-    embedded?: boolean;
-}> = ({ items, obras, loading, onConfirm, onCancel, embedded = false }) => {
+}> = ({ items, obras, loading, onConfirm, onCancel }) => {
     const [edits, setEdits] = useState<MatAprobacionEdit[]>(() =>
         items.map(it => ({
             id: it.id,
@@ -111,24 +109,10 @@ const MaterialesAprobacionPanel: React.FC<{
     );
 
     return (
-        <div className={embedded
-            ? "space-y-4"
-            : "shrink-0 border border-border bg-card rounded-2xl p-4 md:p-5 mb-4 space-y-4"}>
-            {embedded ? (
-                <p className="text-xs text-muted-foreground">
-                    Para cada ítem revisa la cantidad y elige si se <strong>compra</strong> o se <strong>trae de otra obra</strong>. Después confirma.
-                </p>
-            ) : (
-                <div>
-                    <div className="flex items-center gap-2">
-                        <CheckCircle2 className="h-5 w-5 text-brand-primary" />
-                        <h4 className="text-base font-bold text-foreground">Revisar y aprobar materiales</h4>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                        Para cada ítem revisa la cantidad y elige si se <strong>compra</strong> o se <strong>trae de otra obra</strong>. Después confirma.
-                    </p>
-                </div>
-            )}
+        <div className="space-y-4">
+            <p className="text-xs text-muted-foreground">
+                Para cada ítem revisa la cantidad y elige si se <strong>compra</strong> o se <strong>trae de otra obra</strong>. Después confirma.
+            </p>
 
             <ul className="space-y-3 max-h-[52vh] overflow-y-auto -mr-1 pr-1">
                 {edits.map((e, idx) => {

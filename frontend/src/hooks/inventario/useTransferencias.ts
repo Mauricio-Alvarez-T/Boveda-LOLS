@@ -344,19 +344,6 @@ export function useTransferencias() {
         }
     }, []);
 
-    const despachar = useCallback(async (id: number) => {
-        try {
-            await api.put(`/transferencias/${id}/despachar`);
-            toast.success('Transferencia despachada', {
-                description: 'El receptor confirmará la entrega cuando llegue a destino.',
-            });
-            return true;
-        } catch (err) {
-            showApiError(err, 'Error al despachar');
-            return false;
-        }
-    }, []);
-
     /**
      * Recepción de TRF. `tipo` controla si se cierra la TRF o se deja abierta:
      *   · 'total'   → cierra (estado 'recibida'). Al stock entra lo ENVIADO; si lo declarado
@@ -653,7 +640,7 @@ export function useTransferencias() {
         discrepancias, selectedDiscrepancia, setSelectedDiscrepancia,
         fetchAll, fetchById, crear, solicitudMateriales, pushDirecto, intraBodega, devolucion,
         intraObra, ordenGerencia,
-        aprobar, crearFaltante, despachar, recibir, uploadFotoRecepcion, fetchRecepciones, rechazar, rechazarRecepcion, cancelar, eliminar,
+        aprobar, crearFaltante, recibir, uploadFotoRecepcion, fetchRecepciones, rechazar, rechazarRecepcion, cancelar, eliminar,
         fetchDiscrepancias, simularResolucionDiscrepancia, resolverDiscrepancia, rehacerDiscrepancia, eliminarDiscrepancia,
         fetchStockPorItems, fetchSolicitantes, setSelected
     };
