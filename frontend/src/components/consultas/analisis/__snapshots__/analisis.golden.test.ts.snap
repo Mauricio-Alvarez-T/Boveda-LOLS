@@ -1,0 +1,1653 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Excel del Análisis (referencia) asistencia 1`] = `
+[
+  {
+    "columnas": [
+      "Mes",
+      "Días registrados",
+      "Ausencias",
+      "Faltas",
+      "Ausentismo %",
+    ],
+    "filas": [
+      [
+        "enero 2026",
+        0,
+        0,
+        0,
+        null,
+      ],
+      [
+        "febrero 2026",
+        20,
+        2,
+        1,
+        10,
+      ],
+      [
+        "marzo 2026",
+        0,
+        0,
+        0,
+        null,
+      ],
+    ],
+    "nombre": "Ausentismo mensual",
+    "pct": [
+      4,
+    ],
+  },
+  {
+    "columnas": [
+      "Código",
+      "Estado",
+      "Días",
+    ],
+    "filas": [
+      [
+        "A",
+        "Asiste",
+        1029,
+      ],
+      [
+        "F",
+        "Falta",
+        51,
+      ],
+      [
+        "LM",
+        "Licencia",
+        49,
+      ],
+    ],
+    "nombre": "Días por estado",
+  },
+  {
+    "columnas": [
+      "",
+      "Días registrados",
+      "Ausencias",
+      "Faltas",
+      "Ausentismo %",
+    ],
+    "filas": [
+      [
+        "Obra Demo Centro",
+        312,
+        44,
+        21,
+        14.1,
+      ],
+      [
+        "Obra Demo Norte",
+        274,
+        37,
+        17,
+        13.5,
+      ],
+      [
+        "Obra Demo Sur",
+        0,
+        0,
+        0,
+        null,
+      ],
+    ],
+    "nombre": "Por obra",
+    "pct": [
+      4,
+    ],
+  },
+  {
+    "columnas": [
+      "",
+      "Días registrados",
+      "Ausencias",
+      "Faltas",
+      "Ausentismo %",
+    ],
+    "filas": [
+      [
+        "ALBAÑIL",
+        31,
+        9,
+        9,
+        29,
+      ],
+      [
+        "ADMINISTRADOR DE OBRA",
+        97,
+        17,
+        0,
+        17.5,
+      ],
+      [
+        "MAESTRO PRIMERA",
+        122,
+        12,
+        2,
+        9.8,
+      ],
+    ],
+    "nombre": "Por cargo",
+    "pct": [
+      4,
+    ],
+  },
+  {
+    "columnas": [
+      "Trabajador",
+      "Faltas",
+    ],
+    "filas": [
+      [
+        "Sofía Demo",
+        9,
+      ],
+      [
+        "Bruno Prueba",
+        6,
+      ],
+      [
+        "Hugo Prueba",
+        5,
+      ],
+    ],
+    "nombre": "Más faltas",
+  },
+  {
+    "columnas": [
+      "Mes",
+      "Horas",
+    ],
+    "filas": [
+      [
+        "enero 2026",
+        0,
+      ],
+      [
+        "febrero 2026",
+        12.5,
+      ],
+      [
+        "marzo 2026",
+        0,
+      ],
+    ],
+    "nombre": "Horas extra por mes",
+  },
+  {
+    "columnas": [
+      "",
+      "Horas",
+    ],
+    "filas": [
+      [
+        "Obra Demo Norte",
+        29,
+      ],
+      [
+        "Obra Demo Centro",
+        14.5,
+      ],
+      [
+        "Obra Demo Poniente",
+        4,
+      ],
+    ],
+    "nombre": "Horas extra por obra",
+  },
+]
+`;
+
+exports[`Excel del Análisis (referencia) costo de cada obra (con todos los permisos) 1`] = `
+[
+  {
+    "columnas": [
+      "Obra",
+      "Estado",
+      "Desde",
+      "Hasta",
+      "Meses",
+      "Sueldos (estimado)",
+      "Arriendo",
+      "Otros gastos",
+      "Total",
+      "Días-persona",
+      "$ por persona-día",
+      "Ritmo mensual",
+      "Presupuesto",
+      "% usado",
+    ],
+    "filas": [
+      [
+        "Obra A",
+        "En curso",
+        "2026-02-27",
+        "2026-12-01",
+        11,
+        1500000,
+        422375016,
+        250000,
+        424125016,
+        44,
+        9639205,
+        91323869,
+        500000000,
+        84.8,
+      ],
+      [
+        "Obra B",
+        "En curso",
+        "2026-03-23",
+        "2026-12-01",
+        10,
+        0,
+        141430401,
+        0,
+        141430401,
+        0,
+        null,
+        24346343,
+        null,
+        null,
+      ],
+      [
+        "Obra D",
+        "Finalizada",
+        "2026-02-27",
+        "2026-09-30",
+        8,
+        0,
+        934624,
+        0,
+        934624,
+        0,
+        null,
+        null,
+        null,
+        null,
+      ],
+    ],
+    "nombre": "Costo por obra",
+    "pct": [
+      13,
+    ],
+    "pesos": [
+      5,
+      6,
+      7,
+      8,
+      10,
+      11,
+      12,
+    ],
+  },
+  {
+    "columnas": [
+      "Obra",
+      "Mes",
+      "Sueldos (estimado)",
+      "Arriendo",
+      "Otros gastos",
+      "Total",
+      "Acumulado",
+    ],
+    "filas": [
+      [
+        "Obra A",
+        "2026-02",
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+      [
+        "Obra A",
+        "2026-03",
+        1500000,
+        0,
+        250000,
+        1750000,
+        1750000,
+      ],
+      [
+        "Obra A",
+        "2026-04",
+        0,
+        0,
+        0,
+        0,
+        1750000,
+      ],
+      [
+        "Obra B",
+        "2026-03",
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+      [
+        "Obra B",
+        "2026-04",
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+      [
+        "Obra B",
+        "2026-05",
+        0,
+        0,
+        0,
+        0,
+        0,
+      ],
+      [
+        "Obra D",
+        "2026-08",
+        0,
+        116828,
+        0,
+        116828,
+        116828,
+      ],
+    ],
+    "nombre": "Costo por obra y mes",
+    "pesos": [
+      2,
+      3,
+      4,
+      5,
+      6,
+    ],
+  },
+  {
+    "columnas": [
+      "Obra",
+      "Motivo",
+      "Arriendo mensual",
+    ],
+    "filas": [
+      [
+        "Obra D",
+        "Obra finalizada con stock",
+        116828,
+      ],
+    ],
+    "nombre": "Arriendo ocioso",
+    "pesos": [
+      2,
+    ],
+  },
+]
+`;
+
+exports[`Excel del Análisis (referencia) costo de cada obra (sin inventario ni costos de obra) 1`] = `
+[
+  {
+    "columnas": [
+      "Obra",
+      "Estado",
+      "Desde",
+      "Hasta",
+      "Meses",
+      "Sueldos (estimado)",
+      "Total",
+      "Días-persona",
+      "$ por persona-día",
+      "Ritmo mensual",
+    ],
+    "filas": [
+      [
+        "Obra A",
+        "En curso",
+        "2026-02-27",
+        "2026-12-01",
+        11,
+        1500000,
+        424125016,
+        44,
+        9639205,
+        91323869,
+      ],
+      [
+        "Obra B",
+        "En curso",
+        "2026-03-23",
+        "2026-12-01",
+        10,
+        0,
+        141430401,
+        0,
+        null,
+        24346343,
+      ],
+      [
+        "Obra D",
+        "Finalizada",
+        "2026-02-27",
+        "2026-09-30",
+        8,
+        0,
+        934624,
+        0,
+        null,
+        null,
+      ],
+    ],
+    "nombre": "Costo por obra",
+    "pct": [],
+    "pesos": [
+      5,
+      6,
+      8,
+      9,
+    ],
+  },
+  {
+    "columnas": [
+      "Obra",
+      "Mes",
+      "Sueldos (estimado)",
+      "Total",
+      "Acumulado",
+    ],
+    "filas": [
+      [
+        "Obra A",
+        "2026-02",
+        0,
+        0,
+        0,
+      ],
+      [
+        "Obra A",
+        "2026-03",
+        1500000,
+        1750000,
+        1750000,
+      ],
+      [
+        "Obra A",
+        "2026-04",
+        0,
+        0,
+        1750000,
+      ],
+      [
+        "Obra B",
+        "2026-03",
+        0,
+        0,
+        0,
+      ],
+      [
+        "Obra B",
+        "2026-04",
+        0,
+        0,
+        0,
+      ],
+      [
+        "Obra B",
+        "2026-05",
+        0,
+        0,
+        0,
+      ],
+      [
+        "Obra D",
+        "2026-08",
+        0,
+        116828,
+        116828,
+      ],
+    ],
+    "nombre": "Costo por obra y mes",
+    "pesos": [
+      2,
+      3,
+      4,
+    ],
+  },
+]
+`;
+
+exports[`Excel del Análisis (referencia) costos 1`] = `
+[
+  {
+    "columnas": [
+      "",
+      "Trabajadores",
+      "Costo mensual estimado",
+    ],
+    "filas": [
+      [
+        "ALBAÑIL",
+        1,
+        720000,
+      ],
+    ],
+    "nombre": "Por cargo",
+    "pesos": [
+      2,
+    ],
+  },
+  {
+    "columnas": [
+      "",
+      "Trabajadores",
+      "Costo mensual estimado",
+    ],
+    "filas": [
+      [
+        "Obra Demo Norte",
+        1,
+        720000,
+      ],
+    ],
+    "nombre": "Por obra",
+    "pesos": [
+      2,
+    ],
+  },
+  {
+    "columnas": [
+      "",
+      "Trabajadores",
+      "Costo mensual estimado",
+    ],
+    "filas": [
+      [
+        "Ingeniería Demo Dos Ltda.",
+        1,
+        720000,
+      ],
+    ],
+    "nombre": "Por empresa",
+    "pesos": [
+      2,
+    ],
+  },
+  {
+    "columnas": [
+      "",
+      "Trabajadores",
+    ],
+    "filas": [
+      [
+        "JORNAL",
+        4,
+      ],
+      [
+        "MAESTRO PRIMERA",
+        4,
+      ],
+      [
+        "BODEGUERO",
+        4,
+      ],
+    ],
+    "nombre": "Cargos sin sueldo",
+  },
+  {
+    "columnas": [
+      "Indicador",
+      "Valor",
+    ],
+    "filas": [
+      [
+        "Costo mensual estimado",
+        720000,
+      ],
+      [
+        "Solo sueldos base",
+        600000,
+      ],
+      [
+        "Trabajadores con sueldo del cargo",
+        1,
+      ],
+      [
+        "Promedio por trabajador",
+        720000,
+      ],
+      [
+        "Trabajadores sin sueldo cargado",
+        39,
+      ],
+    ],
+    "nombre": "Resumen",
+    "pesos": [],
+  },
+]
+`;
+
+exports[`Excel del Análisis (referencia) dotacion 1`] = `
+[
+  {
+    "columnas": [
+      "Mes",
+      "Dotación al cierre",
+      "Ingresos",
+      "De ellos, reingresos",
+    ],
+    "filas": [
+      [
+        "enero 2026",
+        24,
+        2,
+        0,
+      ],
+      [
+        "febrero 2026",
+        26,
+        2,
+        0,
+      ],
+      [
+        "marzo 2026",
+        28,
+        2,
+        0,
+      ],
+    ],
+    "nombre": "Dotación mensual",
+  },
+  {
+    "columnas": [
+      "Obra",
+      "Activos",
+      "Obra finalizada",
+    ],
+    "filas": [
+      [
+        "Obra Demo Centro",
+        10,
+        "",
+      ],
+      [
+        "Obra Demo Norte",
+        10,
+        "",
+      ],
+      [
+        "Obra Demo Poniente",
+        10,
+        "Sí",
+      ],
+    ],
+    "nombre": "Por obra",
+  },
+  {
+    "columnas": [
+      "",
+      "Activos",
+    ],
+    "filas": [
+      [
+        "Constructora Demo Uno SpA",
+        14,
+      ],
+      [
+        "Ingeniería Demo Dos Ltda.",
+        13,
+      ],
+      [
+        "Servicios Demo Tres S.A.",
+        13,
+      ],
+    ],
+    "nombre": "Por empresa",
+  },
+  {
+    "columnas": [
+      "",
+      "Activos",
+    ],
+    "filas": [
+      [
+        "BODEGUERO",
+        4,
+      ],
+      [
+        "Capataz",
+        4,
+      ],
+      [
+        "Jefe de Terreno",
+        4,
+      ],
+    ],
+    "nombre": "Por cargo",
+  },
+  {
+    "columnas": [
+      "",
+      "Activos",
+    ],
+    "filas": [
+      [
+        "Obra",
+        14,
+      ],
+      [
+        "Operaciones",
+        13,
+      ],
+      [
+        "Rotativo",
+        13,
+      ],
+    ],
+    "nombre": "Por categoría",
+  },
+]
+`;
+
+exports[`Excel del Análisis (referencia) perfil 1`] = `
+[
+  {
+    "columnas": [
+      "",
+      "Trabajadores",
+    ],
+    "filas": [
+      [
+        "25 a 34",
+        8,
+      ],
+      [
+        "35 a 44",
+        18,
+      ],
+      [
+        "45 a 54",
+        14,
+      ],
+    ],
+    "nombre": "Edad",
+  },
+  {
+    "columnas": [
+      "",
+      "Trabajadores",
+    ],
+    "filas": [
+      [
+        "Menos de 3 meses",
+        3,
+      ],
+      [
+        "3 a 6 meses",
+        6,
+      ],
+      [
+        "6 a 12 meses",
+        12,
+      ],
+    ],
+    "nombre": "Antigüedad",
+  },
+  {
+    "columnas": [
+      "",
+      "Trabajadores",
+    ],
+    "filas": [
+      [
+        "Chilena",
+        35,
+      ],
+      [
+        "Venezolana",
+        5,
+      ],
+    ],
+    "nombre": "Nacionalidad",
+  },
+  {
+    "columnas": [
+      "",
+      "Trabajadores",
+    ],
+    "filas": [
+      [
+        "La florida",
+        7,
+      ],
+      [
+        "Maipú",
+        7,
+      ],
+      [
+        "Ñuñoa",
+        7,
+      ],
+    ],
+    "nombre": "Comunas",
+  },
+  {
+    "columnas": [
+      "",
+      "Trabajadores",
+    ],
+    "filas": [
+      [
+        "Capital",
+        6,
+      ],
+      [
+        "Cuprum",
+        6,
+      ],
+      [
+        "Habitat",
+        6,
+      ],
+    ],
+    "nombre": "AFP",
+  },
+  {
+    "columnas": [
+      "",
+      "Trabajadores",
+    ],
+    "filas": [
+      [
+        "Banmédica",
+        8,
+      ],
+      [
+        "Colmena",
+        8,
+      ],
+      [
+        "Consalud",
+        8,
+      ],
+    ],
+    "nombre": "Salud",
+  },
+  {
+    "columnas": [
+      "",
+      "Trabajadores",
+    ],
+    "filas": [
+      [
+        "Casado/a",
+        10,
+      ],
+      [
+        "Conviviente civil",
+        10,
+      ],
+      [
+        "Divorciado/a",
+        10,
+      ],
+    ],
+    "nombre": "Estado civil",
+  },
+  {
+    "columnas": [
+      "",
+      "Trabajadores",
+    ],
+    "filas": [
+      [
+        "0",
+        10,
+      ],
+      [
+        "1",
+        10,
+      ],
+      [
+        "2",
+        10,
+      ],
+    ],
+    "nombre": "Cargas familiares",
+  },
+  {
+    "columnas": [
+      "Indicador",
+      "Valor",
+    ],
+    "filas": [
+      [
+        "Fichas sin datos del contrato",
+        2,
+      ],
+      [
+        "Fichas sin datos de pago",
+        1,
+      ],
+      [
+        "Fichas sin tallas",
+        0,
+      ],
+      [
+        "Documentos vencidos",
+        3,
+      ],
+      [
+        "Documentos que vencen en 30 días",
+        1,
+      ],
+      [
+        "Contratos a plazo que vencen en 30 días",
+        1,
+      ],
+      [
+        "Solicitudes de ingreso",
+        8,
+      ],
+      [
+        "  pendientes",
+        2,
+      ],
+      [
+        "  aprobadas",
+        3,
+      ],
+      [
+        "  rechazadas",
+        3,
+      ],
+      [
+        "  de reingreso",
+        1,
+      ],
+      [
+        "Horas promedio hasta aprobar",
+        23,
+      ],
+    ],
+    "nombre": "Papeles",
+  },
+  {
+    "columnas": [
+      "Obra",
+      "Trabajadores",
+      "Con todos los obligatorios",
+      "%",
+    ],
+    "filas": [
+      [
+        "Obra Demo Norte",
+        10,
+        4,
+        40,
+      ],
+      [
+        "Obra Demo Centro",
+        10,
+        0,
+        0,
+      ],
+      [
+        "Sin obra",
+        2,
+        0,
+        0,
+      ],
+    ],
+    "nombre": "Documentos por obra",
+    "pct": [
+      3,
+    ],
+  },
+]
+`;
+
+exports[`Excel del Análisis (referencia) rotacion 1`] = `
+[
+  {
+    "columnas": [
+      "Mes",
+      "Ingresos",
+      "Reingresos",
+      "Salidas",
+      "Dotación al cierre",
+      "Rotación %",
+    ],
+    "filas": [
+      [
+        "enero 2026",
+        2,
+        0,
+        0,
+        24,
+        0,
+      ],
+      [
+        "febrero 2026",
+        2,
+        0,
+        1,
+        26,
+        3.9,
+      ],
+      [
+        "marzo 2026",
+        2,
+        0,
+        0,
+        28,
+        null,
+      ],
+    ],
+    "nombre": "Rotación mensual",
+    "pct": [
+      5,
+    ],
+  },
+  {
+    "columnas": [
+      "Causal",
+      "Salidas",
+    ],
+    "filas": [
+      [
+        "Vencimiento del plazo convenido en el contrato",
+        2,
+      ],
+    ],
+    "nombre": "Causales",
+  },
+  {
+    "columnas": [
+      "",
+      "Salidas",
+    ],
+    "filas": [
+      [
+        "Obra Demo Norte",
+        2,
+      ],
+    ],
+    "nombre": "Salidas por obra",
+  },
+  {
+    "columnas": [
+      "",
+      "Salidas",
+    ],
+    "filas": [
+      [
+        "ADMINISTRADOR DE OBRA",
+        1,
+      ],
+      [
+        "Ayudante",
+        1,
+      ],
+    ],
+    "nombre": "Salidas por cargo",
+  },
+  {
+    "columnas": [
+      "",
+      "Salidas",
+    ],
+    "filas": [
+      [
+        "Constructora Demo Uno SpA",
+        1,
+      ],
+      [
+        "Ingeniería Demo Dos Ltda.",
+        1,
+      ],
+    ],
+    "nombre": "Salidas por empresa",
+  },
+  {
+    "columnas": [
+      "Indicador",
+      "Valor",
+    ],
+    "filas": [
+      [
+        "Ingresos",
+        20,
+      ],
+      [
+        "Reingresos",
+        2,
+      ],
+      [
+        "Salidas",
+        2,
+      ],
+      [
+        "Rotación del rango %",
+        5.9,
+      ],
+      [
+        "Permanencia promedio (días)",
+        237,
+      ],
+      [
+        "Permanencia mediana (días)",
+        237,
+      ],
+      [
+        "Salidas antes de 30 días",
+        1,
+      ],
+      [
+        "Salidas antes de 90 días",
+        1,
+      ],
+      [
+        "Con marca «No recontratar»",
+        1,
+      ],
+      [
+        "Ya volvieron",
+        2,
+      ],
+    ],
+    "nombre": "Resumen",
+  },
+]
+`;
+
+exports[`Excel del Análisis (referencia) trabajador 1`] = `
+[
+  {
+    "columnas": [
+      "Indicador",
+      "Valor",
+    ],
+    "filas": [
+      [
+        "Trabajador",
+        "Ana Demo Ficticio",
+      ],
+      [
+        "RUT",
+        "44.000.000-2",
+      ],
+      [
+        "Cargo",
+        "AYUDANTE ENFIERRADOR",
+      ],
+      [
+        "Obra",
+        "Obra Demo Norte",
+      ],
+      [
+        "Empresa",
+        "Constructora Demo Uno SpA",
+      ],
+      [
+        "Estado",
+        "Activo",
+      ],
+      [
+        "Ingreso del período actual",
+        "18-11-2026",
+      ],
+      [
+        "Antigüedad del período actual (días)",
+        13,
+      ],
+      [
+        "Antigüedad total (días)",
+        14,
+      ],
+      [
+        "Salidas registradas",
+        1,
+      ],
+      [
+        "Reingresos",
+        1,
+      ],
+      [
+        "«No recontratar»",
+        "Sí",
+      ],
+      [
+        "Días registrados (lun. a vie.)",
+        21,
+      ],
+      [
+        "Ausentismo %",
+        14.3,
+      ],
+      [
+        "Ausentismo de su obra %",
+        13.5,
+      ],
+      [
+        "Ausentismo de su cargo %",
+        0,
+      ],
+      [
+        "Faltas",
+        2,
+      ],
+      [
+        "Licencias",
+        1,
+      ],
+      [
+        "Vacaciones",
+        0,
+      ],
+      [
+        "Otras ausencias",
+        0,
+      ],
+      [
+        "Racha más larga de faltas (días hábiles)",
+        2,
+      ],
+      [
+        "Última falta",
+        "03-02-2026",
+      ],
+      [
+        "Documentos obligatorios",
+        "2 de 7",
+      ],
+      [
+        "Documentos vencidos",
+        0,
+      ],
+      [
+        "Vencen en 30 días",
+        0,
+      ],
+      [
+        "Amonestaciones (total)",
+        0,
+      ],
+      [
+        "Amonestaciones en el rango",
+        0,
+      ],
+      [
+        "Horas extra del rango",
+        4,
+      ],
+      [
+        "Costo mensual estimado del cargo",
+        720000,
+      ],
+    ],
+    "nombre": "Resumen",
+  },
+  {
+    "columnas": [
+      "Mes",
+      "Días registrados",
+      "Faltas",
+      "Licencias",
+      "Vacaciones",
+      "Otras",
+      "Ausentismo %",
+      "Horas extra",
+    ],
+    "filas": [
+      [
+        "enero 2026",
+        0,
+        0,
+        0,
+        0,
+        0,
+        null,
+        0,
+      ],
+      [
+        "febrero 2026",
+        21,
+        2,
+        1,
+        0,
+        0,
+        14.3,
+        4,
+      ],
+      [
+        "marzo 2026",
+        0,
+        0,
+        0,
+        0,
+        0,
+        null,
+        0,
+      ],
+    ],
+    "nombre": "Asistencia mensual",
+    "pct": [
+      6,
+    ],
+  },
+  {
+    "columnas": [
+      "Día",
+      "Faltas",
+    ],
+    "filas": [
+      [
+        "Lunes",
+        2,
+      ],
+      [
+        "Martes",
+        0,
+      ],
+      [
+        "Miércoles",
+        0,
+      ],
+    ],
+    "nombre": "Faltas por día",
+  },
+  {
+    "columnas": [
+      "Desde",
+      "Hasta",
+      "Obra",
+      "Cargo",
+      "Empresa",
+      "Causal de salida",
+      "Volvió",
+    ],
+    "filas": [
+      [
+        "15-09-2026",
+        "16-09-2026",
+        "Obra Demo Norte",
+        "ADMINISTRADOR DE OBRA",
+        "Constructora Demo Uno SpA",
+        "Vencimiento del plazo convenido en el contrato",
+        "Sí",
+      ],
+      [
+        "18-11-2026",
+        "En curso",
+        "Obra Demo Norte",
+        "AYUDANTE ENFIERRADOR",
+        "Constructora Demo Uno SpA",
+        null,
+        "",
+      ],
+    ],
+    "nombre": "Historial laboral",
+  },
+  {
+    "columnas": [
+      "Documento",
+      "Emitidos",
+      "Firmados",
+      "En el rango",
+      "Último",
+    ],
+    "filas": [
+      [
+        "Solicitud de Ingreso (Bóveda)",
+        1,
+        0,
+        1,
+        "17-11-2026",
+      ],
+    ],
+    "nombre": "Documentos emitidos",
+  },
+]
+`;
+
+exports[`Excel del Análisis (referencia) trabajador sin costo ni horas extra 1`] = `
+[
+  {
+    "columnas": [
+      "Indicador",
+      "Valor",
+    ],
+    "filas": [
+      [
+        "Trabajador",
+        "Ana Demo Ficticio",
+      ],
+      [
+        "RUT",
+        "44.000.000-2",
+      ],
+      [
+        "Cargo",
+        "AYUDANTE ENFIERRADOR",
+      ],
+      [
+        "Obra",
+        "Obra Demo Norte",
+      ],
+      [
+        "Empresa",
+        "Constructora Demo Uno SpA",
+      ],
+      [
+        "Estado",
+        "Activo",
+      ],
+      [
+        "Ingreso del período actual",
+        "18-11-2026",
+      ],
+      [
+        "Antigüedad del período actual (días)",
+        13,
+      ],
+      [
+        "Antigüedad total (días)",
+        14,
+      ],
+      [
+        "Salidas registradas",
+        1,
+      ],
+      [
+        "Reingresos",
+        1,
+      ],
+      [
+        "«No recontratar»",
+        "Sí",
+      ],
+      [
+        "Días registrados (lun. a vie.)",
+        21,
+      ],
+      [
+        "Ausentismo %",
+        14.3,
+      ],
+      [
+        "Ausentismo de su obra %",
+        13.5,
+      ],
+      [
+        "Ausentismo de su cargo %",
+        0,
+      ],
+      [
+        "Faltas",
+        2,
+      ],
+      [
+        "Licencias",
+        1,
+      ],
+      [
+        "Vacaciones",
+        0,
+      ],
+      [
+        "Otras ausencias",
+        0,
+      ],
+      [
+        "Racha más larga de faltas (días hábiles)",
+        2,
+      ],
+      [
+        "Última falta",
+        "03-02-2026",
+      ],
+      [
+        "Documentos obligatorios",
+        "2 de 7",
+      ],
+      [
+        "Documentos vencidos",
+        0,
+      ],
+      [
+        "Vencen en 30 días",
+        0,
+      ],
+      [
+        "Amonestaciones (total)",
+        0,
+      ],
+      [
+        "Amonestaciones en el rango",
+        0,
+      ],
+    ],
+    "nombre": "Resumen",
+  },
+  {
+    "columnas": [
+      "Mes",
+      "Días registrados",
+      "Faltas",
+      "Licencias",
+      "Vacaciones",
+      "Otras",
+      "Ausentismo %",
+    ],
+    "filas": [
+      [
+        "enero 2026",
+        0,
+        0,
+        0,
+        0,
+        0,
+        null,
+      ],
+      [
+        "febrero 2026",
+        21,
+        2,
+        1,
+        0,
+        0,
+        14.3,
+      ],
+      [
+        "marzo 2026",
+        0,
+        0,
+        0,
+        0,
+        0,
+        null,
+      ],
+    ],
+    "nombre": "Asistencia mensual",
+    "pct": [
+      6,
+    ],
+  },
+  {
+    "columnas": [
+      "Día",
+      "Faltas",
+    ],
+    "filas": [
+      [
+        "Lunes",
+        2,
+      ],
+      [
+        "Martes",
+        0,
+      ],
+      [
+        "Miércoles",
+        0,
+      ],
+    ],
+    "nombre": "Faltas por día",
+  },
+  {
+    "columnas": [
+      "Desde",
+      "Hasta",
+      "Obra",
+      "Cargo",
+      "Empresa",
+      "Causal de salida",
+      "Volvió",
+    ],
+    "filas": [
+      [
+        "15-09-2026",
+        "16-09-2026",
+        "Obra Demo Norte",
+        "ADMINISTRADOR DE OBRA",
+        "Constructora Demo Uno SpA",
+        "Vencimiento del plazo convenido en el contrato",
+        "Sí",
+      ],
+      [
+        "18-11-2026",
+        "En curso",
+        "Obra Demo Norte",
+        "AYUDANTE ENFIERRADOR",
+        "Constructora Demo Uno SpA",
+        null,
+        "",
+      ],
+    ],
+    "nombre": "Historial laboral",
+  },
+  {
+    "columnas": [
+      "Documento",
+      "Emitidos",
+      "Firmados",
+      "En el rango",
+      "Último",
+    ],
+    "filas": [
+      [
+        "Solicitud de Ingreso (Bóveda)",
+        1,
+        0,
+        1,
+        "17-11-2026",
+      ],
+    ],
+    "nombre": "Documentos emitidos",
+  },
+]
+`;
