@@ -6,8 +6,8 @@
  * la pregunta que responden, con secciones plegables y un contador por sección. Eso es lo que vive acá: la
  * estructura y el conteo, en un .ts puro y testeable (el jest del front solo corre `*.test.ts` sin JSX).
  *
- * Ojo con el contador: `activeFilterCount` (useConsultasFilters) cuenta 17 cosas, cinco de las cuales NO
- * están en el panel (la búsqueda y los cuatro atajos). La suma de los contadores por grupo es, a propósito,
+ * Ojo con el contador: `contarActivos` (filtrosGrilla.ts) cuenta 18 cosas, seis de las cuales NO
+ * están en el panel (la búsqueda y los cinco atajos). La suma de los contadores por grupo es, a propósito,
  * MENOR que ese número. No son el mismo dato y no hay que "arreglar" la diferencia.
  */
 

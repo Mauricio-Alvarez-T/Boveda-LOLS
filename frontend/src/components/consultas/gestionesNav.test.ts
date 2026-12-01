@@ -68,7 +68,7 @@ describe('gestionesNav (plan Gestiones B8)', () => {
         expect(resolverSeccion({ ...base, tab: 'inicio', permisos: NADA })).toBeNull();
     });
 
-    it('esParamGrilla espeja los filtros de useConsultasFilters y rechaza tab/page', () => {
+    it('esParamGrilla espeja la tabla de filtros (filtrosGrilla.ts) y rechaza tab/page', () => {
         expect([...PARAMS_GRILLA]).toEqual([
             'q', 'obra_id', 'empresa_id', 'cargo_id', 'categoria', 'activo', 'completitud', 'ausentes',
             'aniversario10m', 'ingreso_desde', 'ingreso_hasta',
