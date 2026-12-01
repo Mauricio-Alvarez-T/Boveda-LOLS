@@ -21,13 +21,16 @@ import {
     type CostoObra, type CostoObraDetalle, type CostoObrasApi,
 } from './analisis';
 import { PALETA, type Color } from './colores';
-import { BarrasH, FilaKpis, Kpi, Rejilla, SerieMeses, Tarjeta } from './graficos';
+import { BarrasH, COLOR_SERIE, FilaKpis, Kpi, Rejilla, SerieMeses, Tarjeta } from './graficos';
 
-/** Color fijo de cada parte del costo (identidad, igual en barras, leyenda y gráfico). */
-const PARTES: { clave: 'sueldos' | 'arriendo' | 'otros'; nombre: string; color: Color }[] = [
-    { clave: 'sueldos', nombre: 'Sueldos (estimado)', color: 'verde' },
-    { clave: 'arriendo', nombre: 'Arriendo', color: 'azul' },
-    { clave: 'otros', nombre: 'Otros gastos', color: 'violeta' },
+/**
+ * Color fijo de cada parte del costo (identidad, igual en barras, leyenda y gráfico): la paleta categórica de
+ * gráficos (`COLOR_SERIE`: verde LOLS, azul, gris), independiente de la paleta de temas de Análisis.
+ */
+const PARTES: { clave: 'sueldos' | 'arriendo' | 'otros'; nombre: string; barra: string; css: string }[] = [
+    { clave: 'sueldos', nombre: 'Sueldos (estimado)', barra: 'bg-brand-primary', css: COLOR_SERIE[0] },
+    { clave: 'arriendo', nombre: 'Arriendo', barra: 'bg-brand-secondary', css: COLOR_SERIE[1] },
+    { clave: 'otros', nombre: 'Otros gastos', barra: 'bg-muted-foreground', css: COLOR_SERIE[2] },
 ];
 
 const colorPresupuesto = (pct: number): Color => (pct > 100 ? 'rojo' : pct >= 90 ? 'ambar' : 'verde');
@@ -138,7 +141,7 @@ const Leyenda: React.FC<{ partes: typeof PARTES }> = ({ partes }) => (
     <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
         {partes.map(p => (
             <li key={p.clave} className="flex items-center gap-1.5">
-                <span aria-hidden className={cn('inline-block h-2.5 w-2.5 rounded-sm', PALETA[p.color].barra)} />{p.nombre}
+                <span aria-hidden className={cn('inline-block h-2.5 w-2.5 rounded-sm', p.barra)} />{p.nombre}
             </li>
         ))}
     </ul>
@@ -187,7 +190,7 @@ const FilaObra: React.FC<{ o: CostoObra; partes: typeof PARTES; tope: number; ab
                     {partes.map(p => {
                         const v = o[p.clave] ?? 0;
                         return v > 0 && o.total > 0
-                            ? <span key={p.clave} className={cn('h-full first:rounded-l-full last:rounded-r-full', PALETA[p.color].barra)} style={{ width: `${(v / o.total) * 100}%` }} title={`${p.nombre}: ${fmtMoney(v)}`} />
+                            ? <span key={p.clave} className={cn('h-full first:rounded-l-full last:rounded-r-full', p.barra)} style={{ width: `${(v / o.total) * 100}%` }} title={`${p.nombre}: ${fmtMoney(v)}`} />
                             : null;
                     })}
                 </span>
@@ -247,7 +250,7 @@ const DetalleObra: React.FC<{ o: CostoObra; partes: typeof PARTES }> = ({ o, par
                     formato: (v, c) => (c === 0 ? String(v) : fmtMoney(Number(v) || 0)),
                 }}>
                 <SerieMeses datos={o.serie as never} apilar formato={fmtMoney} formatoEje={n => fmtMoneyCompacto(n)} alto={240}
-                    series={partes.map(p => ({ clave: p.clave, nombre: p.nombre, tipo: 'barra' as const, color: PALETA[p.color].css }))} />
+                    series={partes.map(p => ({ clave: p.clave, nombre: p.nombre, tipo: 'barra' as const, color: p.css }))} />
             </Tarjeta>
             {!d ? (
                 <Skeleton className="h-48 rounded-3xl" />
