@@ -712,7 +712,8 @@ Endpoints `GET /api/analisis-trabajadores/costos/obras[/:id]` (`costoObras.servi
   `sueldos`, `anticipos`, `sueldos_administracion` y `arriendo_equipos` (ya estimadas arriba); presupuesto = costo
   directo + GG + imprevistos (igual que el módulo Costos de obra). % usado: ámbar desde 90 %, rojo sobre 100 %.
 - **Ritmo** = promedio de los últimos 3 meses completos; con presupuesto, mes en que se agota al ritmo actual; con
-  `fecha_termino` futura, total proyectado a esa fecha. **$ por persona-día** = total ÷ días-persona pagados.
+  `fecha_termino` futura, total proyectado a esa fecha. **$ por persona-día** = total ÷ días-persona pagados de cargos CON
+  sueldo (un cargo sin sueldo no abarata el día; los días sin sueldo se avisan en el KPI).
 - **Arriendo ocioso**: arriendo mensual de hoy de obras finalizadas con stock o en curso sin asistencia hace más de
   30 días (solo si alguna vez tomaron asistencia). «Ver stock» abre Inventario → Stock con la obra elegida (si cerró,
   Obras Finalizadas).

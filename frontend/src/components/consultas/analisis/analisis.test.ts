@@ -243,7 +243,7 @@ describe('tablas y Excel', () => {
         };
         const d: CostoObrasApi = {
             generado_en: '', hoy: '2026-12-01', ver_arriendo: true, ver_costos: false,
-            totales: { gastado_en_curso: 1_030_000, obras_en_curso: 1, obras_finalizadas: 0, arriendo_ocioso_mensual: 0, obras_sobre_90: null, costo_persona_dia: 25_750 },
+            totales: { gastado_en_curso: 1_030_000, obras_en_curso: 1, obras_finalizadas: 0, arriendo_ocioso_mensual: 0, obras_sobre_90: null, costo_persona_dia: 25_750, dias_sin_sueldo: 0 },
             obras: [obra],
             ociosas: [{ obra_id: 8, nombre: 'Obra B', motivo: 'sin_asistencia', dias: 45, arriendo_mensual: 5_000 }],
         };

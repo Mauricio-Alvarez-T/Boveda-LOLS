@@ -130,6 +130,7 @@ export interface CostoObrasApi {
     totales: {
         gastado_en_curso: number; obras_en_curso: number; obras_finalizadas: number;
         arriendo_ocioso_mensual: number | null; obras_sobre_90: number | null; costo_persona_dia: number | null;
+        dias_sin_sueldo: number;
     };
     obras: CostoObra[];
     ociosas: ({ obra_id: number; nombre: string } & Ocioso)[] | null;

@@ -79,7 +79,9 @@ export const CostoObras: React.FC<Props> = ({ d, error, onReintentar, onVerStock
                 <Kpi label="Gastado en obras en curso" icono={CircleDollarSign} color="verde" texto={fmtMoney(t.gastado_en_curso)}
                     detalle={`${fmtNum(t.obras_en_curso)} en curso · ${fmtNum(t.obras_finalizadas)} finalizadas`} />
                 <Kpi label="Costo por persona-día" icono={Users} color="azul" texto={t.costo_persona_dia == null ? '—' : fmtMoney(t.costo_persona_dia)}
-                    detalle="Todo lo gastado ÷ días pagados en obra" />
+                    detalle={t.dias_sin_sueldo > 0
+                        ? `Gastado ÷ días pagados en obra. ${fmtNum(t.dias_sin_sueldo)} días-persona de cargos sin sueldo no cuentan.`
+                        : 'Todo lo gastado ÷ días pagados en obra'} />
                 {t.arriendo_ocioso_mensual != null && (
                     <Kpi label="Arriendo ocioso al mes" icono={PackageOpen} color={t.arriendo_ocioso_mensual > 0 ? 'ambar' : 'verde'}
                         texto={fmtMoney(t.arriendo_ocioso_mensual)}
