@@ -394,7 +394,13 @@ describe('ventas de vehículos sin cerrar (mig 165, dueño 01-dic-2026)', () => 
     });
 
     test('varias: el título las cuenta; sin ventas abiertas no hay pendiente', async () => {
-        expect(svc.mensajeDe([svc.itemVentas([TKKH, BBCL])]).titulo).toBe('Tiene 2 ventas de vehículos sin cerrar');
+        const m = svc.mensajeDe([svc.itemVentas([TKKH, BBCL])]);
+        expect(m).toMatchObject({ titulo: 'Tiene 2 ventas de vehículos sin cerrar', cuerpo: 'TKKH-37 y BBCL-11. Complételo en Vehículos → Vendidos.' });
+        const cinco = ['A', 'B', 'C', 'D', 'E'].map((x, i) => ({ ...TKKH, id: i, patente: `${x}${x}${x}${x}-1${i}`, faltantes: ['comprobante', 'seguro', 'tag', 'gps'] }));
+        const m5 = svc.mensajeDe([svc.itemVentas(cinco)]);
+        expect(m5.cuerpo).toBe('AAAA-10, BBBB-11, CCCC-12 y 2 más. Complételo en Vehículos → Vendidos.');
+        // El peor caso de una sola venta cabe en el tope del aviso (180).
+        expect(svc.mensajeDe([svc.itemVentas([{ ...TKKH, faltantes: ['comprobante', 'seguro', 'tag', 'gps'] }])]).cuerpo.length).toBeLessThanOrEqual(180);
         permisos.getPermisosEfectivos.mockResolvedValue(['vehiculos.ver']);
         expect(await svc.pendientesDe({ id: 8, rol_id: 5 }, 8)).toEqual([]);
     });

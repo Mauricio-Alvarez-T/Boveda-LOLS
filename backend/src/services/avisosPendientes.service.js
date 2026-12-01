@@ -121,8 +121,13 @@ async function ventasAbiertas(fecha = hoyChile()) {
 function itemVentas(ventas) {
     const n = ventas?.length || 0;
     if (!n) return null;
-    const detalle = ventas.slice(0, 2).map(v => `${v.patente}: falta ${textoFaltantes(v.faltantes)}`).join(' · ')
-        + (n > 2 ? ` · y ${n - 2} más` : '');
+    // Una: qué le falta. Varias: solo las patentes (el aviso tiene tope de 180 caracteres).
+    const patentes = ventas.slice(0, 3).map(v => v.patente);
+    const detalle = n === 1
+        ? `${ventas[0].patente}: falta ${textoFaltantes(ventas[0].faltantes)}`
+        : n <= 3
+            ? `${patentes.slice(0, -1).join(', ')} y ${patentes[patentes.length - 1]}`
+            : `${patentes.join(', ')} y ${n - 3} más`;
     return {
         clave: 'ventas', n,
         texto: `${n} ${plural(n, 'venta de vehículo sin cerrar', 'ventas de vehículos sin cerrar')}`,
