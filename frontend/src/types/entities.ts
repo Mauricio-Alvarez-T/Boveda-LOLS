@@ -296,7 +296,20 @@ export interface VehiculoVenta {
     tipo: string;
     empresa_nombre?: string | null;
     empresa_color?: string | null;
+    // Cierre de la venta (mig 165): comprobante + casillas seguro / TAG / GPS. Las rutas de archivo no viajan.
+    comprobante_nombre?: string | null;
+    seguro_baja?: boolean;
+    tag_devuelto?: boolean;
+    /** Opcional: no cuenta para cerrar la venta. */
+    tag_comprobante_nombre?: string | null;
+    gps_baja?: boolean;
+    cierre_actualizado_at?: string | null;
+    /** Lo que falta para cerrar la venta, en orden; null si la base aún no tiene la mig 165. */
+    faltantes?: VentaCierreClave[] | null;
+    completa?: boolean | null;
 }
+
+export type VentaCierreClave = 'comprobante' | 'seguro' | 'tag' | 'gps';
 
 export type VehiculoDocumentoCategoria =
     | 'permiso_circulacion'

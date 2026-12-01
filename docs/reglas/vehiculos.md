@@ -221,6 +221,30 @@ vehículo» (= el «Conductor asignado»). Antes `conductores` solo tenía el no
 - **Staging**: el saneo (`saneoStaging.limpiarRastros`) deja `conductores.telefono` en NULL, para que «Avisar» de
   test no le escriba a una persona real. El que se cargue a mano para probar dura hasta el próximo saneo.
 
+## Cierre de la venta (mig 165, dueño 01-dic-2026)
+
+Vender (`POST /vehiculos/:id/vender`, mig 094) deja el vehículo fuera de la flota. Después hay trámites que se
+olvidaban; cada venta en **Vehículos → Vendidos** tiene su **«Cierre de la venta»**:
+
+- **Comprobante de venta** (PDF o foto, obligatorio para cerrar): se puede subir al vender (opcional en el formulario)
+  o después desde la tarjeta. «Cambiar» lo reemplaza (el anterior queda en disco).
+- Casillas **obligatorias**: **Seguro dado de baja**, **TAG devuelto**, **GPS dado de baja / retirado**. Sin «No
+  aplica» (decisión del dueño): todo vehículo vendido marca las tres.
+- **Comprobante del TAG**: se puede adjuntar, **no es obligatorio** (solo la casilla cuenta).
+- Venta **cerrada** = comprobante + 3 casillas (`backend/src/services/ventaCierre.js`, con test). Chip «Pendiente: N de
+  4» / «Venta cerrada»; las sin cerrar van primero; la tarjeta «Vehículos vendidos» muestra «N sin cerrar».
+- Permisos: ver con `vehiculos.ver`; marcar y subir con `vehiculos.editar` (sin él, solo lectura).
+- API: `PUT /vehiculos/ventas/:ventaId/cierre` (`{ seguro_baja?, tag_devuelto?, gps_baja? }` booleanos reales,
+  `validateBody`), `PUT|GET /vehiculos/ventas/:ventaId/archivo/(comprobante|tag)` (multipart `archivo`, 10 MB, PDF/
+  JPG/PNG/WEBP; se guarda en `uploads/vehiculos/ventas/<ventaId>/`). Las rutas de disco no salen en el JSON;
+  `GET /vehiculos/ventas` trae `faltantes` (claves en orden `comprobante, seguro, tag, gps`) y `completa`.
+  Sin la mig 165 el listado sale igual con `faltantes: null` y no se avisa de nada.
+- **Aviso diario** desde el **día siguiente a registrar la venta** (`DATE(created_at) < hoy de Chile`) hasta cerrarla,
+  a **todos los que ven Vehículos**: al celular en el recordatorio diario (lun-vie sin feriados, a la hora del
+  recordatorio; ver `seguridad-rbac.md` § Recordatorios), en la campana («Ventas de vehículos sin cerrar») y en la
+  Bandeja del día del Inicio (grupo «Ventas de vehículos», una fila por patente con lo que falta). Todos llevan a
+  `/vehiculos?vendidos=1`, que abre el grupo «Vendidos».
+
 ## Alertas por email
 
 - Por registro: `dias_alerta` (default 30) + `email_alerta`; badge "Nd · Email" en la ficha.

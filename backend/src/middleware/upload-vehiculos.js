@@ -13,7 +13,10 @@ if (!fs.existsSync(UPLOAD_DIR)) {
 
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-        const dir = path.join(UPLOAD_DIR, String(req.params.id || 'temp'));
+        // Archivos de una venta (comprobante de venta / del TAG, mig 165): uploads/vehiculos/ventas/<ventaId>/.
+        const dir = req.params.ventaId
+            ? path.join(UPLOAD_DIR, 'ventas', String(Number(req.params.ventaId) || 'temp'))
+            : path.join(UPLOAD_DIR, String(req.params.id || 'temp'));
         if (!fs.existsSync(dir)) {
             fs.mkdirSync(dir, { recursive: true });
         }

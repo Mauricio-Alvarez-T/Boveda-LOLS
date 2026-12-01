@@ -5,7 +5,9 @@ const inicioGerencia = require('./inicioGerencia.service');
 const avisosCelular = require('./avisosCelular.service');
 const asistenciaSinLista = require('./asistenciaSinLista.service');
 const { ahoraChile, finDeSemana, esFeriado } = require('../utils/horarioHabil');
-const { sumarDias } = require('../utils/fechaChile');
+const { sumarDias, hoyChile } = require('../utils/fechaChile');
+const vehiculosService = require('./vehiculos.service');
+const { textoFaltantes } = require('./ventaCierre');
 
 /**
  * Recordatorios de pendientes al celular (Marcos 2026-10-27, decisión de don Luis; docs/reglas/seguridad-rbac.md
@@ -102,6 +104,46 @@ function debeActivarComputador(email) {
     return HORARIO.some(h => h.email === e && h.computador);
 }
 
+/**
+ * Ventas de vehículos sin cerrar (mig 165, dueño 01-dic-2026): desde el día siguiente a registrar la venta y hasta
+ * tener comprobante + seguro, TAG y GPS marcados. Se avisa a TODOS los que ven Vehículos, estén o no en `HORARIO`.
+ */
+const PERMISO_VENTAS = 'vehiculos.ver';
+const URL_VENTAS = '/vehiculos?vendidos=1';
+const TEMA_VENTAS = 'Ventas de vehículos sin cerrar';
+
+/** Las ventas sin cerrar a la fecha de Chile; ante un error, ninguna (el aviso no puede tumbar la ronda). */
+async function ventasAbiertas(fecha = hoyChile()) {
+    return vehiculosService.ventasSinCerrar(fecha).catch(() => []);
+}
+
+/** El ítem de pendientes para esas ventas (null si no hay). */
+function itemVentas(ventas) {
+    const n = ventas?.length || 0;
+    if (!n) return null;
+    const detalle = ventas.slice(0, 2).map(v => `${v.patente}: falta ${textoFaltantes(v.faltantes)}`).join(' · ')
+        + (n > 2 ? ` · y ${n - 2} más` : '');
+    return {
+        clave: 'ventas', n,
+        texto: `${n} ${plural(n, 'venta de vehículo sin cerrar', 'ventas de vehículos sin cerrar')}`,
+        detalle,
+        dias: Math.max(0, ...ventas.map(v => dias(v.dias))),
+        url: URL_VENTAS,
+    };
+}
+
+/**
+ * ¿Le pedimos activar los avisos y de qué temas? (franja «Active los avisos»). Al horario, sus temas de siempre.
+ * Fuera del horario, solo a quien ve Vehículos y mientras haya ventas sin cerrar: el tema de las ventas.
+ */
+async function pedidoActivar(usuario, hora) {
+    if (estaEnHorario(usuario?.email)) return { debe: true, temas: await temasDe(usuario, hora).catch(() => []) };
+    const p = await permisosService.getPermisosEfectivos(usuario.id, usuario.rol_id);
+    if (!p.includes(PERMISO_VENTAS)) return { debe: false, temas: [] };
+    const ventas = await ventasAbiertas();
+    return ventas.length ? { debe: true, temas: [TEMA_VENTAS] } : { debe: false, temas: [] };
+}
+
 /** Lo pendiente de una persona. Cada ítem: { clave, n, texto, dias, url }. */
 async function pendientesDe(usuario, hora) {
     const p = await permisosService.getPermisosEfectivos(usuario.id, usuario.rol_id);
@@ -121,6 +163,7 @@ async function pendientesDe(usuario, hora) {
         sumar((g.vehiculos?.total_vehiculos || 0), 'vehículo con papeles vencidos o por vencer', 'vehículos con papeles vencidos o por vencer');
         sumar(g.perdidas?.n || 0, 'pérdida en Inventario', 'pérdidas en Inventario');
         sumar(g.faltas?.total || 0, 'trabajador con faltas reiteradas', 'trabajadores con faltas reiteradas');
+        sumar(g.ventas?.total || 0, 'venta de vehículo sin cerrar', 'ventas de vehículos sin cerrar');
         if (temas.length) {
             return [{ clave: 'gerencia', n: temas.length, texto: temas.join(', '), dias: null, url: '/', gerencia: true }];
         }
@@ -195,6 +238,12 @@ async function pendientesDe(usuario, hora) {
         }
     }
 
+    // Ventas de vehículos sin cerrar (mig 165).
+    if (tiene(PERMISO_VENTAS)) {
+        const iv = itemVentas(await ventasAbiertas());
+        if (iv) items.push(iv);
+    }
+
     // Lo más antiguo primero.
     return items.sort((x, y) => dias(y.dias) - dias(x.dias));
 }
@@ -227,6 +276,7 @@ async function temasDe(usuario, hora) {
     }
     if (tiene('vacaciones.ajustar')) temas.push('Vacaciones acumuladas (más de 2 períodos)');
     if (hora >= 12 && tiene('asistencia.guardar') && usuario.obra_id) temas.push('Asistencia de hoy sin registrar');
+    if (tiene(PERMISO_VENTAS)) temas.push(TEMA_VENTAS);
     if (tiene(PERMISO_DIAS_PASADOS)) {
         temas.push('Obras que no pasaron la lista (importante)');
         temas.push('Obras en preparación con trabajadores (importante)');
@@ -335,6 +385,9 @@ function mensajeDe(items) {
         if (i.clave === 'asistencia') {
             return { titulo: 'Asistencia de hoy pendiente', cuerpo: `Tiene ${i.texto}. Regístrela en Bóveda.`, url: i.url };
         }
+        if (i.clave === 'ventas') {
+            return { titulo: `Tiene ${i.texto}`, cuerpo: `${i.detalle}. Complételo en Vehículos → Vendidos.`, url: i.url };
+        }
         const cuando = i.dias == null ? '' : dias(i.dias) === 0 ? 'Llegó hoy. ' : `${i.n > 1 ? 'La más antigua lleva' : 'Lleva'} ${dias(i.dias)} ${plural(dias(i.dias), 'día', 'días')} esperando. `;
         return { titulo: `Tiene ${i.texto}`, cuerpo: `${cuando}Revise en Bóveda.`, url: i.url };
     }
@@ -423,7 +476,37 @@ async function enviarRonda(hora, fecha) {
             [items.length + (importante ? 1 : 0) + (preparacion ? 1 : 0), enviados, resumen ? resumen.slice(0, 255) : 'al día', u.id, fecha, hora]
         );
     }
-    return `recordatorios de las ${hora}:00 → ${avisados} avisado(s), ${alDia} al día, ${sinCelular} sin celular activo, ${yaEnviados} ya enviado(s)`;
+    // Fuera del horario: quien ve Vehículos recibe SOLO el aviso de las ventas sin cerrar (mig 165). Si no hay
+    // ventas abiertas no se recorre a nadie más. Misma regla de una vez al día y de liberar si no tiene celular.
+    const iv = itemVentas(await ventasAbiertas(fecha));
+    let extra = 0;
+    if (iv) {
+        const enHorario = new Set(HORARIO.map(h => h.email));
+        const [todos] = await db.query('SELECT id, nombre, email, rol_id FROM usuarios WHERE activo = 1');
+        for (const u of todos || []) {
+            if (enHorario.has(String(u.email || '').toLowerCase())) continue;
+            const p = await permisosService.getPermisosEfectivos(u.id, u.rol_id).catch(() => []);
+            if (!p.includes(PERMISO_VENTAS)) continue;
+            const [[otro]] = await db.query('SELECT COUNT(*) AS n FROM avisos_celular_envios WHERE usuario_id = ? AND fecha = ? AND hora <> ?', [u.id, fecha, hora]);
+            if (Number(otro?.n) > 0) { yaEnviados++; continue; }
+            const [r] = await db.query('INSERT IGNORE INTO avisos_celular_envios (usuario_id, fecha, hora) VALUES (?, ?, ?)', [u.id, fecha, hora]);
+            if (!r.affectedRows) { yaEnviados++; continue; }
+            const m = mensajeDe([iv]);
+            const res = await avisosCelular.enviarA([u.id], { ...m, etiqueta: `pendientes-${hora}`, tipo: `recordatorio ${hora}:00`, computadorSoloSiNoEsta: true });
+            if (!res.enviados) {
+                sinCelular++;
+                await db.query('DELETE FROM avisos_celular_envios WHERE usuario_id = ? AND fecha = ? AND hora = ?', [u.id, fecha, hora]);
+                continue;
+            }
+            avisados++;
+            extra++;
+            await db.query(
+                'UPDATE avisos_celular_envios SET pendientes = ?, enviados = ?, resumen = ? WHERE usuario_id = ? AND fecha = ? AND hora = ?',
+                [1, res.enviados, `${m.titulo} — ${m.cuerpo}`.slice(0, 255), u.id, fecha, hora]
+            );
+        }
+    }
+    return `recordatorios de las ${hora}:00 → ${avisados} avisado(s)${extra ? ` (${extra} solo por ventas de vehículos)` : ''}, ${alDia} al día, ${sinCelular} sin celular activo, ${yaEnviados} ya enviado(s)`;
 }
 
 /** ¿Hay ronda ahora? → la hora, o null (fin de semana, feriado o fuera de la ventana de la hora del día). */
@@ -436,6 +519,6 @@ async function horaDeRonda(ahora = ahoraChile()) {
 }
 
 module.exports = {
-    HORARIO, HORA_POR_DEFECTO, HORA_MIN, HORA_MAX, VENTANA_MIN, estaEnHorario, debeActivarComputador, horaRecordatorios, guardarHora,
+    HORARIO, HORA_POR_DEFECTO, HORA_MIN, HORA_MAX, VENTANA_MIN, estaEnHorario, debeActivarComputador, pedidoActivar, itemVentas, TEMA_VENTAS, horaRecordatorios, guardarHora,
     pendientesDe, temasDe, mensajeDe, mensajeImportante, mensajePreparacionJefe, mensajePreparacionRrhh, enviarRonda, ahoraChile, horaDeRonda, textoDias,
 };

@@ -26,6 +26,8 @@ const documentosAlertasService = require('./documentosAlertas.service');
  *                                 Resumen Ejecutivo (10 días desde la solicitud, o su prórroga).
  *   contratos   (trabajadores.ver) 7.º tema (Marcos 2026-10-26): trabajadores activos con `fecha_termino_contrato`
  *                                 (mig 138, plazo fijo) vencida o que vence en 30 días. Vacía = indefinido: no entra.
+ *   ventas      (vehiculos.ver)   Ventas de vehículos sin cerrar desde el día siguiente (mig 165): { total, lista }.
+ *                                 Solo para el resumen diario al celular; el tablero no la dibuja.
  *   aprobadores Quién aprueba hoy (permiso efectivo de `inventario.transferencias.aprobar`, sin el rol 1), para
  *               «Pedir a Leonardo» / «Apurar a Leonardo». Solo si va algún bloque de Inventario.
  *
@@ -332,6 +334,10 @@ async function getGerencia(permisos = []) {
     const out = { hoy };
     out.faltas = tiene(permisos, 'asistencia.ver') ? await seguro('faltas', () => faltas(hoy)) : null;
     out.vehiculos = tiene(permisos, 'vehiculos.ver') ? await seguro('vehiculos', vehiculos) : null;
+    // Ventas de vehículos sin cerrar (mig 165): { total, lista } — para el resumen diario de gerencia.
+    out.ventas = tiene(permisos, 'vehiculos.ver')
+        ? await seguro('ventas', async () => { const lista = await vehiculosService.ventasSinCerrar(hoy); return { total: lista.length, lista }; })
+        : null;
     const p = verInventario ? await seguro('perdidas', () => perdidas(conValores)) : null;
     out.perdidas = conValores ? p : sinValores(p);
     out.documentos = tiene(permisos, 'documentos.ver') ? await seguro('documentos', documentos) : null;

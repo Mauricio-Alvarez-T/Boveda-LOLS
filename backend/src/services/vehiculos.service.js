@@ -56,6 +56,29 @@ async function buildInsert(table, obj) {
 
 const error = (mensaje, statusCode) => Object.assign(new Error(mensaje), { statusCode });
 
+// ── Cierre de la venta (mig 165) ──
+const { faltantesDeVenta } = require('./ventaCierre');
+const CIERRE_COLS = `, vv.comprobante_nombre, vv.seguro_baja, vv.tag_devuelto, vv.tag_comprobante_nombre, vv.gps_baja,
+                   vv.cierre_actualizado_at`;
+/** Archivos de la venta: columnas de cada uno (el nombre de columna sale de aquí, nunca del request). */
+const ARCHIVOS_VENTA = {
+    comprobante: { nombre: 'comprobante_nombre', ruta: 'comprobante_ruta' },
+    tag: { nombre: 'tag_comprobante_nombre', ruta: 'tag_comprobante_ruta' },
+};
+/** Agrega `faltantes` (claves) y `completa`; null en los dos si la base aún no tiene el cierre. */
+function conCierre(v) {
+    if (!('seguro_baja' in v)) return { ...v, faltantes: null, completa: null };
+    const faltantes = faltantesDeVenta(v);
+    return {
+        ...v,
+        seguro_baja: Number(v.seguro_baja) === 1,
+        tag_devuelto: Number(v.tag_devuelto) === 1,
+        gps_baja: Number(v.gps_baja) === 1,
+        faltantes,
+        completa: faltantes.length === 0,
+    };
+}
+
 // ── Registros con vencimiento (seguros, revisiones, mantenciones, permisos) ──
 // Los cuatro se listan, crean, editan y dan de baja igual; cambia la tabla y qué columnas lleva.
 // Regla de cada columna al crear (al editar se guarda lo que venga):
@@ -537,11 +560,12 @@ const vehiculosService = {
 
     // SELECT compartido por getVentas / getVentaById: enriquece con datos del
     // vehículo (aunque esté inactivo) y calcula la diferencia venta − compra.
-    _ventaSelect(whereClause = '', params = []) {
-        return db.query(`
+    // Cierre de la venta (mig 165): si la migración aún no corre, las ventas salen sin él (`faltantes: null`).
+    async _ventaSelect(whereClause = '', params = [], extra = '') {
+        const rows = await conColumnaNueva(`
             SELECT vv.id, vv.vehiculo_id, vv.fecha_venta, vv.precio_compra, vv.precio_venta,
                    (vv.precio_venta - vv.precio_compra) AS diferencia,
-                   vv.comprador, vv.observaciones, vv.vendido_por, vv.created_at,
+                   vv.comprador, vv.observaciones, vv.vendido_por, vv.created_at${extra}/*CIERRE*/,
                    v.patente, v.marca, v.modelo, v.anio, v.tipo,
                    ev.nombre AS empresa_nombre, ev.color AS empresa_color
             FROM vehiculo_ventas vv
@@ -549,17 +573,73 @@ const vehiculosService = {
             LEFT JOIN empresas_vehiculos ev ON ev.id = v.empresa_id
             ${whereClause}
             ORDER BY vv.fecha_venta DESC, vv.id DESC
-        `, params);
+        `, '/*CIERRE*/', CIERRE_COLS, params);
+        return rows.map(conCierre);
     },
 
-    async getVentas() {
-        const [rows] = await this._ventaSelect();
-        return rows;
+    getVentas() {
+        return this._ventaSelect();
     },
 
     async getVentaById(ventaId) {
-        const [rows] = await this._ventaSelect('WHERE vv.id = ?', [ventaId]);
+        const rows = await this._ventaSelect('WHERE vv.id = ?', [ventaId]);
         return rows[0] || null;
+    },
+
+    /** Marca o desmarca las casillas del cierre (seguro, TAG, GPS). Solo cambia las que vienen. */
+    async actualizarCierreVenta(ventaId, data = {}, userId = null) {
+        const sets = [];
+        const params = [];
+        for (const campo of ['seguro_baja', 'tag_devuelto', 'gps_baja']) {
+            if (typeof data[campo] === 'boolean') { sets.push(`${campo} = ?`); params.push(data[campo] ? 1 : 0); }
+        }
+        if (!sets.length) throw error('No hay cambios en el cierre de la venta', 400);
+        const [r] = await db.query(
+            `UPDATE vehiculo_ventas SET ${sets.join(', ')}, cierre_actualizado_por = ?, cierre_actualizado_at = NOW() WHERE id = ?`,
+            [...params, userId, ventaId]
+        );
+        if (!r.affectedRows) throw error('Venta no encontrada', 404);
+        return this.getVentaById(ventaId);
+    },
+
+    /** Sube (o cambia) el comprobante de venta o el del TAG. El archivo anterior queda en disco. */
+    async subirArchivoVenta(ventaId, cual, file, userId = null) {
+        const cols = ARCHIVOS_VENTA[cual];
+        if (!cols) throw error('Archivo de venta inválido', 400);
+        if (!file) throw error('No se recibió archivo', 400);
+        const [r] = await db.query(
+            `UPDATE vehiculo_ventas SET ${cols.nombre} = ?, ${cols.ruta} = ?, cierre_actualizado_por = ?, cierre_actualizado_at = NOW()
+             WHERE id = ?`,
+            [file.originalname, path.relative(UPLOADS_DIR, file.path), userId, ventaId]
+        );
+        if (!r.affectedRows) throw error('Venta no encontrada', 404);
+        return this.getVentaById(ventaId);
+    },
+
+    async getArchivoVenta(ventaId, cual) {
+        const cols = ARCHIVOS_VENTA[cual];
+        if (!cols) throw error('Archivo de venta inválido', 400);
+        const [rows] = await db.query(`SELECT ${cols.nombre} AS nombre, ${cols.ruta} AS ruta FROM vehiculo_ventas WHERE id = ?`, [ventaId]);
+        if (!rows.length || !rows[0].ruta) throw error('Archivo no encontrado', 404);
+        return { fullPath: path.join(UPLOADS_DIR, rows[0].ruta), fileName: rows[0].nombre };
+    },
+
+    /**
+     * Ventas sin cerrar desde el día siguiente a registrarlas (`hoy` = fecha de Chile, YYYY-MM-DD): para el aviso
+     * diario, la campana y el Inicio. Sin la mig 165, ninguna (no se avisa de algo que no se puede completar).
+     * Cada una: { id, vehiculo_id, patente, marca, modelo, fecha_venta, faltantes, dias } — `dias` desde la venta.
+     */
+    async ventasSinCerrar(hoy) {
+        // `dias`: desde el día en que se registró la venta (el mismo reloj que el filtro).
+        const ventas = await this._ventaSelect('WHERE DATE(vv.created_at) < ?', [hoy, hoy],
+            ', GREATEST(DATEDIFF(?, DATE(vv.created_at)), 0) AS dias_registrada');
+        return ventas
+            .filter(v => Array.isArray(v.faltantes) && v.faltantes.length > 0)
+            .map(v => ({
+                id: v.id, vehiculo_id: v.vehiculo_id, patente: v.patente, marca: v.marca, modelo: v.modelo,
+                fecha_venta: v.fecha_venta, faltantes: v.faltantes, dias: Number(v.dias_registrada) || 0,
+            }))
+            .sort((a, b) => b.dias - a.dias);
     },
 
     // ── Seguros, revisiones, mantenciones y permisos de circulación (REGISTROS, arriba) ──

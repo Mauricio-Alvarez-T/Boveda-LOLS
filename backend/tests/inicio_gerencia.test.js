@@ -78,6 +78,9 @@ beforeEach(() => {
         vehiculos: [{ vehiculo_id: 7, patente: 'FZRC-35', marca: 'Hyundai', modelo: 'Porter', conductor_id: 3, conductor_nombre: 'Marcelo Aguilera',
             conductor_telefono: '+56911112222', papeles: [], otros: [], requiere_accion: 1, vencidos: 1, peor_dias: -52 }],
     });
+    jest.spyOn(vehiculosService, 'ventasSinCerrar').mockResolvedValue([
+        { id: 5, vehiculo_id: 9, patente: 'TKKH-37', marca: 'RAM', modelo: 'Rampage', fecha_venta: '2026-11-30', faltantes: ['comprobante', 'gps'], dias: 1 },
+    ]);
     jest.spyOn(documentosAlertasService, 'pendientes').mockResolvedValue({
         total: 2, criticos: 1, items: [
             { documento_id: 40, tipo_codigo: 'ANEXO', tipo_nombre: 'Anexo de contrato (Bóveda)', etapa: 'sin_imprimir', dias: 4, critical: false,
@@ -223,6 +226,15 @@ describe('inicioGerencia.getGerencia: cada tema', () => {
         await service.getGerencia(TODOS);
         // pérdidas 2 + documentos 2 + solicitudes 2 (+2 ítems en lote) + aprobadores 1 = 9.
         expect(pool.query).toHaveBeenCalledTimes(9);
+    });
+
+    test('ventas de vehículos sin cerrar (mig 165): con vehiculos.ver, total y lista a la fecha de Chile', async () => {
+        bdConDatos();
+        const r = await service.getGerencia(TODOS);
+        expect(vehiculosService.ventasSinCerrar).toHaveBeenCalledWith(r.hoy);
+        expect(r.ventas).toMatchObject({ total: 1, lista: [{ patente: 'TKKH-37' }] });
+        const sin = await service.getGerencia(['inicio.gerencia']);
+        expect(sin.ventas).toBeNull();
     });
 
     test('sinValores: limpia cualquier campo de $ de un bloque de pérdidas', () => {
