@@ -4,6 +4,10 @@ import { cn } from '../../../utils/cn';
 import { QtyStepper } from '../../ui/QtyStepper';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
+import {
+    initCustomEdits, buildNuevosPayload, customFaltaOrigen, contarAprobados,
+    type CustomItemSrc, type CustomEdit, type CustomNuevo,
+} from './customAprobacion';
 
 /**
  * Panel de aprobación del flujo "Solicitud de Materiales" (ítems custom a
@@ -11,62 +15,31 @@ import { IconButton } from '../../ui/IconButton';
  * descripción, decide la fuente y agrega ítems nuevos. Extraído de
  * TransferenciaDetail.tsx (refactor Fase 1) — sin cambios de comportamiento.
  */
-interface MatCustomItem {
-    id: number;
-    descripcion: string;
-    cantidad: number;
-    unidad: string | null;
-    cantidad_aprobada?: number | null;
-    aprobado?: boolean;
-    nota_aprobador?: string | null;
-    fuente?: 'comprar' | 'obra';
-    origen_obra_id?: number | null;
-    origen_obra_nombre?: string | null;
-}
-interface MatAprobacionEdit {
-    id: number; descripcion: string; unidad: string;
-    cantidad_aprobada: number; aprobado: boolean; nota_aprobador: string;
-    fuente: 'comprar' | 'obra'; origen_obra_id: number | null;
-}
-interface MatNuevoItem { _k: number; descripcion: string; cantidad: number; unidad: string; observacion: string; fuente: 'comprar' | 'obra'; origen_obra_id: number | null; }
-
 const MaterialesAprobacionPanel: React.FC<{
-    items: MatCustomItem[];
+    items: CustomItemSrc[];
     obras: { id: number; nombre: string }[];
     loading: boolean;
-    onConfirm: (edits: MatAprobacionEdit[], nuevos: { descripcion: string; cantidad: number; unidad?: string; observacion?: string; fuente?: 'comprar' | 'obra'; origen_obra_id?: number | null }[]) => void;
+    onConfirm: (edits: CustomEdit[], nuevos: ReturnType<typeof buildNuevosPayload>) => void;
     onCancel: () => void;
 }> = ({ items, obras, loading, onConfirm, onCancel }) => {
-    const [edits, setEdits] = useState<MatAprobacionEdit[]>(() =>
-        items.map(it => ({
-            id: it.id,
-            descripcion: it.descripcion,
-            unidad: it.unidad || '',
-            cantidad_aprobada: it.cantidad_aprobada != null ? Number(it.cantidad_aprobada) : (Number(it.cantidad) || 1),
-            aprobado: it.aprobado !== false,
-            nota_aprobador: it.nota_aprobador || '',
-            fuente: (it.fuente === 'obra' ? 'obra' : 'comprar') as 'comprar' | 'obra',
-            origen_obra_id: it.origen_obra_id ?? null,
-        }))
-    );
-    const [nuevos, setNuevos] = useState<MatNuevoItem[]>([]);
+    const [edits, setEdits] = useState<CustomEdit[]>(() => initCustomEdits(items));
+    const [nuevos, setNuevos] = useState<CustomNuevo[]>([]);
     // Divulgación progresiva: qué ítems tienen abierta la zona "avanzada".
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
     const toggleExp = (key: string) =>
         setExpanded(prev => { const n = new Set(prev); n.has(key) ? n.delete(key) : n.add(key); return n; });
     const inputBase = "w-full h-11 px-3 text-sm rounded-lg border border-border bg-card outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary";
 
-    const setEdit = (id: number, patch: Partial<MatAprobacionEdit>) =>
+    const setEdit = (id: number, patch: Partial<CustomEdit>) =>
         setEdits(prev => prev.map(e => (e.id === id ? { ...e, ...patch } : e)));
-    const setNuevo = (k: number, patch: Partial<MatNuevoItem>) =>
+    const setNuevo = (k: number, patch: Partial<CustomNuevo>) =>
         setNuevos(prev => prev.map(n => (n._k === k ? { ...n, ...patch } : n)));
     const addNuevo = () => setNuevos(prev => [...prev, { _k: prev.length ? Math.max(...prev.map(p => p._k)) + 1 : 1, descripcion: '', cantidad: 1, unidad: '', observacion: '', fuente: 'comprar', origen_obra_id: null }]);
     const delNuevo = (k: number) => setNuevos(prev => prev.filter(n => n._k !== k));
 
-    const aprobadosCount = edits.filter(e => e.aprobado).length + nuevos.filter(n => n.descripcion.trim()).length;
+    const aprobadosCount = contarAprobados(edits, nuevos);
     // Bloquear si algún ítem "traer de obra" no tiene obra elegida.
-    const faltaOrigen = edits.some(e => e.aprobado && e.fuente === 'obra' && !e.origen_obra_id)
-        || nuevos.some(n => n.descripcion.trim() && n.fuente === 'obra' && !n.origen_obra_id);
+    const faltaOrigen = customFaltaOrigen(edits, nuevos);
 
     // Decisión por ítem: "¿Cómo se consigue?" (Comprar / Traer de obra) + select de
     // obra + nota de origen. Función que retorna JSX (no componente) para no remontar.
@@ -216,17 +189,7 @@ const MaterialesAprobacionPanel: React.FC<{
                     type="button"
                     variant="primary"
                     isLoading={loading}
-                    onClick={() => onConfirm(
-                        edits,
-                        nuevos.filter(n => n.descripcion.trim()).map(n => ({
-                            descripcion: n.descripcion.trim(),
-                            cantidad: Number(n.cantidad) || 1,
-                            unidad: n.unidad.trim() || undefined,
-                            observacion: n.observacion.trim() || undefined,
-                            fuente: n.fuente,
-                            origen_obra_id: n.fuente === 'obra' ? n.origen_obra_id : null,
-                        }))
-                    )}
+                    onClick={() => onConfirm(edits, buildNuevosPayload(nuevos))}
                     disabled={loading || aprobadosCount === 0 || faltaOrigen}
                     className="flex-1 text-sm font-bold">
                     {loading ? 'Aprobando...' : 'Confirmar Aprobación'}

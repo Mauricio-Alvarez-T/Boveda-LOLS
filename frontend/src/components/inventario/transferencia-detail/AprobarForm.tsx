@@ -9,7 +9,8 @@ import { QtyStepper } from '../../ui/QtyStepper';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { Cargando, Skeleton } from '../../ui/Skeleton';
-import { CustomAprobacionEditor, initCustomEdits, buildNuevosPayload, customFaltaOrigen, type CustomItemSrc, type CustomEdit, type CustomNuevo } from './CustomAprobacionEditor';
+import { CustomAprobacionEditor } from './CustomAprobacionEditor';
+import { initCustomEdits, buildNuevosPayload, customFaltaOrigen, type CustomItemSrc, type CustomEdit, type CustomNuevo } from './customAprobacion';
 
 interface FaltanteModalState {
     isOpen: boolean;
