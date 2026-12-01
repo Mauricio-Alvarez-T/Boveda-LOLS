@@ -54,6 +54,130 @@ async function buildInsert(table, obj) {
     return { keys, vals };
 }
 
+const error = (mensaje, statusCode) => Object.assign(new Error(mensaje), { statusCode });
+
+// ── Registros con vencimiento (seguros, revisiones, mantenciones, permisos) ──
+// Los cuatro se listan, crean, editan y dan de baja igual; cambia la tabla y qué columnas lleva.
+// Regla de cada columna al crear (al editar se guarda lo que venga):
+const crudo = v => v;                          // obligatoria: se valida antes
+const oNull = v => v || null;                  // vacío → NULL
+const nulo = v => v ?? null;                   // solo «no vino» → NULL (0 es un valor)
+const porDefecto = d => v => v || d;
+// Checkbox "Avisar 30 días antes" (mig 105). Default 1: avisa salvo que se desmarque.
+const avisar30 = v => (v === undefined ? 1 : (Number(v) ? 1 : 0));
+const ALERTA = { dias_alerta: nulo, email_alerta: oNull, tel_alerta: oNull };
+const ALERTA_CON_HORA = { ...ALERTA, hora_alerta: oNull, avisar_30d: avisar30 };
+// `campos` va en el orden de las columnas. `conArchivo`: lleva adjunto (la ruta no sale al listar).
+// `unoPorTipo`: el nuevo reemplaza al anterior del mismo tipo (vencido no sirve y seguía contando).
+const REGISTROS = {
+    seguro: {
+        tabla: 'vehiculo_seguros', orden: 'fecha_vencimiento',
+        falta: d => (!d.fecha_inicio || !d.fecha_vencimiento) && 'fecha_inicio y fecha_vencimiento son obligatorias',
+        campos: { tipo: porDefecto('SOAP'), compania: oNull, numero_poliza: oNull, fecha_inicio: crudo, fecha_vencimiento: crudo, monto: oNull, observaciones: oNull, ...ALERTA },
+    },
+    revision: {
+        tabla: 'vehiculo_revisiones', orden: 'fecha_vencimiento', conArchivo: true, unoPorTipo: true,
+        falta: d => (!d.tipo || !d.fecha || !d.fecha_vencimiento) && 'tipo, fecha y fecha_vencimiento son obligatorios',
+        campos: { tipo: crudo, fecha: crudo, fecha_vencimiento: crudo, resultado: porDefecto('aprobado'), planta: oNull, direccion: oNull, observaciones: oNull, periodicidad_anios: nulo, ...ALERTA_CON_HORA },
+    },
+    mantencion: {
+        tabla: 'vehiculo_mantenciones', orden: 'fecha', conArchivo: true, unoPorTipo: true,
+        falta: d => (!d.fecha || !d.tipo || d.km_al_realizar === undefined) && 'fecha, tipo y km_al_realizar son obligatorios',
+        campos: { fecha: crudo, tipo: crudo, km_al_realizar: crudo, descripcion: oNull, costo: oNull, taller: oNull, fecha_proxima: oNull, ...ALERTA_CON_HORA },
+    },
+    permiso: {
+        tabla: 'vehiculo_permisos', orden: 'fecha_vencimiento',
+        falta: d => !d.fecha_vencimiento && 'fecha_vencimiento es obligatoria',
+        campos: { numero_permiso: oNull, fecha_emision: oNull, fecha_vencimiento: crudo, monto: oNull, municipalidad: oNull, observaciones: oNull, ...ALERTA },
+    },
+};
+
+const filaPorId = async (tabla, id) => (await db.query(`SELECT * FROM ${tabla} WHERE id = ?`, [id]))[0][0];
+
+async function listarRegistros(r, vehiculoId) {
+    const [rows] = await db.query(`SELECT * FROM ${r.tabla} WHERE vehiculo_id = ? AND activo = 1 ORDER BY ${r.orden} DESC`, [vehiculoId]);
+    return r.conArchivo ? rows.map(sinRuta) : rows;
+}
+
+async function crearRegistro(r, vehiculoId, data) {
+    const falta = r.falta(data);
+    if (falta) throw error(falta, 400);
+    const obj = { vehiculo_id: vehiculoId };
+    for (const [col, regla] of Object.entries(r.campos)) obj[col] = regla(data[col]);
+    const { keys, vals } = await buildInsert(r.tabla, obj);
+    const [res] = await db.query(`INSERT INTO ${r.tabla} (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`, vals);
+    if (r.unoPorTipo) await vehiculosService._reemplazarAnteriores(r.tabla, 'tipo', vehiculoId, data.tipo, res.insertId);
+    return filaPorId(r.tabla, res.insertId);
+}
+
+async function editarRegistro(r, id, data) {
+    const { fields, params } = await buildUpdate(r.tabla, data, Object.keys(r.campos));
+    if (!fields.length) throw error('Sin campos para actualizar', 400);
+    params.push(id);
+    await db.query(`UPDATE ${r.tabla} SET ${fields.join(', ')} WHERE id = ?`, params);
+    return filaPorId(r.tabla, id);
+}
+
+/** Baja lógica (`activo = 0`): nada se borra en duro. */
+async function darDeBaja(tabla, vehiculoId, id) {
+    await db.query(`UPDATE ${tabla} SET activo = 0 WHERE id = ? AND vehiculo_id = ?`, [id, vehiculoId]);
+    return { id, activo: false };
+}
+
+// ── Consultas de vencimientos ──────────────────────────────────────────
+const columnaFalta = e => e && e.code === 'ER_BAD_FIELD_ERROR';
+
+/**
+ * Corre una consulta que usa una columna de una migración reciente (donde está `marca`); si la columna aún no existe,
+ * la repite sin ese dato: el comportamiento previo queda intacto.
+ */
+async function conColumnaNueva(sql, marca, conDato, params) {
+    try {
+        return (await db.query(sql.replace(marca, conDato), params))[0];
+    } catch (e) {
+        if (!columnaFalta(e)) throw e;
+        return (await db.query(sql.replace(marca, ''), params))[0];
+    }
+}
+/** Igual, para una fuente que puede faltar entera (leasing sin la mig 103): queda vacía. */
+async function conColumnaNuevaOVacio(sql, marca, conDato, params) {
+    try {
+        return await conColumnaNueva(sql, marca, conDato, params);
+    } catch (e) {
+        if (!columnaFalta(e)) throw e;
+        return [];
+    }
+}
+
+/**
+ * Lo que vence de una tabla, para el contador del menú. Todas devuelven la misma forma, para concatenarlas sin
+ * adaptar. Params: [FECHA_MINIMA, días]. `a`: alias de la tabla; `col`: su columna de vencimiento; `marca`: lugar
+ * del filtro "avisar" (lo pone `conColumnaNueva`).
+ */
+const sqlVencen = ({ categoria, tabla, a = 'x', subtipo, col = 'fecha_vencimiento', marca = '', cola = '' }) => `
+    SELECT '${categoria}' AS categoria, ${a}.id, ${a}.vehiculo_id, ${subtipo} AS subtipo,
+           v.patente, v.marca, v.modelo, ${a}.${col}${col === 'fecha_vencimiento' ? '' : ' AS fecha_vencimiento'},
+           DATEDIFF(${a}.${col}, CURDATE()) AS dias_restantes
+    FROM ${tabla} ${a}
+    JOIN vehiculos v ON v.id = ${a}.vehiculo_id
+    WHERE ${a}.activo = 1 AND v.activo = 1 AND ${a}.${col} IS NOT NULL
+      ${marca}
+      AND ${a}.${col} >= ?
+      AND ${a}.${col} <= DATE_ADD(CURDATE(), INTERVAL ? DAY)${cola}`;
+
+// Fichas de papeles: sin ventana de fechas (hacen falta también los papeles al día). El piso FECHA_MINIMA deja en
+// NULL las fechas basura de importaciones viejas (cuentan como «sin fecha»). Params: [FECHA_MINIMA, FECHA_MINIMA].
+const fechaCon = (col) => `
+           IF(${col} >= ?, DATE_FORMAT(${col}, '%Y-%m-%d'), NULL) AS fecha_vencimiento,
+           IF(${col} >= ?, DATEDIFF(${col}, CURDATE()), NULL) AS dias_restantes`;
+const sqlPapeles = ({ tabla, a = 'x', subtipo, col = 'fecha_vencimiento', marca = '' }) => `
+    SELECT ${a}.id, ${a}.vehiculo_id, ${subtipo} AS subtipo,${fechaCon(`${a}.${col}`)}
+           ${marca}
+    FROM ${tabla} ${a}
+    JOIN vehiculos v ON v.id = ${a}.vehiculo_id
+    WHERE ${a}.activo = 1 AND v.activo = 1
+    ORDER BY ${a}.id DESC`;
+
 // ── Papeles por vehículo (fichas «Vehículos» del Inicio) ───────────────
 // Helpers de getPapeles. Son funciones puras: reciben filas ya leídas y no tocan la BD.
 
@@ -205,7 +329,7 @@ const vehiculosService = {
              LEFT JOIN empresas_vehiculos ev ON ev.id = v.empresa_id
              WHERE v.id = ? AND v.activo = 1`, [id]
         );
-        if (!rows.length) throw Object.assign(new Error('Vehículo no encontrado'), { statusCode: 404 });
+        if (!rows.length) throw error('Vehículo no encontrado', 404);
         const veh = rows[0];
         veh.cuotas = await this.getCuotas(veh.id);
         return veh;
@@ -295,7 +419,7 @@ const vehiculosService = {
     async create(data) {
         const { patente, marca, modelo, anio, tipo = 'camioneta', kilometraje_actual = 0, color, observaciones, empresa_id, conductor_id, valor = 0, precio_compra = 0, es_leasing = false } = data;
         if (!patente || !marca || !modelo || !anio) {
-            throw Object.assign(new Error('patente, marca, modelo y anio son obligatorios'), { statusCode: 400 });
+            throw error('patente, marca, modelo y anio son obligatorios', 400);
         }
         const telefono = this._telefonoConductorDe(data);
         // El form manda conductor_nombre (texto): se resuelve/crea en el catálogo.
@@ -359,7 +483,7 @@ const vehiculosService = {
                 params.push(f === 'patente' ? data[f].toUpperCase().trim() : data[f]);
             }
         });
-        if (!fields.length && data.cuotas === undefined && telefono === undefined) throw Object.assign(new Error('Sin campos para actualizar'), { statusCode: 400 });
+        if (!fields.length && data.cuotas === undefined && telefono === undefined) throw error('Sin campos para actualizar', 400);
         if (fields.length) {
             params.push(id);
             await db.query(`UPDATE vehiculos SET ${fields.join(', ')} WHERE id = ?`, params);
@@ -384,11 +508,11 @@ const vehiculosService = {
         const veh = await this.getById(id);
 
         if (!data.fecha_venta) {
-            throw Object.assign(new Error('La fecha de venta es obligatoria'), { statusCode: 400 });
+            throw error('La fecha de venta es obligatoria', 400);
         }
         const precioVenta = Number(data.precio_venta);
         if (data.precio_venta == null || data.precio_venta === '' || Number.isNaN(precioVenta)) {
-            throw Object.assign(new Error('El precio de venta es obligatorio'), { statusCode: 400 });
+            throw error('El precio de venta es obligatorio', 400);
         }
         // Precio de compra: el que venga del formulario; si no, el del propio vehículo.
         const precioCompra = (data.precio_compra != null && data.precio_compra !== '')
@@ -438,174 +562,27 @@ const vehiculosService = {
         return rows[0] || null;
     },
 
-    // ── Seguros ────────────────────────────────────────────────────────
+    // ── Seguros, revisiones, mantenciones y permisos de circulación (REGISTROS, arriba) ──
 
-    async getSeguros(vehiculoId) {
-        const [rows] = await db.query(
-            `SELECT * FROM vehiculo_seguros WHERE vehiculo_id = ? AND activo = 1
-             ORDER BY fecha_vencimiento DESC`, [vehiculoId]
-        );
-        return rows;
-    },
+    getSeguros(vehiculoId) { return listarRegistros(REGISTROS.seguro, vehiculoId); },
+    createSeguro(vehiculoId, data) { return crearRegistro(REGISTROS.seguro, vehiculoId, data); },
+    updateSeguro(seguroId, data) { return editarRegistro(REGISTROS.seguro, seguroId, data); },
+    removeSeguro(vehiculoId, seguroId) { return darDeBaja('vehiculo_seguros', vehiculoId, seguroId); },
 
-    async createSeguro(vehiculoId, data) {
-        if (!data.fecha_inicio || !data.fecha_vencimiento) {
-            throw Object.assign(new Error('fecha_inicio y fecha_vencimiento son obligatorias'), { statusCode: 400 });
-        }
-        const obj = { vehiculo_id: vehiculoId, tipo: data.tipo || 'SOAP', compania: data.compania || null,
-            numero_poliza: data.numero_poliza || null, fecha_inicio: data.fecha_inicio,
-            fecha_vencimiento: data.fecha_vencimiento, monto: data.monto || null,
-            observaciones: data.observaciones || null,
-            dias_alerta: data.dias_alerta ?? null, email_alerta: data.email_alerta || null, tel_alerta: data.tel_alerta || null };
-        const { keys, vals } = await buildInsert('vehiculo_seguros', obj);
-        const [r] = await db.query(`INSERT INTO vehiculo_seguros (${keys.join(',')}) VALUES (${keys.map(()=>'?').join(',')})`, vals);
-        const [rows] = await db.query('SELECT * FROM vehiculo_seguros WHERE id = ?', [r.insertId]);
-        return rows[0];
-    },
+    getRevisiones(vehiculoId) { return listarRegistros(REGISTROS.revision, vehiculoId); },
+    createRevision(vehiculoId, data) { return crearRegistro(REGISTROS.revision, vehiculoId, data); },
+    updateRevision(revisionId, data) { return editarRegistro(REGISTROS.revision, revisionId, data); },
+    removeRevision(vehiculoId, revisionId) { return darDeBaja('vehiculo_revisiones', vehiculoId, revisionId); },
 
-    async updateSeguro(seguroId, data) {
-        const allowed = ['tipo','compania','numero_poliza','fecha_inicio','fecha_vencimiento','monto','observaciones','dias_alerta','email_alerta','tel_alerta'];
-        const { fields, params } = await buildUpdate('vehiculo_seguros', data, allowed);
-        if (!fields.length) throw Object.assign(new Error('Sin campos para actualizar'), { statusCode: 400 });
-        params.push(seguroId);
-        await db.query(`UPDATE vehiculo_seguros SET ${fields.join(', ')} WHERE id = ?`, params);
-        const [rows] = await db.query('SELECT * FROM vehiculo_seguros WHERE id = ?', [seguroId]);
-        return rows[0];
-    },
+    getMantenciones(vehiculoId) { return listarRegistros(REGISTROS.mantencion, vehiculoId); },
+    createMantencion(vehiculoId, data) { return crearRegistro(REGISTROS.mantencion, vehiculoId, data); },
+    updateMantencion(mantencionId, data) { return editarRegistro(REGISTROS.mantencion, mantencionId, data); },
+    removeMantencion(vehiculoId, mantencionId) { return darDeBaja('vehiculo_mantenciones', vehiculoId, mantencionId); },
 
-    async removeSeguro(vehiculoId, seguroId) {
-        await db.query('UPDATE vehiculo_seguros SET activo = 0 WHERE id = ? AND vehiculo_id = ?', [seguroId, vehiculoId]);
-        return { id: seguroId, activo: false };
-    },
-
-    // ── Revisiones ────────────────────────────────────────────────────
-
-    async getRevisiones(vehiculoId) {
-        const [rows] = await db.query(
-            `SELECT * FROM vehiculo_revisiones WHERE vehiculo_id = ? AND activo = 1
-             ORDER BY fecha_vencimiento DESC`, [vehiculoId]
-        );
-        return rows.map(sinRuta);
-    },
-
-    async createRevision(vehiculoId, data) {
-        if (!data.tipo || !data.fecha || !data.fecha_vencimiento) {
-            throw Object.assign(new Error('tipo, fecha y fecha_vencimiento son obligatorios'), { statusCode: 400 });
-        }
-        const obj = { vehiculo_id: vehiculoId, tipo: data.tipo, fecha: data.fecha,
-            fecha_vencimiento: data.fecha_vencimiento, resultado: data.resultado || 'aprobado',
-            planta: data.planta || null, direccion: data.direccion || null, observaciones: data.observaciones || null,
-            periodicidad_anios: data.periodicidad_anios ?? null,
-            dias_alerta: data.dias_alerta ?? null, email_alerta: data.email_alerta || null, tel_alerta: data.tel_alerta || null,
-            hora_alerta: data.hora_alerta || null,
-            // Checkbox "Avisar 30 días antes" (mig 105). Default 1: avisa salvo que se desmarque.
-            avisar_30d: data.avisar_30d === undefined ? 1 : (Number(data.avisar_30d) ? 1 : 0) };
-        const { keys, vals } = await buildInsert('vehiculo_revisiones', obj);
-        const [r] = await db.query(`INSERT INTO vehiculo_revisiones (${keys.join(',')}) VALUES (${keys.map(()=>'?').join(',')})`, vals);
-        // Una revisión vigente por tipo: la nueva reemplaza a la anterior (vencida, no sirve y seguía contando).
-        await this._reemplazarAnteriores('vehiculo_revisiones', 'tipo', vehiculoId, data.tipo, r.insertId);
-        const [rows] = await db.query('SELECT * FROM vehiculo_revisiones WHERE id = ?', [r.insertId]);
-        return rows[0];
-    },
-
-    async updateRevision(revisionId, data) {
-        const allowed = ['tipo','fecha','fecha_vencimiento','resultado','planta','direccion','observaciones','periodicidad_anios','dias_alerta','email_alerta','tel_alerta','hora_alerta','avisar_30d'];
-        const { fields, params } = await buildUpdate('vehiculo_revisiones', data, allowed);
-        if (!fields.length) throw Object.assign(new Error('Sin campos para actualizar'), { statusCode: 400 });
-        params.push(revisionId);
-        await db.query(`UPDATE vehiculo_revisiones SET ${fields.join(', ')} WHERE id = ?`, params);
-        const [rows] = await db.query('SELECT * FROM vehiculo_revisiones WHERE id = ?', [revisionId]);
-        return rows[0];
-    },
-
-    async removeRevision(vehiculoId, revisionId) {
-        await db.query('UPDATE vehiculo_revisiones SET activo = 0 WHERE id = ? AND vehiculo_id = ?', [revisionId, vehiculoId]);
-        return { id: revisionId, activo: false };
-    },
-
-    // ── Mantenciones ──────────────────────────────────────────────────
-
-    async getMantenciones(vehiculoId) {
-        const [rows] = await db.query(
-            `SELECT * FROM vehiculo_mantenciones WHERE vehiculo_id = ? AND activo = 1
-             ORDER BY fecha DESC`, [vehiculoId]
-        );
-        return rows.map(sinRuta);
-    },
-
-    async createMantencion(vehiculoId, data) {
-        if (!data.fecha || !data.tipo || data.km_al_realizar === undefined) {
-            throw Object.assign(new Error('fecha, tipo y km_al_realizar son obligatorios'), { statusCode: 400 });
-        }
-        const obj = { vehiculo_id: vehiculoId, fecha: data.fecha, tipo: data.tipo,
-            km_al_realizar: data.km_al_realizar, descripcion: data.descripcion || null,
-            costo: data.costo || null, taller: data.taller || null,
-            fecha_proxima: data.fecha_proxima || null,
-            dias_alerta: data.dias_alerta ?? null, email_alerta: data.email_alerta || null, tel_alerta: data.tel_alerta || null,
-            hora_alerta: data.hora_alerta || null,
-            avisar_30d: data.avisar_30d === undefined ? 1 : (Number(data.avisar_30d) ? 1 : 0) };
-        const { keys, vals } = await buildInsert('vehiculo_mantenciones', obj);
-        const [r] = await db.query(`INSERT INTO vehiculo_mantenciones (${keys.join(',')}) VALUES (${keys.map(()=>'?').join(',')})`, vals);
-        // Una mantención vigente por tipo: su «próxima» reemplaza a la de la anterior.
-        await this._reemplazarAnteriores('vehiculo_mantenciones', 'tipo', vehiculoId, data.tipo, r.insertId);
-        const [rows] = await db.query('SELECT * FROM vehiculo_mantenciones WHERE id = ?', [r.insertId]);
-        return rows[0];
-    },
-
-    async updateMantencion(mantencionId, data) {
-        const allowed = ['fecha','tipo','km_al_realizar','descripcion','costo','taller','fecha_proxima','dias_alerta','email_alerta','tel_alerta','hora_alerta','avisar_30d'];
-        const { fields, params } = await buildUpdate('vehiculo_mantenciones', data, allowed);
-        if (!fields.length) throw Object.assign(new Error('Sin campos para actualizar'), { statusCode: 400 });
-        params.push(mantencionId);
-        await db.query(`UPDATE vehiculo_mantenciones SET ${fields.join(', ')} WHERE id = ?`, params);
-        const [rows] = await db.query('SELECT * FROM vehiculo_mantenciones WHERE id = ?', [mantencionId]);
-        return rows[0];
-    },
-
-    async removeMantencion(vehiculoId, mantencionId) {
-        await db.query('UPDATE vehiculo_mantenciones SET activo = 0 WHERE id = ? AND vehiculo_id = ?', [mantencionId, vehiculoId]);
-        return { id: mantencionId, activo: false };
-    },
-
-    // ── Permisos de Circulación ───────────────────────────────────────────
-
-    async getPermisos(vehiculoId) {
-        const [rows] = await db.query(
-            `SELECT * FROM vehiculo_permisos WHERE vehiculo_id = ? AND activo = 1
-             ORDER BY fecha_vencimiento DESC`, [vehiculoId]
-        );
-        return rows;
-    },
-
-    async createPermiso(vehiculoId, data) {
-        if (!data.fecha_vencimiento) {
-            throw Object.assign(new Error('fecha_vencimiento es obligatoria'), { statusCode: 400 });
-        }
-        const obj = { vehiculo_id: vehiculoId, numero_permiso: data.numero_permiso || null,
-            fecha_emision: data.fecha_emision || null, fecha_vencimiento: data.fecha_vencimiento,
-            monto: data.monto || null, municipalidad: data.municipalidad || null,
-            observaciones: data.observaciones || null,
-            dias_alerta: data.dias_alerta ?? null, email_alerta: data.email_alerta || null, tel_alerta: data.tel_alerta || null };
-        const { keys, vals } = await buildInsert('vehiculo_permisos', obj);
-        const [r] = await db.query(`INSERT INTO vehiculo_permisos (${keys.join(',')}) VALUES (${keys.map(()=>'?').join(',')})`, vals);
-        const [rows] = await db.query('SELECT * FROM vehiculo_permisos WHERE id = ?', [r.insertId]);
-        return rows[0];
-    },
-
-    async updatePermiso(permisoId, data) {
-        const allowed = ['numero_permiso','fecha_emision','fecha_vencimiento','monto','municipalidad','observaciones','dias_alerta','email_alerta','tel_alerta'];
-        const { fields, params } = await buildUpdate('vehiculo_permisos', data, allowed);
-        if (!fields.length) throw Object.assign(new Error('Sin campos para actualizar'), { statusCode: 400 });
-        params.push(permisoId);
-        await db.query(`UPDATE vehiculo_permisos SET ${fields.join(', ')} WHERE id = ?`, params);
-        const [rows] = await db.query('SELECT * FROM vehiculo_permisos WHERE id = ?', [permisoId]);
-        return rows[0];
-    },
-
-    async removePermiso(vehiculoId, permisoId) {
-        await db.query('UPDATE vehiculo_permisos SET activo = 0 WHERE id = ? AND vehiculo_id = ?', [permisoId, vehiculoId]);
-        return { id: permisoId, activo: false };
-    },
+    getPermisos(vehiculoId) { return listarRegistros(REGISTROS.permiso, vehiculoId); },
+    createPermiso(vehiculoId, data) { return crearRegistro(REGISTROS.permiso, vehiculoId, data); },
+    updatePermiso(permisoId, data) { return editarRegistro(REGISTROS.permiso, permisoId, data); },
+    removePermiso(vehiculoId, permisoId) { return darDeBaja('vehiculo_permisos', vehiculoId, permisoId); },
 
     /**
      * Un vehículo tiene UN registro vigente por tipo (Marcos 2026-10-21: «si ya está vencido no nos sirve, que
@@ -644,8 +621,8 @@ const vehiculosService = {
      * de vencimientos del menú — no hay alerta por email para estos documentos.
      */
     async createDocumento(vehiculoId, { categoria, file, userId, fecha, fecha_vencimiento, observaciones, avisar_30d }) {
-        if (!file) throw Object.assign(new Error('No se recibió archivo'), { statusCode: 400 });
-        if (!categoria) throw Object.assign(new Error('La categoría es obligatoria'), { statusCode: 400 });
+        if (!file) throw error('No se recibió archivo', 400);
+        if (!categoria) throw error('La categoría es obligatoria', 400);
         const rutaRelativa = path.relative(UPLOADS_DIR, file.path);
         const [r] = await db.query(
             `INSERT INTO vehiculo_documentos
@@ -684,7 +661,7 @@ const vehiculosService = {
              WHERE id = ? AND vehiculo_id = ? AND activo = 1`,
             [nullSiVacio(fecha), nullSiVacio(fecha_vencimiento), nullSiVacio(observaciones), docId, vehiculoId]
         );
-        if (!r.affectedRows) throw Object.assign(new Error('Documento no encontrado'), { statusCode: 404 });
+        if (!r.affectedRows) throw error('Documento no encontrado', 404);
         await this._setAvisar30dDocumento(docId, avisar_30d);
         const [rows] = await db.query('SELECT * FROM vehiculo_documentos WHERE id = ?', [docId]);
         return sinRuta(rows[0]);
@@ -695,7 +672,7 @@ const vehiculosService = {
             'SELECT nombre_archivo, ruta_archivo FROM vehiculo_documentos WHERE id = ? AND vehiculo_id = ? AND activo = 1',
             [docId, vehiculoId]
         );
-        if (!rows.length) throw Object.assign(new Error('Documento no encontrado'), { statusCode: 404 });
+        if (!rows.length) throw error('Documento no encontrado', 404);
         return { fullPath: path.join(UPLOADS_DIR, rows[0].ruta_archivo), fileName: rows[0].nombre_archivo };
     },
 
@@ -704,22 +681,19 @@ const vehiculosService = {
      * El archivo anterior queda en disco —nada se borra en duro—; el documento apunta al nuevo.
      */
     async reemplazarArchivoDocumento(vehiculoId, docId, file) {
-        if (!file) throw Object.assign(new Error('No se recibió archivo'), { statusCode: 400 });
+        if (!file) throw error('No se recibió archivo', 400);
         const rutaRelativa = path.relative(UPLOADS_DIR, file.path);
         const [r] = await db.query(
             `UPDATE vehiculo_documentos SET nombre_archivo = ?, ruta_archivo = ?
              WHERE id = ? AND vehiculo_id = ? AND activo = 1`,
             [file.originalname, rutaRelativa, docId, vehiculoId]
         );
-        if (!r.affectedRows) throw Object.assign(new Error('Documento no encontrado'), { statusCode: 404 });
+        if (!r.affectedRows) throw error('Documento no encontrado', 404);
         const [rows] = await db.query('SELECT * FROM vehiculo_documentos WHERE id = ?', [docId]);
         return sinRuta(rows[0]);
     },
 
-    async removeDocumento(vehiculoId, docId) {
-        await db.query('UPDATE vehiculo_documentos SET activo = 0 WHERE id = ? AND vehiculo_id = ?', [docId, vehiculoId]);
-        return { id: docId, activo: false };
-    },
+    removeDocumento(vehiculoId, docId) { return darDeBaja('vehiculo_documentos', vehiculoId, docId); },
 
     // ── Archivo adjunto de revisiones y mantenciones (mig 102) ────────
 
@@ -731,19 +705,19 @@ const vehiculosService = {
         const tabla = tablas[tipo];
         // Blindaje: el nombre de tabla se interpola en el SQL, así que sale de
         // este mapa y nunca del request.
-        if (!tabla) throw Object.assign(new Error('Tipo de registro inválido'), { statusCode: 400 });
+        if (!tabla) throw error('Tipo de registro inválido', 400);
         return tabla;
     },
 
     async adjuntarArchivo(tipo, vehiculoId, registroId, file) {
         const tabla = this._tablaRegistro(tipo);
-        if (!file) throw Object.assign(new Error('No se recibió archivo'), { statusCode: 400 });
+        if (!file) throw error('No se recibió archivo', 400);
         const rutaRelativa = path.relative(UPLOADS_DIR, file.path);
         const [r] = await db.query(
             `UPDATE ${tabla} SET nombre_archivo = ?, ruta_archivo = ? WHERE id = ? AND vehiculo_id = ? AND activo = 1`,
             [file.originalname, rutaRelativa, registroId, vehiculoId]
         );
-        if (!r.affectedRows) throw Object.assign(new Error('Registro no encontrado'), { statusCode: 404 });
+        if (!r.affectedRows) throw error('Registro no encontrado', 404);
         const [rows] = await db.query(`SELECT * FROM ${tabla} WHERE id = ?`, [registroId]);
         return sinRuta(rows[0]);
     },
@@ -755,7 +729,7 @@ const vehiculosService = {
             [registroId, vehiculoId]
         );
         if (!rows.length || !rows[0].ruta_archivo) {
-            throw Object.assign(new Error('El registro no tiene archivo adjunto'), { statusCode: 404 });
+            throw error('El registro no tiene archivo adjunto', 404);
         }
         return { fullPath: path.join(UPLOADS_DIR, rows[0].ruta_archivo), fileName: rows[0].nombre_archivo };
     },
@@ -784,91 +758,23 @@ const vehiculosService = {
     async getVencimientos(dias = 30) {
         const limite = Number.isFinite(Number(dias)) ? Math.max(0, Math.trunc(Number(dias))) : 30;
 
-        // Cada SELECT devuelve la misma forma para poder concatenarlos sin adaptar.
-        // FECHA_MINIMA descarta fechas imposibles de importaciones viejas
-        // (1899-11-30, '0000-00-00'): sin este piso aparecían avisos de
-        // "venció hace 46.288 días" que no significan nada.
-        // Cada registro tiene su checkbox "Avisar 30 días antes" (mig 105,
-        // default 1). Pre-migración el filtro cae a la consulta sin filtro.
-        const conAvisar = async (sqlBase) => {
-            try {
-                const [rows] = await db.query(sqlBase.replace('/*AVISAR*/', 'AND x.avisar_30d = 1'), [FECHA_MINIMA, limite]);
-                return rows;
-            } catch (e) {
-                if (e && e.code !== 'ER_BAD_FIELD_ERROR') throw e;
-                const [rows] = await db.query(sqlBase.replace('/*AVISAR*/', ''), [FECHA_MINIMA, limite]);
-                return rows;
-            }
-        };
+        // FECHA_MINIMA descarta fechas imposibles de importaciones viejas (1899-11-30, '0000-00-00'): sin este piso
+        // aparecían avisos de "venció hace 46.288 días" que no significan nada.
+        const P = [FECHA_MINIMA, limite];
+        // Cada registro tiene su checkbox "Avisar 30 días antes" (mig 105, default 1).
+        const conAvisar = (fuente) => conColumnaNueva(sqlVencen({ ...fuente, marca: '/*AVISAR*/' }), '/*AVISAR*/', 'AND x.avisar_30d = 1', P);
 
-        const documentos = await conAvisar(`
-            SELECT 'documento' AS categoria, x.id, x.vehiculo_id, x.categoria AS subtipo,
-                   v.patente, v.marca, v.modelo, x.fecha_vencimiento,
-                   DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes
-            FROM vehiculo_documentos x
-            JOIN vehiculos v ON v.id = x.vehiculo_id
-            WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL
-              /*AVISAR*/
-              AND x.fecha_vencimiento >= ?
-              AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)
-        `);
+        const documentos = await conAvisar({ categoria: 'documento', tabla: 'vehiculo_documentos', subtipo: 'x.categoria' });
+        const revisiones = await conAvisar({ categoria: 'revision', tabla: 'vehiculo_revisiones', subtipo: 'x.tipo' });
+        const mantenciones = await conAvisar({ categoria: 'mantencion', tabla: 'vehiculo_mantenciones', subtipo: 'x.tipo', col: 'fecha_proxima' });
 
-        const revisiones = await conAvisar(`
-            SELECT 'revision' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo,
-                   v.patente, v.marca, v.modelo, x.fecha_vencimiento,
-                   DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes
-            FROM vehiculo_revisiones x
-            JOIN vehiculos v ON v.id = x.vehiculo_id
-            WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL
-              /*AVISAR*/
-              AND x.fecha_vencimiento >= ?
-              AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)
-        `);
+        // Seguros: respetan el checkbox "Avisar alerta de seguro" del vehículo (mig 103, default 1).
+        const seguros = await conColumnaNueva(
+            sqlVencen({ categoria: 'seguro', tabla: 'vehiculo_seguros', a: 's', subtipo: 's.tipo', cola: '/*SEGURO*/' }),
+            '/*SEGURO*/', '\n AND v.avisar_alerta_seguro = 1', P);
 
-        const mantenciones = await conAvisar(`
-            SELECT 'mantencion' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo,
-                   v.patente, v.marca, v.modelo, x.fecha_proxima AS fecha_vencimiento,
-                   DATEDIFF(x.fecha_proxima, CURDATE()) AS dias_restantes
-            FROM vehiculo_mantenciones x
-            JOIN vehiculos v ON v.id = x.vehiculo_id
-            WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_proxima IS NOT NULL
-              /*AVISAR*/
-              AND x.fecha_proxima >= ?
-              AND x.fecha_proxima <= DATE_ADD(CURDATE(), INTERVAL ? DAY)
-        `);
-
-        // Seguros: respetan el checkbox "Avisar alerta de seguro" del vehículo
-        // (mig 103, default 1). Si la columna aún no existe, cae a la consulta
-        // sin filtro — comportamiento previo intacto.
-        let seguros;
-        const SEGUROS_BASE = `
-            SELECT 'seguro' AS categoria, s.id, s.vehiculo_id, s.tipo AS subtipo,
-                   v.patente, v.marca, v.modelo, s.fecha_vencimiento,
-                   DATEDIFF(s.fecha_vencimiento, CURDATE()) AS dias_restantes
-            FROM vehiculo_seguros s
-            JOIN vehiculos v ON v.id = s.vehiculo_id
-            WHERE s.activo = 1 AND v.activo = 1 AND s.fecha_vencimiento IS NOT NULL
-              AND s.fecha_vencimiento >= ?
-              AND s.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)`;
-        try {
-            [seguros] = await db.query(SEGUROS_BASE + `
-              AND v.avisar_alerta_seguro = 1
-        `, [FECHA_MINIMA, limite]);
-        } catch (e) {
-            if (e && e.code !== 'ER_BAD_FIELD_ERROR') throw e;
-            [seguros] = await db.query(SEGUROS_BASE, [FECHA_MINIMA, limite]);
-        }
-
-        const [permisos] = await db.query(`
-            SELECT 'permiso' AS categoria, p.id, p.vehiculo_id, 'permiso_circulacion' AS subtipo,
-                   v.patente, v.marca, v.modelo, p.fecha_vencimiento,
-                   DATEDIFF(p.fecha_vencimiento, CURDATE()) AS dias_restantes
-            FROM vehiculo_permisos p
-            JOIN vehiculos v ON v.id = p.vehiculo_id
-            WHERE p.activo = 1 AND v.activo = 1 AND p.fecha_vencimiento IS NOT NULL
-              AND p.fecha_vencimiento >= ?
-              AND p.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)
-        `, [FECHA_MINIMA, limite]);
+        const [permisos] = await db.query(
+            sqlVencen({ categoria: 'permiso', tabla: 'vehiculo_permisos', a: 'p', subtipo: "'permiso_circulacion'" }), P);
 
         // Fin de leasing (mig 103): pedido de jefatura — avisar 30 días antes del
         // término del contrato. Su checkbox "Avisar 30 días antes" es
@@ -876,7 +782,7 @@ const vehiculosService = {
         // (el contrato ya finalizó) y por eso se filtran por separado.
         // Pre-migración de la 106 se reintenta sin ese filtro; si falta la 103
         // entera (no existe leasing_fecha_termino), la fuente queda vacía.
-        const LEASING_SQL = `
+        const leasing = await conColumnaNuevaOVacio(`
                 SELECT 'leasing' AS categoria, v.id, v.id AS vehiculo_id, 'fin_leasing' AS subtipo,
                        v.patente, v.marca, v.modelo, v.leasing_fecha_termino AS fecha_vencimiento,
                        DATEDIFF(v.leasing_fecha_termino, CURDATE()) AS dias_restantes
@@ -886,18 +792,7 @@ const vehiculosService = {
                   /*AVISAR_LEASING*/
                   AND v.leasing_fecha_termino >= ?
                   AND v.leasing_fecha_termino <= DATE_ADD(CURDATE(), INTERVAL ? DAY)
-            `;
-        let leasing = [];
-        try {
-            [leasing] = await db.query(LEASING_SQL.replace('/*AVISAR_LEASING*/', 'AND v.avisar_leasing_30d = 1'), [FECHA_MINIMA, limite]);
-        } catch (e) {
-            if (e && e.code !== 'ER_BAD_FIELD_ERROR') throw e;
-            try {
-                [leasing] = await db.query(LEASING_SQL.replace('/*AVISAR_LEASING*/', ''), [FECHA_MINIMA, limite]);
-            } catch (e2) {
-                if (e2 && e2.code !== 'ER_BAD_FIELD_ERROR') throw e2;
-            }
-        }
+            `, '/*AVISAR_LEASING*/', 'AND v.avisar_leasing_30d = 1', P);
 
         const items = [...documentos, ...revisiones, ...mantenciones, ...seguros, ...permisos, ...leasing]
             // Cinturón por si igual entra una fecha corrupta: sin días calculables
@@ -947,91 +842,28 @@ const vehiculosService = {
             ORDER BY v.patente ASC
         `);
 
-        // Sin ventana de fechas: hacen falta también los papeles al día. El piso FECHA_MINIMA
-        // deja en NULL las fechas basura de importaciones viejas (cuentan como «sin fecha»).
-        const fechaCon = (col) => `
-                   IF(${col} >= ?, DATE_FORMAT(${col}, '%Y-%m-%d'), NULL) AS fecha_vencimiento,
-                   IF(${col} >= ?, DATEDIFF(${col}, CURDATE()), NULL) AS dias_restantes`;
         const PISO = [FECHA_MINIMA, FECHA_MINIMA];
+        // avisar_30d (mig 105) se LEE en vez de filtrar: el semáforo necesita también lo que no avisa.
+        const conAvisar = (fuente) => conColumnaNueva(sqlPapeles({ ...fuente, marca: '/*AVISAR*/' }), '/*AVISAR*/', ', x.avisar_30d', PISO);
 
-        // avisar_30d (mig 105) se LEE en vez de filtrar: el semáforo necesita también lo que
-        // no avisa. Pre-migración la consulta cae a la versión sin la columna (todo avisa).
-        const conAvisar = async (sqlBase) => {
-            try {
-                const [rows] = await db.query(sqlBase.replace('/*AVISAR*/', ', x.avisar_30d'), PISO);
-                return rows;
-            } catch (e) {
-                if (e && e.code !== 'ER_BAD_FIELD_ERROR') throw e;
-                const [rows] = await db.query(sqlBase.replace('/*AVISAR*/', ''), PISO);
-                return rows;
-            }
-        };
-
-        const documentos = await conAvisar(`
-            SELECT x.id, x.vehiculo_id, x.categoria AS subtipo,${fechaCon('x.fecha_vencimiento')}
-                   /*AVISAR*/
-            FROM vehiculo_documentos x
-            JOIN vehiculos v ON v.id = x.vehiculo_id
-            WHERE x.activo = 1 AND v.activo = 1
-            ORDER BY x.id DESC
-        `);
-
-        const revisiones = await conAvisar(`
-            SELECT x.id, x.vehiculo_id, x.tipo AS subtipo,${fechaCon('x.fecha_vencimiento')}
-                   /*AVISAR*/
-            FROM vehiculo_revisiones x
-            JOIN vehiculos v ON v.id = x.vehiculo_id
-            WHERE x.activo = 1 AND v.activo = 1
-            ORDER BY x.id DESC
-        `);
-
-        const mantenciones = await conAvisar(`
-            SELECT x.id, x.vehiculo_id, x.tipo AS subtipo,${fechaCon('x.fecha_proxima')}
-                   /*AVISAR*/
-            FROM vehiculo_mantenciones x
-            JOIN vehiculos v ON v.id = x.vehiculo_id
-            WHERE x.activo = 1 AND v.activo = 1
-            ORDER BY x.id DESC
-        `);
+        const documentos = await conAvisar({ tabla: 'vehiculo_documentos', subtipo: 'x.categoria' });
+        const revisiones = await conAvisar({ tabla: 'vehiculo_revisiones', subtipo: 'x.tipo' });
+        const mantenciones = await conAvisar({ tabla: 'vehiculo_mantenciones', subtipo: 'x.tipo', col: 'fecha_proxima' });
 
         // Tablas antiguas: ninguna pantalla las escribe ya, pero pueden tener filas vivas.
         // El aviso del seguro es el del vehículo (avisar_alerta_seguro); el permiso avisa siempre.
-        const [seguros] = await db.query(`
-            SELECT s.id, s.vehiculo_id, s.tipo AS subtipo,${fechaCon('s.fecha_vencimiento')}
-            FROM vehiculo_seguros s
-            JOIN vehiculos v ON v.id = s.vehiculo_id
-            WHERE s.activo = 1 AND v.activo = 1
-            ORDER BY s.id DESC
-        `, PISO);
-
-        const [permisos] = await db.query(`
-            SELECT p.id, p.vehiculo_id, 'permiso_circulacion' AS subtipo,${fechaCon('p.fecha_vencimiento')}
-            FROM vehiculo_permisos p
-            JOIN vehiculos v ON v.id = p.vehiculo_id
-            WHERE p.activo = 1 AND v.activo = 1
-            ORDER BY p.id DESC
-        `, PISO);
+        const [seguros] = await db.query(sqlPapeles({ tabla: 'vehiculo_seguros', a: 's', subtipo: 's.tipo' }), PISO);
+        const [permisos] = await db.query(sqlPapeles({ tabla: 'vehiculo_permisos', a: 'p', subtipo: "'permiso_circulacion'" }), PISO);
 
         // Fin de leasing: mismas condiciones que el contador (contrato vigente, no terminado).
         // Sin la 106 se lee sin avisar_leasing_30d (avisa); sin la 103 no hay leasing que mirar.
-        const LEASING_SQL = `
+        const leasing = await conColumnaNuevaOVacio(`
             SELECT v.id AS vehiculo_id,${fechaCon('v.leasing_fecha_termino')}
                    /*AVISAR_LEASING*/
             FROM vehiculos v
             WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_terminado = 0
               AND v.leasing_fecha_termino IS NOT NULL
-        `;
-        let leasing = [];
-        try {
-            [leasing] = await db.query(LEASING_SQL.replace('/*AVISAR_LEASING*/', ', v.avisar_leasing_30d'), PISO);
-        } catch (e) {
-            if (e && e.code !== 'ER_BAD_FIELD_ERROR') throw e;
-            try {
-                [leasing] = await db.query(LEASING_SQL.replace('/*AVISAR_LEASING*/', ''), PISO);
-            } catch (e2) {
-                if (e2 && e2.code !== 'ER_BAD_FIELD_ERROR') throw e2;
-            }
-        }
+        `, '/*AVISAR_LEASING*/', ', v.avisar_leasing_30d', PISO);
 
         // Agrupar por vehículo: un registro por papel y uno por cada tipo de `otros`.
         const fichas = new Map(vehiculos.map(v => [Number(v.id), { v, papeles: {}, otros: {} }]));
