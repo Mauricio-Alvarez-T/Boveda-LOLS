@@ -3,7 +3,7 @@ import { CheckCircle2, PackageOpen, AlertTriangle } from 'lucide-react';
 import { Modal } from '../../ui/Modal';
 import { Button } from '../../ui/Button';
 import WhatsAppIcon from '../../ui/WhatsAppIcon';
-import { estadoConfig } from '../TransferenciasList';
+import { transferenciaEstadoConfig as estadoConfig } from '../../../utils/statusConfig';
 import { transferenciaRoute } from '../../../utils/formatBodega';
 import { prepareAndShareWithToast } from '../../../utils/whatsappShare';
 import { buildTransferenciaWhatsappText, type WhatsappCustomItem } from '../../../utils/transferenciaWhatsApp';
@@ -131,7 +131,7 @@ const ResumenAccionModal: React.FC<Props> = ({ isOpen, onClose, t, tipo }) => {
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                     <span className="font-black text-brand-dark">{t.codigo}</span>
                     <span className="text-muted-foreground">{origen} → {destino}</span>
-                    <span className={`ml-auto px-2 py-0.5 rounded-full border font-bold ${cfg.color}`}>
+                    <span className={`ml-auto px-2 py-0.5 rounded-full border font-bold ${cfg.classes}`}>
                         {cfg.label}
                     </span>
                 </div>
