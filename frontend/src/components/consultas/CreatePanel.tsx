@@ -1,12 +1,12 @@
 import React from 'react';
-import { crearItems } from './crearItems';
+import { crearItems, type ModalCrear } from './crearItems';
 import { Button } from '../ui/Button';
 import { BarraPaginada } from '../ui/BarraPaginada';
 
 interface CreatePanelProps {
     hasPermission: (perm: string) => boolean;
-    setModalType: (type: 'form' | 'empresa' | 'obra' | 'cargo' | 'tipodoc' | 'solicitud' | null) => void;
-    setSelectedWorkerForAction: (worker: any) => void;
+    setModalType: (type: ModalCrear) => void;
+    setSelectedWorkerForAction: (worker: null) => void;
 }
 
 /**

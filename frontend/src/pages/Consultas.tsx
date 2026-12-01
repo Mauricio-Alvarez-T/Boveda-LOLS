@@ -13,9 +13,7 @@ import {
     FileDown,
     SearchCheck,
     X,
-    Trash2,
     Plus,
-    Eraser,
     CalendarClock,
     CalendarPlus,
     ClipboardList,
@@ -23,35 +21,23 @@ import {
     FlaskConical,
     AlertTriangle,
     History,
-    Save,
     ChevronLeft,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { Button } from '../components/ui/Button';
 import { IconButton } from '../components/ui/IconButton';
-import { Input } from '../components/ui/Input';
-import { Modal } from '../components/ui/Modal';
-import { WorkerForm } from '../components/workers/WorkerForm';
-import { EmpresaForm } from '../components/settings/EmpresaForm';
-import { ObraForm } from '../components/settings/ObraForm';
-import { CargoForm } from '../components/settings/CargoForm';
-import { TipoDocumentoForm } from '../components/settings/TipoDocumentoForm';
 import type { Trabajador } from '../types/entities';
 import { cn } from '../utils/cn';
 import EnvioEmailModal from '../components/workers/EnvioEmailModal';
-import ActividadesSemana from '../components/dashboard/widgets/ActividadesSemana';
 import WorkerQuickView from '../components/workers/WorkerQuickView';
-import { DesvincularModal } from '../components/workers/DesvincularModal';
-import { ReingresoModal } from '../components/workers/ReingresoModal';
-import api from '../services/api';
-import { showApiError } from '../utils/toastUtils';
 import { EmitirAmonestacionModal } from '../components/documents/EmitirAmonestacionModal';
 import { useSetCentroMovil, useSetPageHeader } from '../context/PageHeaderContext';
 import { useAuth } from '../context/AuthContext';
 import { FilterPanel } from '../components/consultas/FilterPanel';
 import { CreatePanel } from '../components/consultas/CreatePanel';
-import { SolicitudIngresoForm } from '../components/consultas/SolicitudIngresoForm';
+import { ConsultasModales } from '../components/consultas/ConsultasModales';
+import { formatFechaIngreso, etiquetaAniversario } from '../components/consultas/consultas.modelo';
 import { SolicitudesIngresoPanel } from '../components/consultas/SolicitudesIngresoPanel';
 import { useSolicitudesIngreso } from '../hooks/useSolicitudesIngreso';
 import { DocumentosFisicosPanel } from '../components/documentos-fisicos/DocumentosFisicosPanel';
@@ -88,13 +74,6 @@ import {
 
 /** Un solo id para el panel de filtros (rail o hoja): el botón lo referencia con `aria-controls`. */
 const ID_PANEL_FILTROS = 'panel-filtros-trabajadores';
-
-// DATE de MySQL llega como 'YYYY-MM-DD' (o ISO datetime) → DD/MM/YYYY legible.
-const formatFechaIngreso = (f?: string | null): string | null => {
-    if (!f) return null;
-    const [y, m, d] = String(f).slice(0, 10).split('-');
-    return y && m && d ? `${d}/${m}/${y}` : null;
-};
 
 /** «← Gestiones» + el nombre de la sección: vuelve a la portada. Va en el encabezado (escritorio) y sobre la
  *  sección (celular). */
@@ -214,10 +193,7 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
     }, [indice, workersOrdenados, busquedaDiferida]);
 
     // Etiqueta legible (MM/AAAA) del filtro de aniversario, si está activo.
-    const aniversario10mLabel = useMemo(() => {
-        const m = /^(\d{4})-(\d{1,2})$/.exec(filterAniversario10m);
-        return m ? `${m[2].padStart(2, '0')}/${m[1]}` : '';
-    }, [filterAniversario10m]);
+    const aniversario10mLabel = etiquetaAniversario(filterAniversario10m);
 
     // ids memoizados: evita recrear el array en cada render (dep del hook de selección).
     // Son los VISIBLES, no los que trajo el servidor: con texto escrito la lista ya está filtrada acá.
@@ -359,13 +335,8 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
     }), [filterObra, filterEmpresa, filterCargo, filterCategoria, filterActivo]));
 
     // 5. Acciones CRUD (Eliminar/Reactivar)
-    const {
-        modalType, setModalType,
-        selectedWorkerForAction, setSelectedWorkerForAction,
-        handleDelete, handleReactivate, handleAccionCompletada,
-        handleDepurar, confirmDepurar,
-        depurarConfirmationRut, setDepurarConfirmationRut
-    } = useConsultasActions(() => performSearch(true));
+    const acciones = useConsultasActions(() => performSearch(true));
+    const { setModalType, setSelectedWorkerForAction, handleDelete, handleReactivate, handleDepurar } = acciones;
 
     // Estados Locales UI Varios
     const [quickViewId, setQuickViewId] = useState<number | null>(null);
@@ -681,7 +652,7 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
                     >
                         <CreatePanel
                             hasPermission={hasPermission}
-                            setModalType={setModalType as any}
+                            setModalType={setModalType}
                             setSelectedWorkerForAction={setSelectedWorkerForAction}
                         />
                     </motion.div>
@@ -770,15 +741,6 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
             )}
 
             {/* Modals */}
-            <Modal
-                isOpen={informeModalOpen}
-                onClose={() => setInformeModalOpen(false)}
-                title="Asistencia a actividades sugeridas"
-                size="lg"
-            >
-                {informeModalOpen && <ActividadesSemana />}
-            </Modal>
-
             <EnvioEmailModal
                 isOpen={emailModalOpen}
                 onClose={() => setEmailModalOpen(false)}
@@ -799,174 +761,15 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
                 trabajador_ids={selectedWorkers.size > 0 ? Array.from(selectedWorkers) : undefined}
             />
 
-            {/* Worker Form Modal (Create/Edit) */}
-            <Modal
-                isOpen={modalType === 'form'}
-                onClose={() => setModalType(null)}
-                title={selectedWorkerForAction ? "Editar Trabajador" : "Registrar Nuevo Trabajador"}
-                size="md"
-                headerAction={
-                    modalType === 'form' ? (
-                        <Button
-                            type="submit"
-                            form="worker-form"
-                            size="sm"
-                            leftIcon={<Save className="h-3.5 w-3.5" />}
-                        >
-                            Guardar
-                        </Button>
-                    ) : undefined
-                }
-            >
-                {modalType === 'form' && (
-                    <WorkerForm
-                        initialData={selectedWorkerForAction}
-                        onCancel={() => setModalType(null)}
-                        onSuccess={() => {
-                            setModalType(null);
-                            performSearch(true);
-                        }}
-                    />
-                )}
-            </Modal>
-
-            {/* Solicitud de ingreso (ficha digital): terreno la envía, la oficina la revisa en la pestaña Solicitudes */}
-            <Modal
-                isOpen={modalType === 'solicitud'}
-                onClose={() => setModalType(null)}
-                title="Nuevo ingreso · Ficha de solicitud"
-                size="lg"
-            >
-                {modalType === 'solicitud' && (
-                    <SolicitudIngresoForm
-                        onCancel={() => setModalType(null)}
-                        onEnviada={() => {
-                            // La solicitud ya existe: refrescar badge y lista aunque el usuario
-                            // cierre el modal con la X en vez de "Cerrar".
-                            solicitudes.refetch();
-                            setSolicitudesVersion(v => v + 1);
-                        }}
-                        onClose={() => setModalType(null)}
-                    />
-                )}
-            </Modal>
-
-            {/* Desvincular / Reactivar (plan Gestiones B4): causal obligatoria + historial; la marca solo advierte */}
-            <DesvincularModal
-                isOpen={modalType === 'finiquito'}
-                worker={selectedWorkerForAction}
-                onClose={() => setModalType(null)}
-                onDone={handleAccionCompletada}
+            <ConsultasModales
+                acciones={acciones}
+                informeAbierto={informeModalOpen}
+                onCerrarInforme={() => setInformeModalOpen(false)}
+                onRecargar={() => performSearch(true)}
+                onCatalogoCreado={fetchCatalogs}
+                onSolicitudEnviada={() => { solicitudes.refetch(); setSolicitudesVersion(v => v + 1); }}
+                onEditar={abrirEdicion}
             />
-            <ReingresoModal
-                isOpen={modalType === 'reactivar'}
-                worker={selectedWorkerForAction}
-                onClose={() => setModalType(null)}
-                onDone={async (opts) => {
-                    handleAccionCompletada();
-                    if (!opts?.editarFicha || !selectedWorkerForAction) return;
-                    // La fila de la grilla quedó vieja (inactivo, ingreso anterior): Editar con la ficha recién leída,
-                    // si no WorkerForm reenviaría la fecha vieja y el backend la rechazaría por solaparse.
-                    try {
-                        const res = await api.get(`/trabajadores/${selectedWorkerForAction.id}`);
-                        abrirEdicion(((res.data as { data?: Trabajador }).data ?? res.data) as Trabajador);
-                    } catch (e) {
-                        showApiError(e, 'No se pudo abrir la ficha para editar');
-                    }
-                }}
-            />
-
-            {/* Depurar Modal */}
-            {modalType === 'depurar' && selectedWorkerForAction && (
-                <Modal isOpen={true} onClose={() => setModalType(null)} title="Depurar Registro de Trabajador">
-                    <div className="p-6">
-                        <div className="bg-amber-50 dark:bg-amber-500/10 text-amber-950 dark:text-amber-200 p-5 rounded-2xl border border-amber-200 dark:border-amber-800/60 mb-6 flex items-start gap-4">
-                            <div className="h-10 w-10 rounded-xl bg-amber-100 dark:bg-amber-500/15 flex items-center justify-center shrink-0 text-amber-700 dark:text-amber-300">
-                                <Eraser className="h-6 w-6" />
-                            </div>
-                            <div>
-                                <h4 className="font-bold text-amber-900 dark:text-amber-200 mb-1">Confirmar Limpieza de Registro</h4>
-                                <p className="text-sm text-amber-800 dark:text-amber-300 leading-relaxed">
-                                    Estás a punto de eliminar definitivamente a <strong className="text-amber-950 dark:text-amber-100 font-black">{selectedWorkerForAction.nombres} {selectedWorkerForAction.apellido_paterno}</strong> de la base de datos.
-                                    Esta acción es **irreversible** y borrará todos sus documentos y registros de asistencia.
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="space-y-4">
-                            <p className="text-sm text-brand-dark font-medium">
-                                Para confirmar esta acción, escribe el RUT del trabajador: <strong className="select-none font-semibold text-foreground">{selectedWorkerForAction.rut}</strong>
-                            </p>
-                            <Input
-                                placeholder="Escribe el RUT para confirmar"
-                                value={depurarConfirmationRut}
-                                onChange={(e) => setDepurarConfirmationRut(e.target.value)}
-                                className="h-12 text-lg font-mono text-center tracking-widest text-brand-dark font-black bg-muted border-2 border-border focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all placeholder:font-sans placeholder:font-normal placeholder:tracking-normal"
-                            />
-                        </div>
-
-                        <div className="flex gap-3 pt-6 mt-6 border-t border-border">
-                            <Button variant="outline" onClick={() => setModalType(null)} className="flex-1">Cancelar</Button>
-                            <Button
-                                variant="destructive"
-                                className="flex-1 font-bold"
-                                disabled={depurarConfirmationRut !== selectedWorkerForAction.rut}
-                                onClick={confirmDepurar}
-                                leftIcon={<Trash2 className="h-4 w-4" />}
-                            >
-                                Depurar Definitivamente
-                            </Button>
-                        </div>
-                    </div>
-                </Modal>
-            )}
-
-            {/* Other Create Modals */}
-            <Modal
-                isOpen={modalType === 'empresa'}
-                onClose={() => setModalType(null)}
-                title="Nueva Empresa"
-                size="md"
-                headerAction={
-                    modalType === 'empresa' ? (
-                        <Button type="submit" form="empresa-form" size="sm" leftIcon={<Save className="h-3.5 w-3.5" />}>
-                            Guardar
-                        </Button>
-                    ) : undefined
-                }
-            >
-                <EmpresaForm
-                    hideActions
-                    onCancel={() => setModalType(null)}
-                    onSuccess={() => {
-                        setModalType(null);
-                        fetchCatalogs();
-                    }}
-                />
-            </Modal>
-
-            <Modal
-                isOpen={modalType === 'obra'}
-                onClose={() => setModalType(null)}
-                title="Nueva Obra / Proyecto"
-                size="md"
-                headerAction={
-                    modalType === 'obra' ? (
-                        <Button type="submit" form="obra-form" size="sm" leftIcon={<Save className="h-3.5 w-3.5" />}>
-                            Guardar
-                        </Button>
-                    ) : undefined
-                }
-            >
-                <ObraForm
-                    hideActions
-                    onCancel={() => setModalType(null)}
-                    onSuccess={() => {
-                        setModalType(null);
-                        fetchCatalogs();
-                    }}
-                />
-            </Modal>
 
             {/* Hoja de filtros en teléfono (<768px). Arriba de ese ancho el mismo panel vive en el rail
                 lateral: se elige por matchMedia, nunca las dos ramas montadas a la vez. */}
@@ -1034,50 +837,6 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
                 )}
             </AnimatePresence>
 
-            <Modal
-                isOpen={modalType === 'cargo'}
-                onClose={() => setModalType(null)}
-                title="Nuevo Cargo"
-                size="md"
-                headerAction={
-                    modalType === 'cargo' ? (
-                        <Button type="submit" form="cargo-form" size="sm" leftIcon={<Save className="h-3.5 w-3.5" />}>
-                            Crear
-                        </Button>
-                    ) : undefined
-                }
-            >
-                <CargoForm
-                    hideActions
-                    onCancel={() => setModalType(null)}
-                    onSuccess={() => {
-                        setModalType(null);
-                        fetchCatalogs();
-                    }}
-                />
-            </Modal>
-
-            <Modal
-                isOpen={modalType === 'tipodoc'}
-                onClose={() => setModalType(null)}
-                title="Nuevo Tipo de Documento"
-                size="md"
-                headerAction={
-                    modalType === 'tipodoc' ? (
-                        <Button type="submit" form="tipodoc-form" size="sm" leftIcon={<Save className="h-3.5 w-3.5" />}>
-                            Guardar
-                        </Button>
-                    ) : undefined
-                }
-            >
-                <TipoDocumentoForm
-                    hideActions
-                    onCancel={() => setModalType(null)}
-                    onSuccess={() => {
-                        setModalType(null);
-                    }}
-                />
-            </Modal>
 
             {quickViewId && (
                 <WorkerQuickView
