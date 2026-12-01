@@ -1,4 +1,4 @@
-import { contarEstado, desgloseAusentes, gruposAusentes, listaObras, segmentosObras, type AusentesHoy } from './resumenAsistenciaHoy';
+import { desgloseAusentes, gruposAusentes, listaObras, segmentosObras, type AusentesHoy } from './resumenAsistenciaHoy';
 
 const g = (codigo: string, n: number) => ({ codigo, nombre: codigo, n });
 
@@ -15,13 +15,6 @@ describe('asistencia de hoy (Inicio)', () => {
 
     test('desglose vacío si nadie faltó', () => {
         expect(desgloseAusentes([])).toBe('');
-    });
-
-    test('contarEstado: licencias activas', () => {
-        const a: AusentesHoy = { fecha: '2026-10-20', total: 3, porEstado: [g('F', 2), g('LM', 1)], lista: [] };
-        expect(contarEstado(a, 'LM')).toBe(1);
-        expect(contarEstado(a, 'V')).toBe(0);
-        expect(contarEstado(null, 'LM')).toBe(0);
     });
 
     test('grupos: personas por apellido y ancho proporcional', () => {

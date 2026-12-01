@@ -50,21 +50,6 @@ export function reglasDe(t: Pick<TrabajadorFaltas, 'alertas'>): AlertaFalta['tip
     return ORDEN_REGLAS.filter(r => tipos.has(r));
 }
 
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-
-/**
- * Días de falta en corto: «6, 7 y 13 oct». Con más de `max` días se corta: «1, 2, 5, 6, 7 … (+2) oct».
- * Sin Date para no correr la fecha por zona horaria.
- */
-export function diasFaltas(fechas: string[] | undefined, max = 5): string {
-    if (!fechas?.length) return '';
-    const dias = fechas.map(f => String(parseInt(f.slice(8, 10), 10)));
-    const mes = MESES[parseInt(fechas[0].slice(5, 7), 10) - 1] ?? '';
-    if (dias.length > max) return `${dias.slice(0, max).join(', ')} … (+${dias.length - max}) ${mes}`.trim();
-    const texto = dias.length === 1 ? dias[0] : `${dias.slice(0, -1).join(', ')} y ${dias[dias.length - 1]}`;
-    return `${texto} ${mes}`.trim();
-}
-
 const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
 /** «octubre» (para el subtítulo de la tarjeta). */

@@ -60,10 +60,6 @@ export function desgloseAusentes(porEstado: GrupoEstado[], max = 2): string {
     return partes.join(' · ');
 }
 
-/** Cuántos tienen ese código hoy (p. ej. licencias médicas activas = 'LM'). */
-export const contarEstado = (a: AusentesHoy | null | undefined, codigo: string) =>
-    a?.porEstado.find(g => g.codigo === codigo)?.n ?? 0;
-
 /**
  * Color de cada motivo en la barra y la leyenda del detalle. Se distinguen también por claridad, no solo
  * por tono: rojo (falta, riesgo legal), azul (licencia, informativo), gris (vacaciones, esperado), ámbar
