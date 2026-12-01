@@ -1,6 +1,6 @@
 import {
     destinoGrilla, filtrosActivos, filtrosIniciales, fmtDuracion, fmtPct, mesCorto, paramsApi, rangoActivo, rangoRapido,
-    tablasDe, textoRango, type CostosApi, type DotacionApi, type PerfilApi,
+    tablasDe, tablasCostoObras, textoRango, type CostosApi, type CostoObra, type CostoObrasApi, type DotacionApi, type PerfilApi,
     agregarReciente, buscarPersonas, CLAVE_RECIENTES, fechaCorta, guardarRecientes, indexarPersonas, leerRecientes,
     MAX_RECIENTES, nombreCompleto, trabajadorDesdeUrl, vistaDesdeUrl, type Persona, type TrabajadorApi,
 } from './analisis';
@@ -230,6 +230,32 @@ describe('tablas y Excel', () => {
         expect(ws.getCell(5, 3).numFmt).toBe('"$"#,##0');
         // Tabla vacía → aviso en vez de hoja en blanco.
         expect(wb.getWorksheet('Por obra')!.getCell(5, 1).value).toBe('Sin datos con estos filtros');
+    });
+
+    it('costo de cada obra: columnas según permisos, hoja por mes y arriendo ocioso', () => {
+        const obra: CostoObra = {
+            obra_id: 7, nombre: 'Obra A', empresa_id: 1, finalizada: false, inicio: '2026-10-01', fin: '2026-12-01', meses: 3,
+            sueldos: 1_000_000, dias_persona: 40, dias_sin_sueldo: 0, arriendo: 30_000, arriendo_mensual_hoy: 10_000, arriendo_desde: null,
+            otros: null, total: 1_030_000, presupuesto: null, pct_presupuesto: null, costo_mes: 343_333, costo_persona_dia: 25_750,
+            ritmo_mensual: 500_000, meses_para_agotar: null, mes_agota: null, total_al_termino: null, fecha_termino_prevista: null,
+            ocioso: null,
+            serie: [{ mes: '2026-11', sueldos: 1_000_000, arriendo: 30_000, otros: null, total: 1_030_000, acumulado: 1_030_000 }],
+        };
+        const d: CostoObrasApi = {
+            generado_en: '', hoy: '2026-12-01', ver_arriendo: true, ver_costos: false,
+            totales: { gastado_en_curso: 1_030_000, obras_en_curso: 1, obras_finalizadas: 0, arriendo_ocioso_mensual: 0, obras_sobre_90: null, costo_persona_dia: 25_750 },
+            obras: [obra],
+            ociosas: [{ obra_id: 8, nombre: 'Obra B', motivo: 'sin_asistencia', dias: 45, arriendo_mensual: 5_000 }],
+        };
+        const t = tablasCostoObras(d);
+        expect(t.map(x => x.nombre)).toEqual(['Costo por obra', 'Costo por obra y mes', 'Arriendo ocioso']);
+        expect(t[0].columnas).toContain('Arriendo');
+        expect(t[0].columnas).not.toContain('Presupuesto');
+        expect(t[0].filas[0]).toEqual(['Obra A', 'En curso', '2026-10-01', '2026-12-01', 3, 1_000_000, 30_000, 1_030_000, 40, 25_750, 500_000]);
+        expect(t[1].filas[0]).toEqual(['Obra A', '2026-11', 1_000_000, 30_000, 1_030_000, 1_030_000]);
+        expect(t[2].filas[0]).toEqual(['Obra B', 'Sin asistencia hace 45 días', 5_000]);
+        const wb = construirLibroAnalisis(t, { titulo: 'Análisis', subtitulo: 'filtros' });
+        expect(wb.getWorksheet('Costo por obra')!.getCell(5, 8).numFmt).toBe('"$"#,##0');
     });
 
     it('nombreHoja: sin caracteres prohibidos, máx. 31 y sin repetir', () => {

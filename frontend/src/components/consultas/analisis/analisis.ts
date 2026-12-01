@@ -102,6 +102,86 @@ export interface CostosApi extends Base {
     por_cargo: GrupoCosto[]; por_obra: GrupoCosto[]; por_empresa: GrupoCosto[];
 }
 
+// ─── Costo de cada obra desde su inicio (pedido Daphne 2026-12-01) ────────────────────────────────
+
+/** Mes de una obra. `arriendo` null sin permiso de Inventario; `otros` null sin Costos de obra. */
+export interface MesCostoObra { mes: string; sueldos: number; arriendo: number | null; otros: number | null; total: number; acumulado: number }
+export interface Ocioso { motivo: 'finalizada' | 'sin_asistencia'; dias: number | null; arriendo_mensual: number }
+export interface CostoObra {
+    obra_id: number; nombre: string; empresa_id: number | null; finalizada: boolean;
+    inicio: string; fin: string; meses: number;
+    sueldos: number; dias_persona: number; dias_sin_sueldo: number;
+    arriendo: number | null; arriendo_mensual_hoy: number | null; arriendo_desde: string | null;
+    otros: number | null; total: number;
+    presupuesto: number | null; pct_presupuesto: number | null;
+    costo_mes: number | null; costo_persona_dia: number | null;
+    ritmo_mensual: number | null; meses_para_agotar: number | null; mes_agota: string | null;
+    total_al_termino: number | null; fecha_termino_prevista: string | null;
+    ocioso: Ocioso | null;
+    serie: MesCostoObra[];
+}
+export interface CostoObraDetalle extends CostoObra {
+    por_cargo: { id: number | null; etiqueta: string; dias: number; monto: number; sin_sueldo: boolean }[];
+    arriendo_por_categoria: { etiqueta: string; monto: number }[] | null;
+    top_items: { item_id: number; etiqueta: string; categoria: string | null; meses: number; cantidad_hoy: number; monto: number }[] | null;
+}
+export interface CostoObrasApi {
+    generado_en: string; hoy: string; ver_arriendo: boolean; ver_costos: boolean;
+    totales: {
+        gastado_en_curso: number; obras_en_curso: number; obras_finalizadas: number;
+        arriendo_ocioso_mensual: number | null; obras_sobre_90: number | null; costo_persona_dia: number | null;
+    };
+    obras: CostoObra[];
+    ociosas: ({ obra_id: number; nombre: string } & Ocioso)[] | null;
+}
+
+/** Texto del motivo de arriendo ocioso. */
+export const textoOcioso = (o: Ocioso): string =>
+    (o.motivo === 'finalizada' ? 'Obra finalizada con stock' : `Sin asistencia hace ${o.dias} días`);
+
+/** Hojas del Excel para «Costo de cada obra» (se suman a las de la pestaña Costos). */
+export function tablasCostoObras(d: CostoObrasApi): Tabla[] {
+    const cols = ['Obra', 'Estado', 'Desde', 'Hasta', 'Meses', 'Sueldos (estimado)'];
+    const pesos = [5];
+    if (d.ver_arriendo) { cols.push('Arriendo'); pesos.push(cols.length - 1); }
+    if (d.ver_costos) { cols.push('Otros gastos'); pesos.push(cols.length - 1); }
+    cols.push('Total'); pesos.push(cols.length - 1);
+    cols.push('Días-persona', '$ por persona-día'); pesos.push(cols.length - 1);
+    cols.push('Ritmo mensual'); pesos.push(cols.length - 1);
+    const pct: number[] = [];
+    if (d.ver_costos) { cols.push('Presupuesto', '% usado'); pesos.push(cols.length - 2); pct.push(cols.length - 1); }
+    const filas = d.obras.map(o => {
+        const f: Celda[] = [o.nombre, o.finalizada ? 'Finalizada' : 'En curso', o.inicio, o.fin, o.meses, o.sueldos];
+        if (d.ver_arriendo) f.push(o.arriendo);
+        if (d.ver_costos) f.push(o.otros);
+        f.push(o.total, o.dias_persona, o.costo_persona_dia, o.ritmo_mensual);
+        if (d.ver_costos) f.push(o.presupuesto, o.pct_presupuesto);
+        return f;
+    });
+    const colsMes = ['Obra', 'Mes', 'Sueldos (estimado)'];
+    if (d.ver_arriendo) colsMes.push('Arriendo');
+    if (d.ver_costos) colsMes.push('Otros gastos');
+    colsMes.push('Total', 'Acumulado');
+    const filasMes = d.obras.flatMap(o => o.serie.map(m => {
+        const f: Celda[] = [o.nombre, m.mes, m.sueldos];
+        if (d.ver_arriendo) f.push(m.arriendo);
+        if (d.ver_costos) f.push(m.otros);
+        f.push(m.total, m.acumulado);
+        return f;
+    }));
+    const tablas: Tabla[] = [
+        { nombre: 'Costo por obra', columnas: cols, filas, pesos, pct },
+        { nombre: 'Costo por obra y mes', columnas: colsMes, filas: filasMes, pesos: colsMes.map((_, i) => i).slice(2) },
+    ];
+    if (d.ociosas) {
+        tablas.push({
+            nombre: 'Arriendo ocioso', columnas: ['Obra', 'Motivo', 'Arriendo mensual'],
+            filas: d.ociosas.map(o => [o.nombre, textoOcioso(o), o.arriendo_mensual]), pesos: [2],
+        });
+    }
+    return tablas;
+}
+
 // ─── Por trabajador ───
 
 /** Fila de GET /analisis-trabajadores/personas (buscador). */

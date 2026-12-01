@@ -948,6 +948,13 @@ Orden pedido por el dueño: **montos arriba, decisiones al final**, con gráfico
   así que el `SUM` descarta con `CASE WHEN o.id IS NULL` — antes sumaba stock de obras de
   prueba/finalizadas/fuera de inventario y la dona daba más que el Arriendo mensual.
 
+## Arriendo histórico por obra (Gestiones → Análisis → Costos, 2026-12-01)
+
+El arriendo acumulado de una obra desde su inicio se **reconstruye del kardex** (`stock_movimientos`, mig 054) hacia
+atrás desde `ubicaciones_stock`: cada mes calendario cobra a **mes completo** la cantidad máxima que hubo, al precio y
+descuento ACTUALES, **sin consumibles ni ítems de propiedad LOLS** (a diferencia del Resumen, que hoy cobra todo).
+Antes del primer movimiento del kardex no se cuenta. Detalle: `docs/reglas/rrhh-trabajadores.md` § Costo de cada obra.
+
 ## Export a Excel del Resumen General (`utils/exportExcel.ts`)
 
 - Pie del Excel: **cuatro** filas en este orden — **TOTAL GENERAL → % DESCUENTO POR OBRA →
