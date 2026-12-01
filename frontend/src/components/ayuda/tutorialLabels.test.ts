@@ -30,7 +30,9 @@ const CASOS: Array<{ archivo: string; etiquetas: string[] }> = [
     { archivo: 'vehiculos/VehiculoDocumentos.tsx', etiquetas: ['Agregar', 'Subir documento', 'Guardar registro'] },
     // Gestiones (archivo pages/Consultas.tsx; rename solo de etiqueta 2026-09-11) — página + CreatePanel + ficha.
 
-    { archivo: '../pages/Consultas.tsx', etiquetas: ['Gestiones', 'CREAR', 'Guardar'] },
+    { archivo: '../pages/Consultas.tsx', etiquetas: ['Gestiones', 'CREAR'] },
+    // «Guardar» del modal de trabajador: los modales de la página viven en ConsultasModales.tsx desde 2026-12-01.
+    { archivo: 'consultas/ConsultasModales.tsx', etiquetas: ['Guardar'] },
     { archivo: 'consultas/TrabajadoresGrilla.tsx', etiquetas: ['Editar trabajador'] },
 
     // Las etiquetas del menú lateral viven en menuLateral.ts desde 2026-10-23 (la regla pura que comparten el Sidebar
