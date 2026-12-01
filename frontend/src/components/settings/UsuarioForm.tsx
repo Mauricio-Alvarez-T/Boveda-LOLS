@@ -3,14 +3,14 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { toast } from 'sonner';
-import { Save, AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 
-import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { FieldError } from '../ui/FieldError';
 import api from '../../services/api';
 import type { ApiResponse } from '../../types';
 import { conDuracion } from '../../utils/avisos';
+import { AccionesForm } from './PieForm';
 
 interface Role {
     id: number;
@@ -208,12 +208,7 @@ export const UsuarioForm: React.FC<Props> = ({ initialData, onSuccess, onCancel 
                 </p>
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
-                <Button type="button" variant="glass" onClick={onCancel}>Cancelar</Button>
-                <Button type="submit" isLoading={isSubmitting} leftIcon={<Save className="h-4 w-4" />}>
-                    {initialData ? 'Actualizar' : 'Crear'}
-                </Button>
-            </div>
+            <AccionesForm cargando={isSubmitting} editar={!!initialData} onCancelar={onCancel} />
         </form>
     );
 };

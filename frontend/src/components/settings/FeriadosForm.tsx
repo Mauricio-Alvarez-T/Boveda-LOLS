@@ -2,13 +2,11 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { toast } from 'sonner';
-import { Save } from 'lucide-react';
 
-import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
-import api from '../../services/api';
 import { useFormDirtyProtection } from '../../hooks/useFormDirtyProtection';
+import { guardarCrud } from './guardarCrud';
+import { PieGuardar } from './PieForm';
 
 const schema = z.object({
     fecha: z.string().min(1, 'Fecha es requerida'),
@@ -53,18 +51,7 @@ export const FeriadosForm: React.FC<Props> = ({
     useFormDirtyProtection(isDirty);
 
     const onSubmit = async (data: FormData) => {
-        try {
-            if (initialData?.id) {
-                await api.put(`/feriados/${initialData.id}`, data);
-                toast.success('Feriado actualizado');
-            } else {
-                await api.post('/feriados', data);
-                toast.success('Feriado creado');
-            }
-            onSuccess();
-        } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Error al guardar feriado');
-        }
+        await guardarCrud('/feriados', initialData?.id ? initialData : null, data, ['Feriado actualizado', 'Feriado creado', 'Error al guardar feriado'], onSuccess);
     };
 
     return (
@@ -116,14 +103,7 @@ export const FeriadosForm: React.FC<Props> = ({
                 </div>
             </div>
 
-            <div className="sticky -bottom-6 -mx-6 px-6 py-4 bg-background border-t border-border flex justify-end gap-3 mt-6 z-10">
-                <Button type="button" variant="outline" onClick={onCancel} className="w-full sm:w-auto">
-                    Cancelar
-                </Button>
-                <Button type="submit" isLoading={isSubmitting} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
-                    Guardar
-                </Button>
-            </div>
+            <PieGuardar cargando={isSubmitting} onCancelar={onCancel} />
         </form>
     );
 };

@@ -2,15 +2,13 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { toast } from 'sonner';
-import { Save } from 'lucide-react';
 
-import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
-import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import type { Conductor } from '../../types/entities';
 import { celularValido, formatoCelular, MENSAJE_CELULAR, normalizarCelular } from '../../utils/celular';
+import { guardarCrud } from './guardarCrud';
+import { AccionesForm } from './PieForm';
 
 const schema = z.object({
     nombre: z.string().min(1, 'Nombre es requerido'),
@@ -43,18 +41,7 @@ export const ConductorForm: React.FC<Props> = ({ initialData, onSuccess, onCance
         const payload = conTelefono && telefono.ok
             ? { nombre: data.nombre, telefono: telefono.valor }
             : { nombre: data.nombre };
-        try {
-            if (initialData) {
-                await api.put(`/conductores/${initialData.id}`, payload);
-                toast.success('Conductor actualizado');
-            } else {
-                await api.post('/conductores', payload);
-                toast.success('Conductor creado');
-            }
-            onSuccess();
-        } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Error al guardar conductor');
-        }
+        await guardarCrud('/conductores', initialData, payload, ['Conductor actualizado', 'Conductor creado', 'Error al guardar conductor'], onSuccess);
     };
 
     return (
@@ -65,14 +52,7 @@ export const ConductorForm: React.FC<Props> = ({ initialData, onSuccess, onCance
                     {...register('telefono')} error={errors.telefono?.message}
                     helperText="Opcional. Con este número, «Avisar» del Inicio le escribe directo por WhatsApp." />
             )}
-            {!hideActions && (
-                <div className="flex justify-end gap-3 pt-4 border-t border-white/10">
-                    <Button type="button" variant="glass" onClick={onCancel}>Cancelar</Button>
-                    <Button type="submit" isLoading={isSubmitting} leftIcon={<Save className="h-4 w-4" />}>
-                        {initialData ? 'Actualizar' : 'Crear'}
-                    </Button>
-                </div>
-            )}
+            {!hideActions && <AccionesForm cargando={isSubmitting} editar={!!initialData} onCancelar={onCancel} />}
         </form>
     );
 };

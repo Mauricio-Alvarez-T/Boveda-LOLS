@@ -3,7 +3,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { toast } from 'sonner';
-import { Save, Upload, Trash2, ImageIcon } from 'lucide-react';
+import { Upload, Trash2, ImageIcon } from 'lucide-react';
 
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
@@ -14,6 +14,7 @@ import type { ItemInventario, CategoriaInventario } from '../../types/entities';
 import type { ApiResponse } from '../../types';
 import { useFormDirtyProtection } from '../../hooks/useFormDirtyProtection';
 import { useAuth } from '../../context/AuthContext';
+import { PieGuardar } from './PieForm';
 
 const schema = z.object({
     categoria_id: z.coerce.number().int().min(1, 'Categoría requerida'),
@@ -238,11 +239,7 @@ export const ItemInventarioForm: React.FC<Props> = ({ initialData, onSuccess, on
                 </div>
             </div>
 
-            <div className="sticky -bottom-6 -mx-6 px-6 py-4 bg-background border-t border-border flex justify-end gap-3 mt-6 z-10">
-                <Button type="submit" isLoading={isSubmitting || uploadingImage} leftIcon={<Save className="h-4 w-4" />} className="w-full sm:w-auto">
-                    Guardar
-                </Button>
-            </div>
+            <PieGuardar cargando={isSubmitting || uploadingImage} />
         </form>
     );
 };
