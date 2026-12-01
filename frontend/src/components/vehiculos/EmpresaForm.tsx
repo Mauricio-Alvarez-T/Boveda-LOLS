@@ -2,11 +2,10 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { toast } from 'sonner';
 import { Input } from '../ui/Input';
-import api from '../../services/api';
 import type { EmpresaVehiculo } from '../../types/entities';
 import { useFormDirtyProtection } from '../../hooks/useFormDirtyProtection';
+import { guardarCrud } from '../settings/guardarCrud';
 
 const schema = z.object({
     nombre: z.string().trim().min(2, 'El nombre debe tener al menos 2 caracteres'),
@@ -35,18 +34,7 @@ export const EmpresaForm: React.FC<Props> = ({ initialData, onSuccess, onCancel 
     const nombre = watch('nombre');
 
     const onSubmit = async (data: FormData) => {
-        try {
-            if (initialData) {
-                await api.put(`/empresas-vehiculos/${initialData.id}`, data);
-                toast.success('Empresa actualizada');
-            } else {
-                await api.post('/empresas-vehiculos', data);
-                toast.success('Empresa creada');
-            }
-            onSuccess();
-        } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Error al guardar empresa');
-        }
+        await guardarCrud('/empresas-vehiculos', initialData, data, ['Empresa actualizada', 'Empresa creada', 'Error al guardar empresa'], onSuccess);
     };
 
     return (

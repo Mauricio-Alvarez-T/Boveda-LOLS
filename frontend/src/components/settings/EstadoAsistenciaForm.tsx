@@ -1,10 +1,9 @@
 import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
 import { Input } from '../ui/Input';
-import { Button } from '../ui/Button';
-import api from '../../services/api';
 import { useFormDirtyProtection } from '../../hooks/useFormDirtyProtection';
+import { guardarCrud } from './guardarCrud';
+import { PieGuardar } from './PieForm';
 
 interface EstadoFormData {
     nombre: string;
@@ -46,18 +45,7 @@ export const EstadoAsistenciaForm: React.FC<Props> = ({ initialData, onSuccess, 
     useFormDirtyProtection(isDirty);
 
     const onSubmit = async (data: EstadoFormData) => {
-        try {
-            if (initialData) {
-                await api.put(`/estados-asistencia/${initialData.id}`, data);
-                toast.success('Estado de asistencia actualizado');
-            } else {
-                await api.post('/estados-asistencia', data);
-                toast.success('Estado de asistencia creado');
-            }
-            onSuccess();
-        } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Error al guardar estado');
-        }
+        await guardarCrud('/estados-asistencia', initialData, data, ['Estado de asistencia actualizado', 'Estado de asistencia creado', 'Error al guardar estado'], onSuccess);
     };
 
     return (
@@ -108,11 +96,7 @@ export const EstadoAsistenciaForm: React.FC<Props> = ({ initialData, onSuccess, 
                 Tip: Vacaciones / Nacimiento / Defunción / Matrimonio tienen "presente=No" pero "día trabajado=Sí".
             </p>
 
-            <div className="sticky -bottom-6 -mx-6 px-6 py-4 bg-background border-t border-border flex justify-end gap-3 mt-6 z-10">
-                <Button type="submit" variant="primary" isLoading={isSubmitting} className="w-full sm:w-auto">
-                    {isSubmitting ? 'Guardando...' : 'Guardar'}
-                </Button>
-            </div>
+            <PieGuardar cargando={isSubmitting} />
         </form>
     );
 };

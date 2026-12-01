@@ -16,6 +16,7 @@ import { useFormDirtyProtection } from '../../hooks/useFormDirtyProtection';
 import { hoyChile } from '../../utils/fechaChile';
 import { cuerpoAsistencia, valorAsistencia, type ValorAsistenciaObra } from './asistenciaObra';
 import { OpcionesAsistenciaObra } from './EditorAsistenciaObra';
+import { guardarCrud } from './guardarCrud';
 
 const schema = z.object({
     nombre: z.string().min(1, 'Nombre es requerido'),
@@ -79,32 +80,22 @@ export const ObraForm: React.FC<Props> = ({ initialData, onSuccess, onCancel: _o
     useFormDirtyProtection(isDirty);
 
     const onSubmit = async (data: FormData) => {
-        try {
-            const { asistencia, ...resto } = data;
-            const payload = {
-                ...resto,
-                ...cuerpoAsistencia(asistencia),
-                participa_inventario: data.participa_inventario ?? true,
-                participa_transferencias: data.participa_transferencias ?? true,
-                participa_bombas: data.participa_bombas ?? true,
-                es_prueba: data.es_prueba ?? false,
-            };
-            if (initialData) {
-                await api.put(`/obras/${initialData.id}`, payload);
-                toast.success('Obra actualizada');
-            } else {
-                await api.post('/obras', payload);
-                toast.success('Obra creada');
-            }
-            // Limpiar el estado dirty del form: react-hook-form mantiene isDirty=true
-            // tras un submit exitoso (no se compara contra los nuevos valores), lo que
-            // deja el atributo `data-modal-dirty` colgado (useFormDirtyProtection) y
-            // puede disparar el confirm de "cambios sin guardar" en el próximo cierre.
-            reset({ ...payload, asistencia });
-            onSuccess();
-        } catch (err: any) {
-            toast.error(err.response?.data?.error || 'Error al guardar obra');
-        }
+        const { asistencia, ...resto } = data;
+        const payload = {
+            ...resto,
+            ...cuerpoAsistencia(asistencia),
+            participa_inventario: data.participa_inventario ?? true,
+            participa_transferencias: data.participa_transferencias ?? true,
+            participa_bombas: data.participa_bombas ?? true,
+            es_prueba: data.es_prueba ?? false,
+        };
+        if (!await guardarCrud('/obras', initialData, payload, ['Obra actualizada', 'Obra creada', 'Error al guardar obra'])) return;
+        // Limpiar el estado dirty del form: react-hook-form mantiene isDirty=true
+        // tras un submit exitoso (no se compara contra los nuevos valores), lo que
+        // deja el atributo `data-modal-dirty` colgado (useFormDirtyProtection) y
+        // puede disparar el confirm de "cambios sin guardar" en el próximo cierre.
+        reset({ ...payload, asistencia });
+        onSuccess();
     };
 
     return (
