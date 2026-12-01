@@ -11,6 +11,7 @@ import { navegadorMuestraPdf, formatearTamano } from '../../utils/archivos';
 import { EstadoVencimiento } from './EstadoVencimiento';
 import { diasHastaVencimiento, estadoVencimiento } from '../../utils/vencimientos';
 import type { VehiculoDocumento, VehiculoDocumentoCategoria, VehiculoRevision, VehiculoMantencion } from '../../types/entities';
+import { fmtFechaBarras } from '../../utils/fechas';
 
 // navegadorMuestraPdf / formatearTamano viven en utils/archivos.ts: los usan
 // también los justificativos de asistencia, y los adjuntos se ven igual en todos lados.
@@ -50,7 +51,7 @@ const masReciente = <T,>(lista: T[], fecha: (x: T) => string | null | undefined)
 /** Mensaje de error de la API con fallback — evita un `err: any` en cada catch. */
 const apiError = (err: unknown, fallback: string) =>
     (err as { response?: { data?: { error?: string } } })?.response?.data?.error || fallback;
-const fmtFecha = (s?: string | null) => s ? String(s).split('T')[0].split('-').reverse().join('/') : '—';
+const fmtFecha = (s?: string | null) => fmtFechaBarras(s, '—');
 
 const EMPTY_FORM = { lugar: '', fecha: '', vencimiento: '', observaciones: '', diasAlerta: '30', emailAlerta: '', horaAlerta: '08:00', avisar30d: true };
 

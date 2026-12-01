@@ -349,19 +349,6 @@ export interface VehiculoVencimientosResumen {
     dias: number;
 }
 
-export interface VehiculoSeguro {
-    id: number;
-    vehiculo_id: number;
-    tipo: 'SOAP' | 'complementario' | 'otro';
-    compania?: string | null;
-    numero_poliza?: string | null;
-    fecha_inicio: string;
-    fecha_vencimiento: string;
-    monto?: number | null;
-    observaciones?: string | null;
-    activo: boolean;
-}
-
 export interface VehiculoRevision {
     id: number;
     vehiculo_id: number;
@@ -403,33 +390,6 @@ export interface VehiculoMantencion {
     /** Checkbox "Avisar 30 días antes" (mig 105, default true). */
     avisar_30d?: boolean | number;
     activo: boolean;
-}
-
-export interface VehiculoPermiso {
-    id: number;
-    vehiculo_id: number;
-    numero_permiso?: string | null;
-    fecha_emision?: string | null;
-    fecha_vencimiento: string;
-    monto?: number | null;
-    municipalidad?: string | null;
-    observaciones?: string | null;
-    dias_alerta?: number | null;
-    email_alerta?: string | null;
-    tel_alerta?: string | null;
-    activo: boolean;
-}
-
-export interface VehiculoAlerta {
-    patente?: string;
-    marca?: string;
-    modelo?: string;
-    nombre?: string;   // para licencias (nombre del trabajador)
-    rut?: string;
-    elemento: string;
-    fecha_vencimiento: string;
-    dias_restantes: number;
-    categoria: 'seguro' | 'revision' | 'licencia';
 }
 
 export interface TipoDocumento {
@@ -611,17 +571,6 @@ export interface ItemInventario {
     es_consumible: boolean;
     propietario: 'dedalius' | 'lols';
     activo: boolean;
-}
-
-export interface UbicacionStock {
-    id: number;
-    item_id: number;
-    obra_id: number | null;
-    bodega_id: number | null;
-    obra_nombre?: string;
-    bodega_nombre?: string;
-    cantidad: number;
-    valor_arriendo_override: number | null;
 }
 
 export interface Transferencia {
@@ -989,22 +938,6 @@ export interface TransferenciaConDiscrepancias {
     total_items_afectados: number;
 }
 
-export interface DiscrepanciaInventario {
-    id: number;
-    item_id: number;
-    item_descripcion?: string;
-    obra_id: number | null;
-    bodega_id: number | null;
-    ubicacion_nombre?: string;
-    cantidad_sistema: number;
-    cantidad_reportada: number;
-    diferencia: number;
-    estado: 'pendiente' | 'resuelta' | 'descartada';
-    reportado_por: number;
-    resolucion: string | null;
-    activo: boolean;
-}
-
 
 // ─── Ideas para Bóveda (mig 120, docs/reglas/ideas.md) ────────────────────────
 export type IdeaTipo = 'idea' | 'cuesta' | 'falla';
@@ -1051,16 +984,6 @@ export interface Idea {
     /** Foto opcional (mig 121): nunca viaja en el listado; se pide a /ideas/:id/foto. */
     tiene_foto?: boolean;
     foto_bytes?: number | null;
-}
-
-export interface IdeaHecha {
-    id: number;
-    tipo: IdeaTipo;
-    resumen: string;
-    respuesta: string | null;
-    hecha_en: string;
-    /** Crédito público: nombre de pila + inicial. */
-    autor: string;
 }
 
 export interface IdeasResumenBandeja {

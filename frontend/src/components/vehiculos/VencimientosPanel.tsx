@@ -6,6 +6,7 @@ import { Cargando, Skeleton } from '../ui/Skeleton';
 import { cn } from '../../utils/cn';
 import { textoVencimiento, etiquetaVencimiento } from '../../utils/vencimientos';
 import type { VehiculoVencimiento, VehiculoVencimientosResumen } from '../../types/entities';
+import { fmtFechaBarras } from '../../utils/fechas';
 
 interface Props {
     isOpen: boolean;
@@ -24,7 +25,7 @@ const META: Record<VehiculoVencimiento['categoria'], { Icon: React.ElementType }
     leasing:    { Icon: CalendarClock },
 };
 
-const fmtFecha = (s: string) => String(s).split('T')[0].split('-').reverse().join('/');
+const fmtFecha = fmtFechaBarras;
 
 const Fila: React.FC<{ v: VehiculoVencimiento; onIr: () => void }> = ({ v, onIr }) => {
     const { Icon } = META[v.categoria] ?? META.documento;

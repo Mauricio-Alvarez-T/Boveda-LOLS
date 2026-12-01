@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import api from '../../services/api';
 import { VisorAdjunto } from '../ui/VisorAdjunto';
 import type { PeriodoAusencia } from '../../types/entities';
+import { fmtFechaBarras } from '../../utils/fechas';
 
 interface Props {
     /** Período cuyo justificativo se muestra. El padre lo monta solo cuando hay uno. */
@@ -9,7 +10,7 @@ interface Props {
     onClose: () => void;
 }
 
-const fmtFecha = (f: string) => String(f).split('T')[0].split('-').reverse().join('/');
+const fmtFecha = fmtFechaBarras;
 
 /**
  * Justificativo adjunto a un período de ausencia: lo baja por el endpoint

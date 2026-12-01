@@ -5,6 +5,7 @@ import { Button } from '../../ui/Button';
 import { Cargando, Skeleton } from '../../ui/Skeleton';
 import { cn } from '../../../utils/cn';
 import api from '../../../services/api';
+import { fmtFechaCorta } from '../../../utils/fechas';
 
 /** Una fila de asistencia guardada del día (un trabajador puede tener varias, en obras distintas). */
 interface BorrableFila {
@@ -37,7 +38,7 @@ interface Props {
     obraNombre: string | null;
 }
 
-const fmtFecha = (s: string) => s.split('-').reverse().join('-');
+const fmtFecha = fmtFechaCorta;
 
 /**
  * Goma de borrar del Registro Diario: borra la asistencia guardada de uno o
