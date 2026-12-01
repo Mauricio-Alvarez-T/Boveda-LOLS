@@ -1,11 +1,18 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { ItemInventario, Bodega, CategoriaInventario } from '../../../types/entities';
-import type { StockUbicacion } from '../StockBadge';
 import {
     inferMovimiento,
     type Origen, type Destino, type ItemInput, type CustomItemInput,
     type PermisosMovimiento, type InferResult,
 } from '../../../utils/inferMovimiento';
+
+/** Cuánto hay de un ítem en una obra o bodega. */
+export interface StockUbicacion {
+    type: string;
+    id: number;
+    nombre: string;
+    cantidad: number;
+}
 
 /**
  * Datos maestros que alimentan el wizard de "Nuevo movimiento". En la app real los

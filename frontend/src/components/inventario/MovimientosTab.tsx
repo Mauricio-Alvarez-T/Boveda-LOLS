@@ -50,13 +50,7 @@ const ENCABEZADO_TABLA = (
     </thead>
 );
 
-interface Props {
-    /** Filtro opcional por ubicación preseleccionada. */
-    obraIdInicial?: number | null;
-    bodegaIdInicial?: number | null;
-}
-
-const MovimientosTab: React.FC<Props> = ({ obraIdInicial = null, bodegaIdInicial = null }) => {
+const MovimientosTab: React.FC = () => {
     const { movimientos, pagination, loading, error, fetchMovimientos } = useMovimientos();
     // Fundido de datos solo si antes se vio el contorno (hooks/useAparecer).
     const aparece = useAparecer(loading);
@@ -74,19 +68,17 @@ const MovimientosTab: React.FC<Props> = ({ obraIdInicial = null, bodegaIdInicial
             tipo: tipo || undefined,
             desde: desde || undefined,
             hasta: hasta || undefined,
-            obra_id: obraIdInicial || undefined,
-            bodega_id: bodegaIdInicial || undefined,
             page: p,
             limit: 50,
         });
-    }, [fetchMovimientos, tipo, desde, hasta, obraIdInicial, bodegaIdInicial, page]);
+    }, [fetchMovimientos, tipo, desde, hasta, page]);
 
     // Carga inicial + cuando cambian filtros (reset a página 1).
     useEffect(() => {
         setPage(1);
         cargar(1);
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [tipo, desde, hasta, obraIdInicial, bodegaIdInicial]);
+    }, [tipo, desde, hasta]);
 
     const irPagina = (p: number) => {
         setPage(p);
@@ -227,9 +219,7 @@ const MovimientosTab: React.FC<Props> = ({ obraIdInicial = null, bodegaIdInicial
                                             <span className="text-label text-muted-foreground ml-1.5">{m.item_descripcion}</span>
                                         </td>
                                         <td className="px-3 py-2 text-label">
-                                            {m.obra_nombre
-                                                ? <span className="text-foreground font-medium">{ubic}</span>
-                                                : <span className="text-foreground font-medium">{ubic}</span>}
+                                            <span className="text-foreground font-medium">{ubic}</span>
                                         </td>
                                         <td className="px-3 py-2 text-right tabular-nums text-muted-foreground">{fmtNum(m.cantidad_anterior)}</td>
                                         <td className="px-3 py-2 text-right tabular-nums font-semibold text-brand-dark">{fmtNum(m.cantidad_nueva)}</td>

@@ -171,7 +171,6 @@ export function useResumenMensualFilters(data: ResumenData) {
         search, setSearch,
         selectedCategoryId, setSelectedCategoryId,
         showImages, setShowImages,
-        colsWithStock,
         orderedLocations,
         moveCol,
         restoreColOrder,

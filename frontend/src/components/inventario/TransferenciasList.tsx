@@ -1,10 +1,9 @@
 import React from 'react';
-import { ArrowRight, Clock, CheckCircle2, Truck, PackageCheck, XCircle, Ban, Search, X, PackageOpen } from 'lucide-react';
+import { ArrowRight, Clock, CheckCircle2, Truck, PackageCheck, XCircle, Ban, PackageOpen } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import type { Transferencia } from '../../types/entities';
 import { formatBodegaNombreResponsable } from '../../utils/formatBodega';
 import { Cargando, Skeleton } from '../ui/Skeleton';
-import StatusFilterBar from './StatusFilterBar';
 
 interface Props {
     transferencias: Transferencia[];
@@ -104,11 +103,7 @@ const TransferenciasList: React.FC<Props> = ({
                 ) : (
                     filtered.map(t => {
                         const cfg = estadoConfig[t.estado] || estadoConfig.pendiente;
-                        const origenBodega = (t as any).origen_bodega_nombre as string | null | undefined;
                         const destinoBodega = (t as any).destino_bodega_nombre as string | null | undefined;
-                        const origen = (t as any).origen_obra_nombre
-                            || (origenBodega ? formatBodegaNombreResponsable(origenBodega, (t as any).origen_bodega_responsable_nombre) : null)
-                            || '—';
                         const destino = (t as any).destino_obra_nombre
                             || (destinoBodega ? formatBodegaNombreResponsable(destinoBodega, (t as any).destino_bodega_responsable_nombre) : null)
                             || '—';
