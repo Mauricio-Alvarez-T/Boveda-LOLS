@@ -54,7 +54,7 @@ export function useSeccionGestiones({ permisos, userId, seccionFija }: Opts) {
             // grilla queda EXACTAMENTE en esos filtros (Consultas.irASeccion los aplica también al estado).
             if (destino !== 'trabajadores' || extra) { for (const k of PARAMS_GRILLA) next.delete(k); next.delete('page'); }
             // La pestaña y la persona del Análisis (`vista`, `trabajador`) solo valen dentro del Análisis.
-            if (destino !== 'analisis') { next.delete('vista'); next.delete('trabajador'); }
+            if (destino !== 'analisis') { next.delete('vista'); next.delete('trabajador'); next.delete('costo'); }
             if (extra) for (const [k, v] of Object.entries(extra)) next.set(k, v);
             return next;
         });

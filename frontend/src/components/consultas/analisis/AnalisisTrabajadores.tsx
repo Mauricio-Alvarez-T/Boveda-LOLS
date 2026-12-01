@@ -212,7 +212,7 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
                         </>)}
                         {pestana === 'costos' && <Segmentos label="Vista de costos" opciones={vistasCosto} activa={vistaCosto} onCambiar={k => irA({ costo: k })} />}
                         <div className="ml-auto flex items-center gap-2">
-                            {pestana !== 'trabajador' && filtrosActivos(filtros) > 0 && (
+                            {pestana !== 'trabajador' && filtrosActivos(usaCargo ? filtros : { ...filtros, cargo_id: '', categoria: '' }) > 0 && (
                                 <Button size="sm" variant="ghost" leftIcon={<RotateCcw className="h-4 w-4" />} onClick={() => cambiar({ empresa_id: '', obra_id: '', cargo_id: '', categoria: '' })}>Limpiar</Button>
                             )}
                             <Button size="sm" variant="glass" leftIcon={<Download className="h-4 w-4" />} isLoading={exportando} disabled={!tablasExcel()} onClick={exportar}
