@@ -237,7 +237,8 @@ async function calcular(filtro, { verArriendo, verCostos }, { detalle = false } 
             presupuesto: presupuesto == null ? null : redondo(presupuesto),
             pct_presupuesto: presupuesto == null ? null : K.pctUsado(total, presupuesto),
             costo_mes: periodo.meses.length ? redondo(total / periodo.meses.length) : null,
-            costo_persona_dia: diasPersona ? redondo(total / diasPersona) : null,
+            // Solo los días con sueldo cargado: un cargo sin sueldo no puede abaratar el día.
+            costo_persona_dia: diasPersona - diasSinSueldo > 0 ? redondo(total / (diasPersona - diasSinSueldo)) : null,
             ritmo_mensual: redondo(proy.ritmo_mensual),
             meses_para_agotar: proy.meses_para_agotar == null ? null : Math.round(proy.meses_para_agotar * 10) / 10,
             mes_agota: proy.mes_agota,
@@ -269,7 +270,7 @@ async function listar(query = {}, permisos = {}) {
     const filtro = { obra_id: idValido(query.obra_id), empresa_id: idValido(query.empresa_id) };
     const { hoy, filas } = await calcular(filtro, permisos);
     const enCurso = filas.filter(f => !f.finalizada);
-    const conDias = filas.filter(f => f.dias_persona > 0);
+    const conDias = filas.filter(f => f.dias_persona - f.dias_sin_sueldo > 0);
     const ociosas = filas.filter(f => f.ocioso).map(f => ({
         obra_id: f.obra_id, nombre: f.nombre, ...f.ocioso,
     })).sort((a, b) => b.arriendo_mensual - a.arriendo_mensual);
@@ -285,8 +286,9 @@ async function listar(query = {}, permisos = {}) {
             arriendo_ocioso_mensual: permisos.verArriendo ? ociosas.reduce((s, o) => s + o.arriendo_mensual, 0) : null,
             obras_sobre_90: permisos.verCostos ? filas.filter(f => !f.finalizada && f.pct_presupuesto != null && f.pct_presupuesto >= 90).length : null,
             costo_persona_dia: conDias.length
-                ? Math.round(conDias.reduce((s, f) => s + f.total, 0) / conDias.reduce((s, f) => s + f.dias_persona, 0))
+                ? Math.round(conDias.reduce((s, f) => s + f.total, 0) / conDias.reduce((s, f) => s + f.dias_persona - f.dias_sin_sueldo, 0))
                 : null,
+            dias_sin_sueldo: filas.reduce((s, f) => s + f.dias_sin_sueldo, 0),
         },
         obras: filas.sort((a, b) => (a.finalizada - b.finalizada) || (b.total - a.total)),
         ociosas: permisos.verArriendo ? ociosas : null,

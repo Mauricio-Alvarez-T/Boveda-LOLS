@@ -163,6 +163,7 @@ describe('rutas /api/analisis-trabajadores/costos/obras', () => {
         expect(o.presupuesto).toBe(1000000);
         expect(o.pct_presupuesto).toBeCloseTo(68.6);
         expect(o.ocioso).toMatchObject({ motivo: 'finalizada', arriendo_mensual: 3000 });
+        expect(o.costo_persona_dia).toBe(Math.round(686000 / 21));
         expect(res.body.data.totales.arriendo_ocioso_mensual).toBe(3000);
         const gastoSql = pool.query.mock.calls.find(([s]) => String(s).includes('FROM costo_gastos'));
         expect(gastoSql[1][1]).toEqual(expect.arrayContaining(['sueldos', 'arriendo_equipos']));
