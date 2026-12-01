@@ -1,0 +1,1970 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`registros del vehículo: Mantencion con columnas que aún no existen (migración pendiente) no las escribe 1`] = `
+{
+  "crear": {
+    "consultas": [
+      [
+        "INSERT INTO vehiculo_mantenciones (vehiculo_id,fecha,tipo,km_al_realizar,descripcion,costo,taller,fecha_proxima,dias_alerta,email_alerta,tel_alerta) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        [
+          7,
+          "2026-05-05",
+          "Mantención",
+          0,
+          "aceite",
+          null,
+          "Taller Uno",
+          "2026-11-05",
+          15,
+          "a@b.cl",
+          null,
+        ],
+      ],
+      [
+        "UPDATE vehiculo_mantenciones SET activo = 0 WHERE vehiculo_id = ? AND tipo = ? AND activo = 1 AND id <> ?",
+        [
+          7,
+          "Mantención",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_mantenciones WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "editar": {
+    "consultas": [
+      [
+        "UPDATE vehiculo_mantenciones SET fecha = ?, tipo = ?, km_al_realizar = ?, descripcion = ?, taller = ?, fecha_proxima = ?, dias_alerta = ?, email_alerta = ?, tel_alerta = ? WHERE id = ?",
+        [
+          "2026-05-05",
+          "Mantención",
+          0,
+          "aceite",
+          "Taller Uno",
+          "2026-11-05",
+          15,
+          "a@b.cl",
+          "",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_mantenciones WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+}
+`;
+
+exports[`registros del vehículo: Mantencion listar, crear (completo y mínimo), editar y dar de baja 1`] = `
+{
+  "baja": {
+    "consultas": [
+      [
+        "UPDATE vehiculo_mantenciones SET activo = 0 WHERE id = ? AND vehiculo_id = ?",
+        [
+          50,
+          7,
+        ],
+      ],
+    ],
+    "resultado": {
+      "activo": false,
+      "id": 50,
+    },
+  },
+  "crear": {
+    "consultas": [
+      [
+        "INSERT INTO vehiculo_mantenciones (vehiculo_id,fecha,tipo,km_al_realizar,descripcion,costo,taller,fecha_proxima,dias_alerta,email_alerta,tel_alerta,hora_alerta,avisar_30d) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        [
+          7,
+          "2026-05-05",
+          "Mantención",
+          0,
+          "aceite",
+          null,
+          "Taller Uno",
+          "2026-11-05",
+          15,
+          "a@b.cl",
+          null,
+          "09:30",
+          1,
+        ],
+      ],
+      [
+        "UPDATE vehiculo_mantenciones SET activo = 0 WHERE vehiculo_id = ? AND tipo = ? AND activo = 1 AND id <> ?",
+        [
+          7,
+          "Mantención",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_mantenciones WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "crearMinimo": {
+    "consultas": [
+      [
+        "INSERT INTO vehiculo_mantenciones (vehiculo_id,fecha,tipo,km_al_realizar,descripcion,costo,taller,fecha_proxima,dias_alerta,email_alerta,tel_alerta,hora_alerta,avisar_30d) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        [
+          7,
+          "2026-05-05",
+          "Mantención",
+          1200,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          1,
+        ],
+      ],
+      [
+        "UPDATE vehiculo_mantenciones SET activo = 0 WHERE vehiculo_id = ? AND tipo = ? AND activo = 1 AND id <> ?",
+        [
+          7,
+          "Mantención",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_mantenciones WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "crearSinDatos": {
+    "consultas": [],
+    "resultado": {
+      "error": "fecha, tipo y km_al_realizar son obligatorios",
+      "statusCode": 400,
+    },
+  },
+  "editar": {
+    "consultas": [
+      [
+        "UPDATE vehiculo_mantenciones SET fecha = ?, tipo = ?, km_al_realizar = ?, descripcion = ?, taller = ?, fecha_proxima = ?, dias_alerta = ?, email_alerta = ?, tel_alerta = ?, hora_alerta = ?, avisar_30d = ? WHERE id = ?",
+        [
+          "2026-05-05",
+          "Mantención",
+          0,
+          "aceite",
+          "Taller Uno",
+          "2026-11-05",
+          15,
+          "a@b.cl",
+          "",
+          "09:30",
+          "1",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_mantenciones WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "editarSinCampos": {
+    "consultas": [],
+    "resultado": {
+      "error": "Sin campos para actualizar",
+      "statusCode": 400,
+    },
+  },
+  "editarUnCampo": {
+    "consultas": [],
+    "resultado": {
+      "error": "Sin campos para actualizar",
+      "statusCode": 400,
+    },
+  },
+  "listar": {
+    "consultas": [
+      [
+        "SELECT * FROM vehiculo_mantenciones WHERE vehiculo_id = ? AND activo = 1 ORDER BY fecha DESC",
+        [
+          7,
+        ],
+      ],
+    ],
+    "resultado": [
+      {
+        "id": 50,
+        "nombre_archivo": "cert.pdf",
+        "vehiculo_id": 7,
+      },
+    ],
+  },
+}
+`;
+
+exports[`registros del vehículo: Permiso con columnas que aún no existen (migración pendiente) no las escribe 1`] = `
+{
+  "crear": {
+    "consultas": [
+      [
+        "INSERT INTO vehiculo_permisos (vehiculo_id,numero_permiso,fecha_emision,fecha_vencimiento,monto,municipalidad,observaciones,dias_alerta,email_alerta,tel_alerta) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        [
+          7,
+          "N-9",
+          "2026-03-01",
+          "2027-03-31",
+          null,
+          "Temuco",
+          null,
+          15,
+          "a@b.cl",
+          null,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_permisos WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "editar": {
+    "consultas": [
+      [
+        "UPDATE vehiculo_permisos SET numero_permiso = ?, fecha_emision = ?, fecha_vencimiento = ?, monto = ?, municipalidad = ?, observaciones = ?, dias_alerta = ?, email_alerta = ?, tel_alerta = ? WHERE id = ?",
+        [
+          "N-9",
+          "2026-03-01",
+          "2027-03-31",
+          0,
+          "Temuco",
+          "",
+          15,
+          "a@b.cl",
+          "",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_permisos WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+}
+`;
+
+exports[`registros del vehículo: Permiso listar, crear (completo y mínimo), editar y dar de baja 1`] = `
+{
+  "baja": {
+    "consultas": [
+      [
+        "UPDATE vehiculo_permisos SET activo = 0 WHERE id = ? AND vehiculo_id = ?",
+        [
+          50,
+          7,
+        ],
+      ],
+    ],
+    "resultado": {
+      "activo": false,
+      "id": 50,
+    },
+  },
+  "crear": {
+    "consultas": [
+      [
+        "INSERT INTO vehiculo_permisos (vehiculo_id,numero_permiso,fecha_emision,fecha_vencimiento,monto,municipalidad,observaciones,dias_alerta,email_alerta,tel_alerta) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        [
+          7,
+          "N-9",
+          "2026-03-01",
+          "2027-03-31",
+          null,
+          "Temuco",
+          null,
+          15,
+          "a@b.cl",
+          null,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_permisos WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "crearMinimo": {
+    "consultas": [
+      [
+        "INSERT INTO vehiculo_permisos (vehiculo_id,numero_permiso,fecha_emision,fecha_vencimiento,monto,municipalidad,observaciones,dias_alerta,email_alerta,tel_alerta) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        [
+          7,
+          null,
+          null,
+          "2027-03-31",
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_permisos WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "crearSinDatos": {
+    "consultas": [],
+    "resultado": {
+      "error": "fecha_vencimiento es obligatoria",
+      "statusCode": 400,
+    },
+  },
+  "editar": {
+    "consultas": [
+      [
+        "UPDATE vehiculo_permisos SET numero_permiso = ?, fecha_emision = ?, fecha_vencimiento = ?, monto = ?, municipalidad = ?, observaciones = ?, dias_alerta = ?, email_alerta = ?, tel_alerta = ? WHERE id = ?",
+        [
+          "N-9",
+          "2026-03-01",
+          "2027-03-31",
+          0,
+          "Temuco",
+          null,
+          15,
+          "a@b.cl",
+          "",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_permisos WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "editarSinCampos": {
+    "consultas": [],
+    "resultado": {
+      "error": "Sin campos para actualizar",
+      "statusCode": 400,
+    },
+  },
+  "editarUnCampo": {
+    "consultas": [
+      [
+        "UPDATE vehiculo_permisos SET fecha_vencimiento = ? WHERE id = ?",
+        [
+          "2028-01-01",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_permisos WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "listar": {
+    "consultas": [
+      [
+        "SELECT * FROM vehiculo_permisos WHERE vehiculo_id = ? AND activo = 1 ORDER BY fecha_vencimiento DESC",
+        [
+          7,
+        ],
+      ],
+    ],
+    "resultado": [
+      {
+        "id": 50,
+        "nombre_archivo": "cert.pdf",
+        "ruta_archivo": "vehiculos/7/cert.pdf",
+        "vehiculo_id": 7,
+      },
+    ],
+  },
+}
+`;
+
+exports[`registros del vehículo: Revision con columnas que aún no existen (migración pendiente) no las escribe 1`] = `
+{
+  "crear": {
+    "consultas": [
+      [
+        "INSERT INTO vehiculo_revisiones (vehiculo_id,tipo,fecha,fecha_vencimiento,resultado,planta,direccion,observaciones,periodicidad_anios,dias_alerta,email_alerta,tel_alerta) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+        [
+          7,
+          "gases",
+          "2026-01-15",
+          "2027-01-15",
+          "aprobado",
+          "PRT Sur",
+          null,
+          null,
+          null,
+          15,
+          "a@b.cl",
+          null,
+        ],
+      ],
+      [
+        "UPDATE vehiculo_revisiones SET activo = 0 WHERE vehiculo_id = ? AND tipo = ? AND activo = 1 AND id <> ?",
+        [
+          7,
+          "gases",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_revisiones WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "editar": {
+    "consultas": [
+      [
+        "UPDATE vehiculo_revisiones SET tipo = ?, fecha = ?, fecha_vencimiento = ?, resultado = ?, planta = ?, observaciones = ?, dias_alerta = ?, email_alerta = ?, tel_alerta = ? WHERE id = ?",
+        [
+          "gases",
+          "2026-01-15",
+          "2027-01-15",
+          "aprobado",
+          "PRT Sur",
+          null,
+          15,
+          "a@b.cl",
+          "",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_revisiones WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+}
+`;
+
+exports[`registros del vehículo: Revision listar, crear (completo y mínimo), editar y dar de baja 1`] = `
+{
+  "baja": {
+    "consultas": [
+      [
+        "UPDATE vehiculo_revisiones SET activo = 0 WHERE id = ? AND vehiculo_id = ?",
+        [
+          50,
+          7,
+        ],
+      ],
+    ],
+    "resultado": {
+      "activo": false,
+      "id": 50,
+    },
+  },
+  "crear": {
+    "consultas": [
+      [
+        "INSERT INTO vehiculo_revisiones (vehiculo_id,tipo,fecha,fecha_vencimiento,resultado,planta,direccion,observaciones,periodicidad_anios,dias_alerta,email_alerta,tel_alerta,hora_alerta,avisar_30d) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        [
+          7,
+          "gases",
+          "2026-01-15",
+          "2027-01-15",
+          "aprobado",
+          "PRT Sur",
+          null,
+          null,
+          null,
+          15,
+          "a@b.cl",
+          null,
+          "09:30",
+          0,
+        ],
+      ],
+      [
+        "UPDATE vehiculo_revisiones SET activo = 0 WHERE vehiculo_id = ? AND tipo = ? AND activo = 1 AND id <> ?",
+        [
+          7,
+          "gases",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_revisiones WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "crearMinimo": {
+    "consultas": [
+      [
+        "INSERT INTO vehiculo_revisiones (vehiculo_id,tipo,fecha,fecha_vencimiento,resultado,planta,direccion,observaciones,periodicidad_anios,dias_alerta,email_alerta,tel_alerta,hora_alerta,avisar_30d) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        [
+          7,
+          "tecnica",
+          "2026-01-15",
+          "2027-01-15",
+          "aprobado",
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          1,
+        ],
+      ],
+      [
+        "UPDATE vehiculo_revisiones SET activo = 0 WHERE vehiculo_id = ? AND tipo = ? AND activo = 1 AND id <> ?",
+        [
+          7,
+          "tecnica",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_revisiones WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "crearSinDatos": {
+    "consultas": [],
+    "resultado": {
+      "error": "tipo, fecha y fecha_vencimiento son obligatorios",
+      "statusCode": 400,
+    },
+  },
+  "editar": {
+    "consultas": [
+      [
+        "UPDATE vehiculo_revisiones SET tipo = ?, fecha = ?, fecha_vencimiento = ?, resultado = ?, planta = ?, observaciones = ?, dias_alerta = ?, email_alerta = ?, tel_alerta = ?, hora_alerta = ?, avisar_30d = ? WHERE id = ?",
+        [
+          "gases",
+          "2026-01-15",
+          "2027-01-15",
+          "aprobado",
+          "PRT Sur",
+          null,
+          15,
+          "a@b.cl",
+          "",
+          "09:30",
+          0,
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_revisiones WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "editarSinCampos": {
+    "consultas": [],
+    "resultado": {
+      "error": "Sin campos para actualizar",
+      "statusCode": 400,
+    },
+  },
+  "editarUnCampo": {
+    "consultas": [
+      [
+        "UPDATE vehiculo_revisiones SET fecha_vencimiento = ? WHERE id = ?",
+        [
+          "2028-01-01",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_revisiones WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "listar": {
+    "consultas": [
+      [
+        "SELECT * FROM vehiculo_revisiones WHERE vehiculo_id = ? AND activo = 1 ORDER BY fecha_vencimiento DESC",
+        [
+          7,
+        ],
+      ],
+    ],
+    "resultado": [
+      {
+        "id": 50,
+        "nombre_archivo": "cert.pdf",
+        "vehiculo_id": 7,
+      },
+    ],
+  },
+}
+`;
+
+exports[`registros del vehículo: Seguro con columnas que aún no existen (migración pendiente) no las escribe 1`] = `
+{
+  "crear": {
+    "consultas": [
+      [
+        "INSERT INTO vehiculo_seguros (vehiculo_id,tipo,compania,numero_poliza,fecha_inicio,fecha_vencimiento,monto,observaciones,dias_alerta,email_alerta,tel_alerta) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        [
+          7,
+          "Terceros",
+          "Cía",
+          "P-1",
+          "2026-01-01",
+          "2027-01-01",
+          1000,
+          "obs",
+          15,
+          "a@b.cl",
+          null,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_seguros WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "editar": {
+    "consultas": [
+      [
+        "UPDATE vehiculo_seguros SET tipo = ?, compania = ?, numero_poliza = ?, fecha_inicio = ?, fecha_vencimiento = ?, monto = ?, observaciones = ?, dias_alerta = ?, email_alerta = ?, tel_alerta = ? WHERE id = ?",
+        [
+          "Terceros",
+          "Cía",
+          "P-1",
+          "2026-01-01",
+          "2027-01-01",
+          1000,
+          "obs",
+          15,
+          "a@b.cl",
+          "",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_seguros WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+}
+`;
+
+exports[`registros del vehículo: Seguro listar, crear (completo y mínimo), editar y dar de baja 1`] = `
+{
+  "baja": {
+    "consultas": [
+      [
+        "UPDATE vehiculo_seguros SET activo = 0 WHERE id = ? AND vehiculo_id = ?",
+        [
+          50,
+          7,
+        ],
+      ],
+    ],
+    "resultado": {
+      "activo": false,
+      "id": 50,
+    },
+  },
+  "crear": {
+    "consultas": [
+      [
+        "INSERT INTO vehiculo_seguros (vehiculo_id,tipo,compania,numero_poliza,fecha_inicio,fecha_vencimiento,monto,observaciones,dias_alerta,email_alerta,tel_alerta) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        [
+          7,
+          "Terceros",
+          "Cía",
+          "P-1",
+          "2026-01-01",
+          "2027-01-01",
+          1000,
+          "obs",
+          15,
+          "a@b.cl",
+          null,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_seguros WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "crearMinimo": {
+    "consultas": [
+      [
+        "INSERT INTO vehiculo_seguros (vehiculo_id,tipo,compania,numero_poliza,fecha_inicio,fecha_vencimiento,monto,observaciones,dias_alerta,email_alerta,tel_alerta) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        [
+          7,
+          "SOAP",
+          null,
+          null,
+          "2026-01-01",
+          "2027-01-01",
+          null,
+          null,
+          null,
+          null,
+          null,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_seguros WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "crearSinDatos": {
+    "consultas": [],
+    "resultado": {
+      "error": "fecha_inicio y fecha_vencimiento son obligatorias",
+      "statusCode": 400,
+    },
+  },
+  "editar": {
+    "consultas": [
+      [
+        "UPDATE vehiculo_seguros SET tipo = ?, compania = ?, numero_poliza = ?, fecha_inicio = ?, fecha_vencimiento = ?, monto = ?, observaciones = ?, dias_alerta = ?, email_alerta = ?, tel_alerta = ? WHERE id = ?",
+        [
+          "Terceros",
+          "Cía",
+          "P-1",
+          "2026-01-01",
+          "2027-01-01",
+          1000,
+          null,
+          15,
+          "a@b.cl",
+          "",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_seguros WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "editarSinCampos": {
+    "consultas": [],
+    "resultado": {
+      "error": "Sin campos para actualizar",
+      "statusCode": 400,
+    },
+  },
+  "editarUnCampo": {
+    "consultas": [
+      [
+        "UPDATE vehiculo_seguros SET fecha_vencimiento = ? WHERE id = ?",
+        [
+          "2028-01-01",
+          50,
+        ],
+      ],
+      [
+        "SELECT * FROM vehiculo_seguros WHERE id = ?",
+        [
+          50,
+        ],
+      ],
+    ],
+    "resultado": {
+      "id": 50,
+      "nombre_archivo": "cert.pdf",
+      "ruta_archivo": "vehiculos/7/cert.pdf",
+      "vehiculo_id": 7,
+    },
+  },
+  "listar": {
+    "consultas": [
+      [
+        "SELECT * FROM vehiculo_seguros WHERE vehiculo_id = ? AND activo = 1 ORDER BY fecha_vencimiento DESC",
+        [
+          7,
+        ],
+      ],
+    ],
+    "resultado": [
+      {
+        "id": 50,
+        "nombre_archivo": "cert.pdf",
+        "ruta_archivo": "vehiculos/7/cert.pdf",
+        "vehiculo_id": 7,
+      },
+    ],
+  },
+}
+`;
+
+exports[`vencimientos, papeles y alertas con todas las columnas 1`] = `
+{
+  "alertas": {
+    "consultas": [
+      [
+        "SELECT v.patente, v.marca, v.modelo, s.tipo AS elemento, s.fecha_vencimiento, DATEDIFF(s.fecha_vencimiento, CURDATE()) AS dias_restantes, 'seguro' AS categoria FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 AND s.fecha_vencimiento BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL ? DAY) ORDER BY s.fecha_vencimiento ASC",
+        [
+          15,
+        ],
+      ],
+      [
+        "SELECT v.patente, v.marca, v.modelo, r.tipo AS elemento, r.fecha_vencimiento, DATEDIFF(r.fecha_vencimiento, CURDATE()) AS dias_restantes, 'revision' AS categoria FROM vehiculo_revisiones r JOIN vehiculos v ON v.id = r.vehiculo_id WHERE r.activo = 1 AND v.activo = 1 AND r.fecha_vencimiento BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL ? DAY) ORDER BY r.fecha_vencimiento ASC",
+        [
+          15,
+        ],
+      ],
+      [
+        "SELECT CONCAT(t.nombres, ' ', t.apellido_paterno) AS nombre, t.rut, t.licencia_conducir, t.licencia_vencimiento AS fecha_vencimiento, DATEDIFF(t.licencia_vencimiento, CURDATE()) AS dias_restantes, 'licencia' AS categoria FROM trabajadores t WHERE t.activo = 1 AND t.licencia_vencimiento IS NOT NULL AND t.licencia_vencimiento BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL ? DAY) ORDER BY t.licencia_vencimiento ASC",
+        [
+          15,
+        ],
+      ],
+    ],
+    "resultado": {
+      "licencias": [
+        {
+          "id": 50,
+          "nombre_archivo": "cert.pdf",
+          "ruta_archivo": "vehiculos/7/cert.pdf",
+          "vehiculo_id": 7,
+        },
+      ],
+      "revisiones": [
+        {
+          "id": 50,
+          "nombre_archivo": "cert.pdf",
+          "ruta_archivo": "vehiculos/7/cert.pdf",
+          "vehiculo_id": 7,
+        },
+      ],
+      "seguros": [
+        {
+          "id": 50,
+          "nombre_archivo": "cert.pdf",
+          "ruta_archivo": "vehiculos/7/cert.pdf",
+          "vehiculo_id": 7,
+        },
+      ],
+      "total": 3,
+    },
+  },
+  "papeles": {
+    "consultas": [
+      [
+        "SELECT v.*, c.nombre AS conductor_nombre, c.telefono AS conductor_telefono, ev.nombre AS empresa_nombre FROM vehiculos v LEFT JOIN conductores c ON c.id = v.conductor_id LEFT JOIN empresas_vehiculos ev ON ev.id = v.empresa_id WHERE v.activo = 1 ORDER BY v.patente ASC",
+        undefined,
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.categoria AS subtipo, IF(x.fecha_vencimiento >= ?, DATE_FORMAT(x.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_vencimiento >= ?, DATEDIFF(x.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_documentos x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.tipo AS subtipo, IF(x.fecha_vencimiento >= ?, DATE_FORMAT(x.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_vencimiento >= ?, DATEDIFF(x.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_revisiones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.tipo AS subtipo, IF(x.fecha_proxima >= ?, DATE_FORMAT(x.fecha_proxima, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_proxima >= ?, DATEDIFF(x.fecha_proxima, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_mantenciones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT s.id, s.vehiculo_id, s.tipo AS subtipo, IF(s.fecha_vencimiento >= ?, DATE_FORMAT(s.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(s.fecha_vencimiento >= ?, DATEDIFF(s.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 ORDER BY s.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT p.id, p.vehiculo_id, 'permiso_circulacion' AS subtipo, IF(p.fecha_vencimiento >= ?, DATE_FORMAT(p.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(p.fecha_vencimiento >= ?, DATEDIFF(p.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes FROM vehiculo_permisos p JOIN vehiculos v ON v.id = p.vehiculo_id WHERE p.activo = 1 AND v.activo = 1 ORDER BY p.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT v.id AS vehiculo_id, IF(v.leasing_fecha_termino >= ?, DATE_FORMAT(v.leasing_fecha_termino, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(v.leasing_fecha_termino >= ?, DATEDIFF(v.leasing_fecha_termino, CURDATE()), NULL) AS dias_restantes , v.avisar_leasing_30d FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_terminado = 0 AND v.leasing_fecha_termino IS NOT NULL",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+    ],
+    "resultado": {
+      "dias": 30,
+      "total_vehiculos": 1,
+      "vehiculos": [
+        {
+          "conductor_id": null,
+          "conductor_nombre": null,
+          "conductor_telefono": null,
+          "empresa_id": null,
+          "empresa_nombre": null,
+          "marca": undefined,
+          "modelo": null,
+          "otros": [],
+          "papeles": [
+            {
+              "avisa": true,
+              "categoria": null,
+              "clave": "permiso",
+              "dias_restantes": null,
+              "estado": "sin_registro",
+              "fecha_vencimiento": null,
+              "registro_id": null,
+              "subtipo": null,
+            },
+            {
+              "avisa": true,
+              "categoria": null,
+              "clave": "poliza",
+              "dias_restantes": null,
+              "estado": "sin_registro",
+              "fecha_vencimiento": null,
+              "registro_id": null,
+              "subtipo": null,
+            },
+            {
+              "avisa": true,
+              "categoria": null,
+              "clave": "tecnica",
+              "dias_restantes": null,
+              "estado": "sin_registro",
+              "fecha_vencimiento": null,
+              "registro_id": null,
+              "subtipo": null,
+            },
+            {
+              "avisa": true,
+              "categoria": null,
+              "clave": "gases",
+              "dias_restantes": null,
+              "estado": "sin_registro",
+              "fecha_vencimiento": null,
+              "registro_id": null,
+              "subtipo": null,
+            },
+            {
+              "avisa": true,
+              "categoria": null,
+              "clave": "mantencion",
+              "dias_restantes": null,
+              "estado": "sin_registro",
+              "fecha_vencimiento": null,
+              "registro_id": null,
+              "subtipo": null,
+            },
+          ],
+          "patente": undefined,
+          "peor_dias": null,
+          "requiere_accion": 0,
+          "tipo": null,
+          "vehiculo_id": 50,
+          "vencidos": 0,
+        },
+      ],
+    },
+  },
+  "vencidas": {
+    "consultas": [
+      [
+        "SELECT v.patente, v.marca, v.modelo, s.tipo AS elemento, s.fecha_vencimiento, DATEDIFF(CURDATE(), s.fecha_vencimiento) AS dias_vencida, 'seguro' AS categoria FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 AND s.fecha_vencimiento < CURDATE()",
+        undefined,
+      ],
+      [
+        "SELECT v.patente, v.marca, v.modelo, r.tipo AS elemento, r.fecha_vencimiento, DATEDIFF(CURDATE(), r.fecha_vencimiento) AS dias_vencida, 'revision' AS categoria FROM vehiculo_revisiones r JOIN vehiculos v ON v.id = r.vehiculo_id WHERE r.activo = 1 AND v.activo = 1 AND r.fecha_vencimiento < CURDATE()",
+        undefined,
+      ],
+      [
+        "SELECT CONCAT(t.nombres, ' ', t.apellido_paterno) AS nombre, t.rut, t.licencia_conducir, t.licencia_vencimiento AS fecha_vencimiento, DATEDIFF(CURDATE(), t.licencia_vencimiento) AS dias_vencida, 'licencia' AS categoria FROM trabajadores t WHERE t.activo = 1 AND t.licencia_vencimiento IS NOT NULL AND t.licencia_vencimiento < CURDATE()",
+        undefined,
+      ],
+    ],
+    "resultado": {
+      "licencias": [
+        {
+          "id": 50,
+          "nombre_archivo": "cert.pdf",
+          "ruta_archivo": "vehiculos/7/cert.pdf",
+          "vehiculo_id": 7,
+        },
+      ],
+      "revisiones": [
+        {
+          "id": 50,
+          "nombre_archivo": "cert.pdf",
+          "ruta_archivo": "vehiculos/7/cert.pdf",
+          "vehiculo_id": 7,
+        },
+      ],
+      "seguros": [
+        {
+          "id": 50,
+          "nombre_archivo": "cert.pdf",
+          "ruta_archivo": "vehiculos/7/cert.pdf",
+          "vehiculo_id": 7,
+        },
+      ],
+      "total": 3,
+    },
+  },
+  "vencimientos": {
+    "consultas": [
+      [
+        "SELECT 'documento' AS categoria, x.id, x.vehiculo_id, x.categoria AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_documentos x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'revision' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_revisiones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'mantencion' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_proxima AS fecha_vencimiento, DATEDIFF(x.fecha_proxima, CURDATE()) AS dias_restantes FROM vehiculo_mantenciones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_proxima IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_proxima >= ? AND x.fecha_proxima <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'seguro' AS categoria, s.id, s.vehiculo_id, s.tipo AS subtipo, v.patente, v.marca, v.modelo, s.fecha_vencimiento, DATEDIFF(s.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 AND s.fecha_vencimiento IS NOT NULL AND s.fecha_vencimiento >= ? AND s.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY) AND v.avisar_alerta_seguro = 1",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'permiso' AS categoria, p.id, p.vehiculo_id, 'permiso_circulacion' AS subtipo, v.patente, v.marca, v.modelo, p.fecha_vencimiento, DATEDIFF(p.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_permisos p JOIN vehiculos v ON v.id = p.vehiculo_id WHERE p.activo = 1 AND v.activo = 1 AND p.fecha_vencimiento IS NOT NULL AND p.fecha_vencimiento >= ? AND p.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'leasing' AS categoria, v.id, v.id AS vehiculo_id, 'fin_leasing' AS subtipo, v.patente, v.marca, v.modelo, v.leasing_fecha_termino AS fecha_vencimiento, DATEDIFF(v.leasing_fecha_termino, CURDATE()) AS dias_restantes FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_fecha_termino IS NOT NULL AND v.leasing_terminado = 0 AND v.avisar_leasing_30d = 1 AND v.leasing_fecha_termino >= ? AND v.leasing_fecha_termino <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+    ],
+    "resultado": {
+      "dias": 30,
+      "items": [],
+      "por_vencer": 0,
+      "total": 0,
+      "vencidos": 0,
+    },
+  },
+  "vencimientos15": {
+    "consultas": [
+      [
+        "SELECT 'documento' AS categoria, x.id, x.vehiculo_id, x.categoria AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_documentos x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          15,
+        ],
+      ],
+      [
+        "SELECT 'revision' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_revisiones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          15,
+        ],
+      ],
+      [
+        "SELECT 'mantencion' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_proxima AS fecha_vencimiento, DATEDIFF(x.fecha_proxima, CURDATE()) AS dias_restantes FROM vehiculo_mantenciones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_proxima IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_proxima >= ? AND x.fecha_proxima <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          15,
+        ],
+      ],
+      [
+        "SELECT 'seguro' AS categoria, s.id, s.vehiculo_id, s.tipo AS subtipo, v.patente, v.marca, v.modelo, s.fecha_vencimiento, DATEDIFF(s.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 AND s.fecha_vencimiento IS NOT NULL AND s.fecha_vencimiento >= ? AND s.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY) AND v.avisar_alerta_seguro = 1",
+        [
+          "2000-01-01",
+          15,
+        ],
+      ],
+      [
+        "SELECT 'permiso' AS categoria, p.id, p.vehiculo_id, 'permiso_circulacion' AS subtipo, v.patente, v.marca, v.modelo, p.fecha_vencimiento, DATEDIFF(p.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_permisos p JOIN vehiculos v ON v.id = p.vehiculo_id WHERE p.activo = 1 AND v.activo = 1 AND p.fecha_vencimiento IS NOT NULL AND p.fecha_vencimiento >= ? AND p.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          15,
+        ],
+      ],
+      [
+        "SELECT 'leasing' AS categoria, v.id, v.id AS vehiculo_id, 'fin_leasing' AS subtipo, v.patente, v.marca, v.modelo, v.leasing_fecha_termino AS fecha_vencimiento, DATEDIFF(v.leasing_fecha_termino, CURDATE()) AS dias_restantes FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_fecha_termino IS NOT NULL AND v.leasing_terminado = 0 AND v.avisar_leasing_30d = 1 AND v.leasing_fecha_termino >= ? AND v.leasing_fecha_termino <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          15,
+        ],
+      ],
+    ],
+    "resultado": {
+      "dias": 15,
+      "items": [],
+      "por_vencer": 0,
+      "total": 0,
+      "vencidos": 0,
+    },
+  },
+}
+`;
+
+exports[`vencimientos, papeles y alertas sin avisar_30d (migración pendiente) repite la consulta sin ese dato 1`] = `
+{
+  "papeles": {
+    "consultas": [
+      [
+        "SELECT v.*, c.nombre AS conductor_nombre, c.telefono AS conductor_telefono, ev.nombre AS empresa_nombre FROM vehiculos v LEFT JOIN conductores c ON c.id = v.conductor_id LEFT JOIN empresas_vehiculos ev ON ev.id = v.empresa_id WHERE v.activo = 1 ORDER BY v.patente ASC",
+        undefined,
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.categoria AS subtipo, IF(x.fecha_vencimiento >= ?, DATE_FORMAT(x.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_vencimiento >= ?, DATEDIFF(x.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_documentos x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.categoria AS subtipo, IF(x.fecha_vencimiento >= ?, DATE_FORMAT(x.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_vencimiento >= ?, DATEDIFF(x.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes FROM vehiculo_documentos x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.tipo AS subtipo, IF(x.fecha_vencimiento >= ?, DATE_FORMAT(x.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_vencimiento >= ?, DATEDIFF(x.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_revisiones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.tipo AS subtipo, IF(x.fecha_vencimiento >= ?, DATE_FORMAT(x.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_vencimiento >= ?, DATEDIFF(x.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes FROM vehiculo_revisiones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.tipo AS subtipo, IF(x.fecha_proxima >= ?, DATE_FORMAT(x.fecha_proxima, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_proxima >= ?, DATEDIFF(x.fecha_proxima, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_mantenciones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.tipo AS subtipo, IF(x.fecha_proxima >= ?, DATE_FORMAT(x.fecha_proxima, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_proxima >= ?, DATEDIFF(x.fecha_proxima, CURDATE()), NULL) AS dias_restantes FROM vehiculo_mantenciones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT s.id, s.vehiculo_id, s.tipo AS subtipo, IF(s.fecha_vencimiento >= ?, DATE_FORMAT(s.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(s.fecha_vencimiento >= ?, DATEDIFF(s.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 ORDER BY s.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT p.id, p.vehiculo_id, 'permiso_circulacion' AS subtipo, IF(p.fecha_vencimiento >= ?, DATE_FORMAT(p.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(p.fecha_vencimiento >= ?, DATEDIFF(p.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes FROM vehiculo_permisos p JOIN vehiculos v ON v.id = p.vehiculo_id WHERE p.activo = 1 AND v.activo = 1 ORDER BY p.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT v.id AS vehiculo_id, IF(v.leasing_fecha_termino >= ?, DATE_FORMAT(v.leasing_fecha_termino, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(v.leasing_fecha_termino >= ?, DATEDIFF(v.leasing_fecha_termino, CURDATE()), NULL) AS dias_restantes , v.avisar_leasing_30d FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_terminado = 0 AND v.leasing_fecha_termino IS NOT NULL",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+    ],
+    "resultado": {
+      "dias": 30,
+      "total_vehiculos": 1,
+      "vehiculos": [],
+    },
+  },
+  "vencimientos": {
+    "consultas": [
+      [
+        "SELECT 'documento' AS categoria, x.id, x.vehiculo_id, x.categoria AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_documentos x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'documento' AS categoria, x.id, x.vehiculo_id, x.categoria AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_documentos x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'revision' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_revisiones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'revision' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_revisiones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'mantencion' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_proxima AS fecha_vencimiento, DATEDIFF(x.fecha_proxima, CURDATE()) AS dias_restantes FROM vehiculo_mantenciones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_proxima IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_proxima >= ? AND x.fecha_proxima <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'mantencion' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_proxima AS fecha_vencimiento, DATEDIFF(x.fecha_proxima, CURDATE()) AS dias_restantes FROM vehiculo_mantenciones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_proxima IS NOT NULL AND x.fecha_proxima >= ? AND x.fecha_proxima <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'seguro' AS categoria, s.id, s.vehiculo_id, s.tipo AS subtipo, v.patente, v.marca, v.modelo, s.fecha_vencimiento, DATEDIFF(s.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 AND s.fecha_vencimiento IS NOT NULL AND s.fecha_vencimiento >= ? AND s.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY) AND v.avisar_alerta_seguro = 1",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'permiso' AS categoria, p.id, p.vehiculo_id, 'permiso_circulacion' AS subtipo, v.patente, v.marca, v.modelo, p.fecha_vencimiento, DATEDIFF(p.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_permisos p JOIN vehiculos v ON v.id = p.vehiculo_id WHERE p.activo = 1 AND v.activo = 1 AND p.fecha_vencimiento IS NOT NULL AND p.fecha_vencimiento >= ? AND p.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'leasing' AS categoria, v.id, v.id AS vehiculo_id, 'fin_leasing' AS subtipo, v.patente, v.marca, v.modelo, v.leasing_fecha_termino AS fecha_vencimiento, DATEDIFF(v.leasing_fecha_termino, CURDATE()) AS dias_restantes FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_fecha_termino IS NOT NULL AND v.leasing_terminado = 0 AND v.avisar_leasing_30d = 1 AND v.leasing_fecha_termino >= ? AND v.leasing_fecha_termino <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+    ],
+    "resultado": {
+      "dias": 30,
+      "items": [],
+      "por_vencer": 0,
+      "total": 0,
+      "vencidos": 0,
+    },
+  },
+}
+`;
+
+exports[`vencimientos, papeles y alertas sin avisar_alerta_seguro (migración pendiente) repite la consulta sin ese dato 1`] = `
+{
+  "papeles": {
+    "consultas": [
+      [
+        "SELECT v.*, c.nombre AS conductor_nombre, c.telefono AS conductor_telefono, ev.nombre AS empresa_nombre FROM vehiculos v LEFT JOIN conductores c ON c.id = v.conductor_id LEFT JOIN empresas_vehiculos ev ON ev.id = v.empresa_id WHERE v.activo = 1 ORDER BY v.patente ASC",
+        undefined,
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.categoria AS subtipo, IF(x.fecha_vencimiento >= ?, DATE_FORMAT(x.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_vencimiento >= ?, DATEDIFF(x.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_documentos x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.tipo AS subtipo, IF(x.fecha_vencimiento >= ?, DATE_FORMAT(x.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_vencimiento >= ?, DATEDIFF(x.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_revisiones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.tipo AS subtipo, IF(x.fecha_proxima >= ?, DATE_FORMAT(x.fecha_proxima, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_proxima >= ?, DATEDIFF(x.fecha_proxima, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_mantenciones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT s.id, s.vehiculo_id, s.tipo AS subtipo, IF(s.fecha_vencimiento >= ?, DATE_FORMAT(s.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(s.fecha_vencimiento >= ?, DATEDIFF(s.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 ORDER BY s.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT p.id, p.vehiculo_id, 'permiso_circulacion' AS subtipo, IF(p.fecha_vencimiento >= ?, DATE_FORMAT(p.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(p.fecha_vencimiento >= ?, DATEDIFF(p.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes FROM vehiculo_permisos p JOIN vehiculos v ON v.id = p.vehiculo_id WHERE p.activo = 1 AND v.activo = 1 ORDER BY p.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT v.id AS vehiculo_id, IF(v.leasing_fecha_termino >= ?, DATE_FORMAT(v.leasing_fecha_termino, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(v.leasing_fecha_termino >= ?, DATEDIFF(v.leasing_fecha_termino, CURDATE()), NULL) AS dias_restantes , v.avisar_leasing_30d FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_terminado = 0 AND v.leasing_fecha_termino IS NOT NULL",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+    ],
+    "resultado": {
+      "dias": 30,
+      "total_vehiculos": 1,
+      "vehiculos": [],
+    },
+  },
+  "vencimientos": {
+    "consultas": [
+      [
+        "SELECT 'documento' AS categoria, x.id, x.vehiculo_id, x.categoria AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_documentos x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'revision' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_revisiones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'mantencion' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_proxima AS fecha_vencimiento, DATEDIFF(x.fecha_proxima, CURDATE()) AS dias_restantes FROM vehiculo_mantenciones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_proxima IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_proxima >= ? AND x.fecha_proxima <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'seguro' AS categoria, s.id, s.vehiculo_id, s.tipo AS subtipo, v.patente, v.marca, v.modelo, s.fecha_vencimiento, DATEDIFF(s.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 AND s.fecha_vencimiento IS NOT NULL AND s.fecha_vencimiento >= ? AND s.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY) AND v.avisar_alerta_seguro = 1",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'seguro' AS categoria, s.id, s.vehiculo_id, s.tipo AS subtipo, v.patente, v.marca, v.modelo, s.fecha_vencimiento, DATEDIFF(s.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 AND s.fecha_vencimiento IS NOT NULL AND s.fecha_vencimiento >= ? AND s.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'permiso' AS categoria, p.id, p.vehiculo_id, 'permiso_circulacion' AS subtipo, v.patente, v.marca, v.modelo, p.fecha_vencimiento, DATEDIFF(p.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_permisos p JOIN vehiculos v ON v.id = p.vehiculo_id WHERE p.activo = 1 AND v.activo = 1 AND p.fecha_vencimiento IS NOT NULL AND p.fecha_vencimiento >= ? AND p.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'leasing' AS categoria, v.id, v.id AS vehiculo_id, 'fin_leasing' AS subtipo, v.patente, v.marca, v.modelo, v.leasing_fecha_termino AS fecha_vencimiento, DATEDIFF(v.leasing_fecha_termino, CURDATE()) AS dias_restantes FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_fecha_termino IS NOT NULL AND v.leasing_terminado = 0 AND v.avisar_leasing_30d = 1 AND v.leasing_fecha_termino >= ? AND v.leasing_fecha_termino <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+    ],
+    "resultado": {
+      "dias": 30,
+      "items": [],
+      "por_vencer": 0,
+      "total": 0,
+      "vencidos": 0,
+    },
+  },
+}
+`;
+
+exports[`vencimientos, papeles y alertas sin avisar_leasing_30d (migración pendiente) repite la consulta sin ese dato 1`] = `
+{
+  "papeles": {
+    "consultas": [
+      [
+        "SELECT v.*, c.nombre AS conductor_nombre, c.telefono AS conductor_telefono, ev.nombre AS empresa_nombre FROM vehiculos v LEFT JOIN conductores c ON c.id = v.conductor_id LEFT JOIN empresas_vehiculos ev ON ev.id = v.empresa_id WHERE v.activo = 1 ORDER BY v.patente ASC",
+        undefined,
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.categoria AS subtipo, IF(x.fecha_vencimiento >= ?, DATE_FORMAT(x.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_vencimiento >= ?, DATEDIFF(x.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_documentos x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.tipo AS subtipo, IF(x.fecha_vencimiento >= ?, DATE_FORMAT(x.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_vencimiento >= ?, DATEDIFF(x.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_revisiones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.tipo AS subtipo, IF(x.fecha_proxima >= ?, DATE_FORMAT(x.fecha_proxima, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_proxima >= ?, DATEDIFF(x.fecha_proxima, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_mantenciones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT s.id, s.vehiculo_id, s.tipo AS subtipo, IF(s.fecha_vencimiento >= ?, DATE_FORMAT(s.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(s.fecha_vencimiento >= ?, DATEDIFF(s.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 ORDER BY s.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT p.id, p.vehiculo_id, 'permiso_circulacion' AS subtipo, IF(p.fecha_vencimiento >= ?, DATE_FORMAT(p.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(p.fecha_vencimiento >= ?, DATEDIFF(p.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes FROM vehiculo_permisos p JOIN vehiculos v ON v.id = p.vehiculo_id WHERE p.activo = 1 AND v.activo = 1 ORDER BY p.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT v.id AS vehiculo_id, IF(v.leasing_fecha_termino >= ?, DATE_FORMAT(v.leasing_fecha_termino, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(v.leasing_fecha_termino >= ?, DATEDIFF(v.leasing_fecha_termino, CURDATE()), NULL) AS dias_restantes , v.avisar_leasing_30d FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_terminado = 0 AND v.leasing_fecha_termino IS NOT NULL",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT v.id AS vehiculo_id, IF(v.leasing_fecha_termino >= ?, DATE_FORMAT(v.leasing_fecha_termino, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(v.leasing_fecha_termino >= ?, DATEDIFF(v.leasing_fecha_termino, CURDATE()), NULL) AS dias_restantes FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_terminado = 0 AND v.leasing_fecha_termino IS NOT NULL",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+    ],
+    "resultado": {
+      "dias": 30,
+      "total_vehiculos": 1,
+      "vehiculos": [],
+    },
+  },
+  "vencimientos": {
+    "consultas": [
+      [
+        "SELECT 'documento' AS categoria, x.id, x.vehiculo_id, x.categoria AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_documentos x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'revision' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_revisiones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'mantencion' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_proxima AS fecha_vencimiento, DATEDIFF(x.fecha_proxima, CURDATE()) AS dias_restantes FROM vehiculo_mantenciones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_proxima IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_proxima >= ? AND x.fecha_proxima <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'seguro' AS categoria, s.id, s.vehiculo_id, s.tipo AS subtipo, v.patente, v.marca, v.modelo, s.fecha_vencimiento, DATEDIFF(s.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 AND s.fecha_vencimiento IS NOT NULL AND s.fecha_vencimiento >= ? AND s.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY) AND v.avisar_alerta_seguro = 1",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'permiso' AS categoria, p.id, p.vehiculo_id, 'permiso_circulacion' AS subtipo, v.patente, v.marca, v.modelo, p.fecha_vencimiento, DATEDIFF(p.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_permisos p JOIN vehiculos v ON v.id = p.vehiculo_id WHERE p.activo = 1 AND v.activo = 1 AND p.fecha_vencimiento IS NOT NULL AND p.fecha_vencimiento >= ? AND p.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'leasing' AS categoria, v.id, v.id AS vehiculo_id, 'fin_leasing' AS subtipo, v.patente, v.marca, v.modelo, v.leasing_fecha_termino AS fecha_vencimiento, DATEDIFF(v.leasing_fecha_termino, CURDATE()) AS dias_restantes FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_fecha_termino IS NOT NULL AND v.leasing_terminado = 0 AND v.avisar_leasing_30d = 1 AND v.leasing_fecha_termino >= ? AND v.leasing_fecha_termino <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'leasing' AS categoria, v.id, v.id AS vehiculo_id, 'fin_leasing' AS subtipo, v.patente, v.marca, v.modelo, v.leasing_fecha_termino AS fecha_vencimiento, DATEDIFF(v.leasing_fecha_termino, CURDATE()) AS dias_restantes FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_fecha_termino IS NOT NULL AND v.leasing_terminado = 0 AND v.leasing_fecha_termino >= ? AND v.leasing_fecha_termino <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+    ],
+    "resultado": {
+      "dias": 30,
+      "items": [],
+      "por_vencer": 0,
+      "total": 0,
+      "vencidos": 0,
+    },
+  },
+}
+`;
+
+exports[`vencimientos, papeles y alertas sin c.telefono (migración pendiente) repite la consulta sin ese dato 1`] = `
+{
+  "papeles": {
+    "consultas": [
+      [
+        "SELECT v.*, c.nombre AS conductor_nombre, c.telefono AS conductor_telefono, ev.nombre AS empresa_nombre FROM vehiculos v LEFT JOIN conductores c ON c.id = v.conductor_id LEFT JOIN empresas_vehiculos ev ON ev.id = v.empresa_id WHERE v.activo = 1 ORDER BY v.patente ASC",
+        undefined,
+      ],
+      [
+        "SELECT v.*, c.nombre AS conductor_nombre, ev.nombre AS empresa_nombre FROM vehiculos v LEFT JOIN conductores c ON c.id = v.conductor_id LEFT JOIN empresas_vehiculos ev ON ev.id = v.empresa_id WHERE v.activo = 1 ORDER BY v.patente ASC",
+        undefined,
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.categoria AS subtipo, IF(x.fecha_vencimiento >= ?, DATE_FORMAT(x.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_vencimiento >= ?, DATEDIFF(x.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_documentos x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.tipo AS subtipo, IF(x.fecha_vencimiento >= ?, DATE_FORMAT(x.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_vencimiento >= ?, DATEDIFF(x.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_revisiones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.tipo AS subtipo, IF(x.fecha_proxima >= ?, DATE_FORMAT(x.fecha_proxima, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_proxima >= ?, DATEDIFF(x.fecha_proxima, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_mantenciones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT s.id, s.vehiculo_id, s.tipo AS subtipo, IF(s.fecha_vencimiento >= ?, DATE_FORMAT(s.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(s.fecha_vencimiento >= ?, DATEDIFF(s.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 ORDER BY s.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT p.id, p.vehiculo_id, 'permiso_circulacion' AS subtipo, IF(p.fecha_vencimiento >= ?, DATE_FORMAT(p.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(p.fecha_vencimiento >= ?, DATEDIFF(p.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes FROM vehiculo_permisos p JOIN vehiculos v ON v.id = p.vehiculo_id WHERE p.activo = 1 AND v.activo = 1 ORDER BY p.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT v.id AS vehiculo_id, IF(v.leasing_fecha_termino >= ?, DATE_FORMAT(v.leasing_fecha_termino, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(v.leasing_fecha_termino >= ?, DATEDIFF(v.leasing_fecha_termino, CURDATE()), NULL) AS dias_restantes , v.avisar_leasing_30d FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_terminado = 0 AND v.leasing_fecha_termino IS NOT NULL",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+    ],
+    "resultado": {
+      "dias": 30,
+      "total_vehiculos": 1,
+      "vehiculos": [],
+    },
+  },
+  "vencimientos": {
+    "consultas": [
+      [
+        "SELECT 'documento' AS categoria, x.id, x.vehiculo_id, x.categoria AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_documentos x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'revision' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_revisiones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'mantencion' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_proxima AS fecha_vencimiento, DATEDIFF(x.fecha_proxima, CURDATE()) AS dias_restantes FROM vehiculo_mantenciones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_proxima IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_proxima >= ? AND x.fecha_proxima <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'seguro' AS categoria, s.id, s.vehiculo_id, s.tipo AS subtipo, v.patente, v.marca, v.modelo, s.fecha_vencimiento, DATEDIFF(s.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 AND s.fecha_vencimiento IS NOT NULL AND s.fecha_vencimiento >= ? AND s.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY) AND v.avisar_alerta_seguro = 1",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'permiso' AS categoria, p.id, p.vehiculo_id, 'permiso_circulacion' AS subtipo, v.patente, v.marca, v.modelo, p.fecha_vencimiento, DATEDIFF(p.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_permisos p JOIN vehiculos v ON v.id = p.vehiculo_id WHERE p.activo = 1 AND v.activo = 1 AND p.fecha_vencimiento IS NOT NULL AND p.fecha_vencimiento >= ? AND p.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'leasing' AS categoria, v.id, v.id AS vehiculo_id, 'fin_leasing' AS subtipo, v.patente, v.marca, v.modelo, v.leasing_fecha_termino AS fecha_vencimiento, DATEDIFF(v.leasing_fecha_termino, CURDATE()) AS dias_restantes FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_fecha_termino IS NOT NULL AND v.leasing_terminado = 0 AND v.avisar_leasing_30d = 1 AND v.leasing_fecha_termino >= ? AND v.leasing_fecha_termino <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+    ],
+    "resultado": {
+      "dias": 30,
+      "items": [],
+      "por_vencer": 0,
+      "total": 0,
+      "vencidos": 0,
+    },
+  },
+}
+`;
+
+exports[`vencimientos, papeles y alertas sin leasing_fecha_termino (migración pendiente) repite la consulta sin ese dato 1`] = `
+{
+  "papeles": {
+    "consultas": [
+      [
+        "SELECT v.*, c.nombre AS conductor_nombre, c.telefono AS conductor_telefono, ev.nombre AS empresa_nombre FROM vehiculos v LEFT JOIN conductores c ON c.id = v.conductor_id LEFT JOIN empresas_vehiculos ev ON ev.id = v.empresa_id WHERE v.activo = 1 ORDER BY v.patente ASC",
+        undefined,
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.categoria AS subtipo, IF(x.fecha_vencimiento >= ?, DATE_FORMAT(x.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_vencimiento >= ?, DATEDIFF(x.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_documentos x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.tipo AS subtipo, IF(x.fecha_vencimiento >= ?, DATE_FORMAT(x.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_vencimiento >= ?, DATEDIFF(x.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_revisiones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT x.id, x.vehiculo_id, x.tipo AS subtipo, IF(x.fecha_proxima >= ?, DATE_FORMAT(x.fecha_proxima, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(x.fecha_proxima >= ?, DATEDIFF(x.fecha_proxima, CURDATE()), NULL) AS dias_restantes , x.avisar_30d FROM vehiculo_mantenciones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 ORDER BY x.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT s.id, s.vehiculo_id, s.tipo AS subtipo, IF(s.fecha_vencimiento >= ?, DATE_FORMAT(s.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(s.fecha_vencimiento >= ?, DATEDIFF(s.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 ORDER BY s.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT p.id, p.vehiculo_id, 'permiso_circulacion' AS subtipo, IF(p.fecha_vencimiento >= ?, DATE_FORMAT(p.fecha_vencimiento, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(p.fecha_vencimiento >= ?, DATEDIFF(p.fecha_vencimiento, CURDATE()), NULL) AS dias_restantes FROM vehiculo_permisos p JOIN vehiculos v ON v.id = p.vehiculo_id WHERE p.activo = 1 AND v.activo = 1 ORDER BY p.id DESC",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT v.id AS vehiculo_id, IF(v.leasing_fecha_termino >= ?, DATE_FORMAT(v.leasing_fecha_termino, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(v.leasing_fecha_termino >= ?, DATEDIFF(v.leasing_fecha_termino, CURDATE()), NULL) AS dias_restantes , v.avisar_leasing_30d FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_terminado = 0 AND v.leasing_fecha_termino IS NOT NULL",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+      [
+        "SELECT v.id AS vehiculo_id, IF(v.leasing_fecha_termino >= ?, DATE_FORMAT(v.leasing_fecha_termino, '%Y-%m-%d'), NULL) AS fecha_vencimiento, IF(v.leasing_fecha_termino >= ?, DATEDIFF(v.leasing_fecha_termino, CURDATE()), NULL) AS dias_restantes FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_terminado = 0 AND v.leasing_fecha_termino IS NOT NULL",
+        [
+          "2000-01-01",
+          "2000-01-01",
+        ],
+      ],
+    ],
+    "resultado": {
+      "dias": 30,
+      "total_vehiculos": 1,
+      "vehiculos": [],
+    },
+  },
+  "vencimientos": {
+    "consultas": [
+      [
+        "SELECT 'documento' AS categoria, x.id, x.vehiculo_id, x.categoria AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_documentos x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'revision' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_vencimiento, DATEDIFF(x.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_revisiones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_vencimiento IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_vencimiento >= ? AND x.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'mantencion' AS categoria, x.id, x.vehiculo_id, x.tipo AS subtipo, v.patente, v.marca, v.modelo, x.fecha_proxima AS fecha_vencimiento, DATEDIFF(x.fecha_proxima, CURDATE()) AS dias_restantes FROM vehiculo_mantenciones x JOIN vehiculos v ON v.id = x.vehiculo_id WHERE x.activo = 1 AND v.activo = 1 AND x.fecha_proxima IS NOT NULL AND x.avisar_30d = 1 AND x.fecha_proxima >= ? AND x.fecha_proxima <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'seguro' AS categoria, s.id, s.vehiculo_id, s.tipo AS subtipo, v.patente, v.marca, v.modelo, s.fecha_vencimiento, DATEDIFF(s.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_seguros s JOIN vehiculos v ON v.id = s.vehiculo_id WHERE s.activo = 1 AND v.activo = 1 AND s.fecha_vencimiento IS NOT NULL AND s.fecha_vencimiento >= ? AND s.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY) AND v.avisar_alerta_seguro = 1",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'permiso' AS categoria, p.id, p.vehiculo_id, 'permiso_circulacion' AS subtipo, v.patente, v.marca, v.modelo, p.fecha_vencimiento, DATEDIFF(p.fecha_vencimiento, CURDATE()) AS dias_restantes FROM vehiculo_permisos p JOIN vehiculos v ON v.id = p.vehiculo_id WHERE p.activo = 1 AND v.activo = 1 AND p.fecha_vencimiento IS NOT NULL AND p.fecha_vencimiento >= ? AND p.fecha_vencimiento <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'leasing' AS categoria, v.id, v.id AS vehiculo_id, 'fin_leasing' AS subtipo, v.patente, v.marca, v.modelo, v.leasing_fecha_termino AS fecha_vencimiento, DATEDIFF(v.leasing_fecha_termino, CURDATE()) AS dias_restantes FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_fecha_termino IS NOT NULL AND v.leasing_terminado = 0 AND v.avisar_leasing_30d = 1 AND v.leasing_fecha_termino >= ? AND v.leasing_fecha_termino <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+      [
+        "SELECT 'leasing' AS categoria, v.id, v.id AS vehiculo_id, 'fin_leasing' AS subtipo, v.patente, v.marca, v.modelo, v.leasing_fecha_termino AS fecha_vencimiento, DATEDIFF(v.leasing_fecha_termino, CURDATE()) AS dias_restantes FROM vehiculos v WHERE v.activo = 1 AND v.es_leasing = 1 AND v.leasing_fecha_termino IS NOT NULL AND v.leasing_terminado = 0 AND v.leasing_fecha_termino >= ? AND v.leasing_fecha_termino <= DATE_ADD(CURDATE(), INTERVAL ? DAY)",
+        [
+          "2000-01-01",
+          30,
+        ],
+      ],
+    ],
+    "resultado": {
+      "dias": 30,
+      "items": [],
+      "por_vencer": 0,
+      "total": 0,
+      "vencidos": 0,
+    },
+  },
+}
+`;
