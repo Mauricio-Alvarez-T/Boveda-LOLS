@@ -1,8 +1,10 @@
 import React from 'react';
-import { ArrowRight, Clock, CheckCircle2, Truck, PackageCheck, XCircle, Ban, PackageOpen } from 'lucide-react';
+import { ArrowRight, Truck } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import type { Transferencia } from '../../types/entities';
 import { formatBodegaNombreResponsable } from '../../utils/formatBodega';
+// Estados y tipos de flujo: la tabla es una sola y vive en utils/statusConfig.ts.
+import { transferenciaEstadoConfig as estadoConfig, tipoFlujoConfig } from '../../utils/statusConfig';
 import { Cargando, Skeleton } from '../ui/Skeleton';
 
 interface Props {
@@ -16,44 +18,6 @@ interface Props {
     /** Abre el modo Histórico (tabla paginada con todo). */
     onVerHistorico?: () => void;
 }
-
-// Paleta simplificada: verde (aprobada/recibida), rojo (pendiente/rechazada), gris para el resto.
-const NEUTRAL = 'bg-muted text-muted-foreground border-border dark:bg-muted dark:text-muted-foreground dark:border-border';
-const GREEN   = 'bg-green-100 text-green-700 border-green-200 dark:bg-green-500/15 dark:text-green-300 dark:border-green-800/60';
-const RED     = 'bg-red-100 text-red-700 border-red-200 dark:bg-red-500/15 dark:text-red-300 dark:border-red-800/60';
-
-export const estadoConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
-    pendiente:         { label: 'Pendiente',       color: RED,     icon: Clock },
-    aprobada:          { label: 'Aprobada',         color: GREEN,   icon: CheckCircle2 },
-    en_transito:       { label: 'En Tránsito',      color: NEUTRAL, icon: Truck },
-    recepcion_parcial: { label: 'Entrega en curso', color: NEUTRAL, icon: PackageOpen },
-    recibida:          { label: 'Recibida',         color: GREEN,   icon: PackageCheck },
-    rechazada:         { label: 'Rechazada',        color: RED,     icon: XCircle },
-    cancelada:         { label: 'Cancelada',        color: NEUTRAL, icon: Ban },
-};
-
-// Tipo de flujo: todos en gris neutro (la info secundaria no necesita color).
-const FLUJO_NEUTRAL = 'bg-muted text-muted-foreground border-border';
-export const tipoFlujoConfig: Record<string, { label: string; color: string }> = {
-    solicitud:            { label: 'Solicitud',        color: FLUJO_NEUTRAL },
-    solicitud_materiales: { label: 'Mat. construcción', color: FLUJO_NEUTRAL },
-    push_directo:         { label: 'Push directo',     color: FLUJO_NEUTRAL },
-    intra_bodega:         { label: 'Intra-bodega',     color: FLUJO_NEUTRAL },
-    intra_obra:           { label: 'Intra-obra',       color: FLUJO_NEUTRAL },
-    orden_gerencia:       { label: 'Orden gerencia',   color: FLUJO_NEUTRAL },
-    devolucion:           { label: 'Devolución',       color: FLUJO_NEUTRAL },
-};
-
-/** Color del borde izquierdo: verde/rojo/gris — alineado con la paleta simplificada */
-const BORDER_LEFT_COLOR: Record<string, string> = {
-    pendiente:         'border-l-red-400',
-    aprobada:          'border-l-green-500',
-    en_transito:       'border-l-border',
-    recepcion_parcial: 'border-l-border',
-    recibida:          'border-l-green-500',
-    rechazada:         'border-l-red-400',
-    cancelada:         'border-l-border',
-};
 
 const TransferenciasList: React.FC<Props> = ({
     transferencias, loading, selectedId, onSelect,
@@ -101,7 +65,7 @@ const TransferenciasList: React.FC<Props> = ({
                             || '—';
                         const isSelected = t.id === selectedId;
                         const fechaStr = new Date(t.fecha_solicitud).toLocaleDateString('es-CL', { day: '2-digit', month: 'short' });
-                        const borderLeft = BORDER_LEFT_COLOR[t.estado] || 'border-l-gray-300';
+                        const borderLeft = estadoConfig[t.estado]?.borderLeft || 'border-l-gray-300';
                         const flujo = t.tipo_flujo && t.tipo_flujo !== 'solicitud'
                             ? tipoFlujoConfig[t.tipo_flujo] || null
                             : null;
@@ -127,7 +91,7 @@ const TransferenciasList: React.FC<Props> = ({
                                     )}>
                                         {t.codigo}
                                     </span>
-                                    <span className={cn("text-caption font-bold px-1.5 py-0.5 rounded border leading-none shrink-0", cfg.color)}>
+                                    <span className={cn("text-caption font-bold px-1.5 py-0.5 rounded border leading-none shrink-0", cfg.classes)}>
                                         {cfg.label}
                                     </span>
                                     <span className="text-label text-muted-foreground/60 tabular-nums ml-auto shrink-0">

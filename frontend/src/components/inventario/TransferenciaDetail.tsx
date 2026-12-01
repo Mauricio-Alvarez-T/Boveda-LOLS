@@ -4,7 +4,7 @@ import {
     ChevronLeft, XCircle, AlertTriangle, MessageSquare, Users,
     MapPin, X as XIcon, ShoppingBag, History, ChevronDown, ChevronUp,
 } from 'lucide-react';
-import { estadoConfig, tipoFlujoConfig } from './TransferenciasList';
+import { transferenciaEstadoConfig as estadoConfig, tipoFlujoConfig } from '../../utils/statusConfig';
 import TransferenciaActionsMenu from './TransferenciaActionsMenu';
 import type { Transferencia, TransferenciaItem, TransferenciaRecepcion } from '../../types/entities';
 import { useItemDetail } from '../../hooks/inventario/useItemDetail';
@@ -106,7 +106,7 @@ const TransferenciaDetail: React.FC<Props> = ({
     const itemsCustom: TransferenciaItemCustom[] = (t as { items_custom?: TransferenciaItemCustom[] }).items_custom || [];
     const cfg = estadoConfig[t.estado] || estadoConfig.pendiente;
     const itemDetail = useItemDetail();
-    const Icon = cfg.icon;
+    const Icon = cfg.icon as React.ElementType;
 
     const { origen, destino } = transferenciaRoute(t);
 
@@ -237,7 +237,7 @@ const TransferenciaDetail: React.FC<Props> = ({
                     <div className="flex items-center gap-2 flex-wrap">
                         <h2 className="text-lg font-black text-brand-dark tracking-tight">{t.codigo}</h2>
                         {t.tipo_flujo && t.tipo_flujo !== 'solicitud' && (
-                            <span className={cn("text-caption font-bold px-1.5 py-0.5 rounded-md border", (tipoFlujoConfig[t.tipo_flujo] || tipoFlujoConfig.solicitud).color)}>
+                            <span className={cn("text-caption font-bold px-1.5 py-0.5 rounded-md border", (tipoFlujoConfig[t.tipo_flujo] || tipoFlujoConfig.solicitud).classes)}>
                                 {(tipoFlujoConfig[t.tipo_flujo] || tipoFlujoConfig.solicitud).label}
                             </span>
                         )}
@@ -254,7 +254,7 @@ const TransferenciaDetail: React.FC<Props> = ({
                     )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                    <div className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold shrink-0", cfg.color)}>
+                    <div className={cn("flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-bold shrink-0", cfg.classes)}>
                         <Icon className="h-3.5 w-3.5" />
                         {cfg.label}
                     </div>
@@ -574,7 +574,7 @@ const TransferenciaDetail: React.FC<Props> = ({
                     <h4 className="text-base font-black text-brand-dark truncate">{t.codigo}</h4>
                     <p className="text-label text-muted-foreground truncate">{origen} → {destino}</p>
                 </div>
-                <span className={cn("hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-label font-bold shrink-0", cfg.color)}>
+                <span className={cn("hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-label font-bold shrink-0", cfg.classes)}>
                     <Icon className="h-3 w-3" /> {cfg.label}
                 </span>
                 {actionsMenu}
