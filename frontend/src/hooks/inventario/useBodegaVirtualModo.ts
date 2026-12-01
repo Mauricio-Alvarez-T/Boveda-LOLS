@@ -5,7 +5,7 @@ import type { BodegaVirtualModo } from './useInventarioData';
 /**
  * Modo de visibilidad de la Bodega Virtual (mig 099), POR USUARIO:
  *   ocultar (default) → mostrar (sin sumar) → sumar → ocultar → ...
- * Persistido en localStorage con clave por usuario (patrón useDashboardLayout),
+ * Persistido en localStorage con una clave por usuario,
  * para que lo que active un usuario no cambie lo que ven los demás.
  */
 

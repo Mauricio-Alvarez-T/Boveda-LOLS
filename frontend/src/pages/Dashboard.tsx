@@ -10,7 +10,6 @@ import type { ApiResponse } from '../types';
 import { cn } from '../utils/cn';
 import { useSetCentroMovil, useSetPageHeader } from '../context/PageHeaderContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { useDashboardLayout } from '../hooks/useDashboardLayout';
 import { Button } from '../components/ui/Button';
 import { CheckSquare, FileText, FileWarning, Package, RefreshCw, SearchCheck, Truck, UserPlus } from 'lucide-react';
 
@@ -202,8 +201,6 @@ const Dashboard: React.FC = () => {
     const permisos = user?.permisos ?? [];
     const superAdmin = esSuperAdmin(user);
     const canInventario = permisos.includes('inventario.ver');
-    // El WidgetRegistry solo expresa permisos de 2 niveles (modulo.accion), así que este
-    // widget se gatea directo con la clave granular (mismo criterio que canInventario).
     const canActividades = permisos.includes('asistencia.actividades_sugeridas.ver');
 
     // Solicitudes de ingreso pendientes (ficha digital): mismo store que el badge de
@@ -234,11 +231,6 @@ const Dashboard: React.FC = () => {
     ), [canRegistrarEntregas, alertasDocs.alertas, lotes.pendientes]);
     // Impresos que aún no van en ningún lote (la cifra de la cabecera de Documentos físicos). Solo RRHH.
     const [impresosSinAsignar, setImpresosSinAsignar] = useState<number | null>(null);
-    const { visibleWidgets } = useDashboardLayout(user?.id ?? 0, permisos);
-
-    // Widgets que el usuario puede ver (gating por permiso granular). El layout es
-    // fijo; el permiso decide qué zonas se montan, no el orden.
-    const shown = useMemo(() => new Set(visibleWidgets.map(w => w.id)), [visibleWidgets]);
 
     // ─── Fetch Data (reutilizable para el botón refrescar) ───
     // Turno de la última petición (2026-10-20): al entrar, el resumen se pedía con «todas las obras» antes
@@ -413,9 +405,10 @@ const Dashboard: React.FC = () => {
     const ready = !loading && !!data;
     // Fundido de datos solo si antes se vio el contorno (hooks/useAparecer).
     const aparece = useAparecer(!ready);
-    const showFaltas = shown.has('absence_alerts');
-    const showVencVehiculos = shown.has('vehiculo_vencimientos');
-    const showRanking = shown.has('obra_ranking') && selectedObra == null; // solo ámbito "Todas"
+    // El layout es fijo: el permiso decide qué zonas se montan, no el orden.
+    const showFaltas = permisos.includes('asistencia.ver');
+    const showVencVehiculos = permisos.includes('vehiculos.ver');
+    const showRanking = permisos.includes('trabajadores.ver') && selectedObra == null; // solo ámbito "Todas"
 
     // Pendientes que no son asistencia (documentos por vencer, contratos de 10 meses): van al detalle de Gestiones.
     const otrasTareas = useMemo(
