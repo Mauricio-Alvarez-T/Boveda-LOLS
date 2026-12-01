@@ -21,7 +21,7 @@ describe('Excel del Análisis (referencia)', () => {
     });
     it('trabajador sin costo ni horas extra', () => {
         const t = datos.trabajador;
-        const d = { ...t, costo: null, asistencia: { ...t.asistencia, horas_extra: null, serie: t.asistencia.serie.map(({ horas_extra: _h, ...m }: Record<string, unknown>) => m) } };
+        const d = { ...t, costo: null, asistencia: { ...t.asistencia, horas_extra: null, serie: t.asistencia.serie.map((m: Record<string, unknown>) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== 'horas_extra'))) } };
         expect(tablasDe('trabajador', d as never)).toMatchSnapshot();
     });
 });
