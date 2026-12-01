@@ -1,31 +1,20 @@
 import React, { useState } from 'react';
-import { PackageCheck } from 'lucide-react';
 import { Button } from '../../ui/Button';
 
 /**
  * Panel de recepción del flujo "Solicitud de Materiales" (sin tabla de ítems:
- * solo observación + parcial/total). Extraído de TransferenciaDetail.tsx (Fase 1).
+ * solo observación + parcial/total). Va dentro de un Modal, que pone el título y el marco.
  */
 const MaterialesRecepcionPanel: React.FC<{
     loading: boolean;
     onConfirm: (observacion: string, tipo: 'parcial' | 'total') => void;
     onCancel: () => void;
-    /** En modal: el Modal aporta título y marco → no renderiza su card de color ni su header propio. */
-    embedded?: boolean;
     /** Si ya hubo viajes previos (estado recepcion_parcial), ajusta los textos. */
     yaIniciada?: boolean;
-}> = ({ loading, onConfirm, onCancel, embedded = false, yaIniciada = false }) => {
+}> = ({ loading, onConfirm, onCancel, yaIniciada = false }) => {
     const [obs, setObs] = useState('');
     return (
-        <div className={embedded
-            ? "space-y-3"
-            : "shrink-0 border border-blue-200 bg-blue-50/30 dark:border-blue-900 dark:bg-blue-950/20 rounded-xl p-4 mb-4 space-y-3"}>
-            {!embedded && (
-                <div className="flex items-center gap-2">
-                    <PackageCheck className="h-4 w-4 text-blue-700 dark:text-blue-400" />
-                    <h4 className="text-sm font-bold text-blue-800 dark:text-blue-300">Registrar entrega</h4>
-                </div>
-            )}
+        <div className="space-y-3">
             <p className="text-label text-muted-foreground">
                 Registra lo que llegó en este viaje. Si la entrega viene en <strong>varios viajes</strong>, usa
                 {' '}<strong>"Registrar viaje"</strong> (la solicitud queda abierta y queda el registro con tu nombre);

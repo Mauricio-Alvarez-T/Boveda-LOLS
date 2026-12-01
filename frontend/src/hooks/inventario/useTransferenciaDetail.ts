@@ -51,10 +51,6 @@ export function useTransferenciaDetail({
         hasPermission('inventario.transferencias.aprobar') &&
         (!isSolicitante || hasBypass);
     const canRechazar = canAprobar;
-    const canDespachar =
-        t.estado === 'aprobada' &&
-        hasPermission('inventario.transferencias.despachar') &&
-        (!isAprobador || hasBypass);
     // Bodeguero (usuarios.bodega_id): solo puede actuar en recepción sobre TRFs
     // DESTINADAS a su bodega. Backend valida igual (403, defensa en profundidad).
     const esOtraBodega = userBodegaId != null && (t as any).destino_bodega_id !== userBodegaId;
@@ -96,7 +92,6 @@ export function useTransferenciaDetail({
     // Respaldo disponible en TODO el ciclo, incl. estados terminales (rechazada/
     // cancelada) — el mensaje incluye el motivo + quién, dejando evidencia de la transición.
     const canCompartirWhatsApp = ['pendiente', 'aprobada', 'en_transito', 'recepcion_parcial', 'recibida', 'rechazada', 'cancelada'].includes(t.estado);
-    const hasActions = canAprobar || canRechazar || canDespachar || canRecibir || canRechazarRecepcion || canCancelar || canCompartirWhatsApp;
 
     // ── Inline form states ──
     const [activeForm, setActiveForm] = useState<'aprobar' | 'rechazar' | 'rechazar_recepcion' | 'recibir' | null>(null);
@@ -198,8 +193,8 @@ export function useTransferenciaDetail({
         confirmMermaOpen, setConfirmMermaOpen,
         rejectMotivo, setRejectMotivo,
         // permisos / SoD
-        canAprobar, canRechazar, canDespachar, canRecibir, canRechazarRecepcion, canCancelar,
-        canCompartirWhatsApp, hasActions,
+        canAprobar, canRechazar, canRecibir, canRechazarRecepcion, canCancelar,
+        canCompartirWhatsApp,
         showSodBannerSolicitante, showSodBannerAprobador, showSodBannerTransportista,
         // helpers puros
         pendientePorItem,

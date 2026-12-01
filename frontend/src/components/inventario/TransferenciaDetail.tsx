@@ -33,24 +33,6 @@ import { AprobarForm } from './transferencia-detail/AprobarForm';
 import { ActivityLog } from './transferencia-detail/ActivityLog';
 import { FotoThumbnail } from './transferencia-detail/FotoThumbnail';
 
-// ════════════════════════════════════════════════════════════════════
-// Los paneles interactivos del flujo "Solicitud de Materiales" (aprobación y
-// recepción) se movieron a ./transferencia-detail/ (refactor Fase 1).
-// ════════════════════════════════════════════════════════════════════
-// (tipos Mat* movidos junto a MaterialesAprobacionPanel)
-
-// (MaterialesAprobacionPanel movido a ./transferencia-detail/MaterialesAprobacionPanel.tsx)
-
-// (MaterialesRecepcionPanel movido a ./transferencia-detail/MaterialesRecepcionPanel.tsx)
-
-// ── Helpers read-only del flujo "Solicitud de Materiales" ──
-// Columna izquierda del detalle ("Lo que se pide"). Solo lectura: no edita
-// nada ni participa en el payload de aprobación. Estilo fila tipo Vehículos.
-// (MatEmpty, MatRequestRow y DetailSection movidos a ./transferencia-detail/MaterialesReadonly.tsx)
-
-// StockLocation se movió a hooks/inventario/useTransferenciaDetail.ts (refactor Fase 1)
-// y se importa arriba — sigue usándose en Props y en los handlers del JSX.
-
 interface Props {
     transferencia: Transferencia;
     obras: { id: number; nombre: string }[];
@@ -86,9 +68,6 @@ interface Props {
     /** Sube una foto OPCIONAL a una recepción ya creada (best-effort, no bloquea el flujo). */
     onUploadFotoRecepcion?: (transferenciaId: number, recepcionId: number, file: File) => Promise<boolean>;
 }
-
-// ── Timeline: 3 steps (no "Despachada") ──
-// STEPS/STEP_INDEX viven ahora en ./transferencia-detail/TransferenciaTimeline.tsx
 
 // Auditoría 4.2: usar helper centralizado de fechas (utils/fechas.ts) para formato día/mes/año.
 const fmtDate = (d: string | null) => fmtFecha(d);
@@ -226,13 +205,6 @@ const TransferenciaDetail: React.FC<Props> = ({
             isPendiente={t.estado === 'pendiente'}
         />
     );
-
-    // ── Inline form states ──
-    // (Estado de formularios, helpers de recepción y los 3 efectos se movieron al
-    //  hook useTransferenciaDetail — ver el destructure de arriba. Refactor Fase 1.)
-
-    // ── Timeline ──
-    // estado/stepper → <TransferenciaTimeline> (computa activeStep/terminada internamente)
 
     // Nota: `correcto` y `observacion` del state se mantienen en el shape por
     // back-compat con onRecibir(), pero ya no se exponen en UI tras el rediseño
@@ -479,18 +451,6 @@ const TransferenciaDetail: React.FC<Props> = ({
             {/* ════════════════════════════════════════════════
                 ── APPROVAL FORM — splits multi-origen + quick-fix ──
                ════════════════════════════════════════════════ */}
-            {activeForm === 'aprobar' && items.length === 0 && (
-                <MaterialesAprobacionPanel
-                    items={itemsCustom}
-                    obras={obras}
-                    loading={actionLoading}
-                    onConfirm={async (edits, nuevos) => {
-                        const ok = await onAprobar({ items: [], items_custom: edits, items_custom_nuevos: nuevos });
-                        if (ok) setActiveForm(null);
-                    }}
-                    onCancel={() => setActiveForm(null)}
-                />
-            )}
             {activeForm === 'aprobar' && items.length > 0 && (
                 <AprobarForm
                     items={items}
@@ -570,17 +530,6 @@ const TransferenciaDetail: React.FC<Props> = ({
                   · Recepción Total   → estado recibida, cierra el flujo, gaps =
                     discrepancia.
                ════════════════════════════════════════════ */}
-            {activeForm === 'recibir' && items.length === 0 && (
-                <MaterialesRecepcionPanel
-                    loading={actionLoading}
-                    yaIniciada={t.estado === 'recepcion_parcial'}
-                    onConfirm={async (obs, tipo) => {
-                        const ok = await onRecibir([], tipo, obs);
-                        if (ok) setActiveForm(null);
-                    }}
-                    onCancel={() => setActiveForm(null)}
-                />
-            )}
             {activeForm === 'recibir' && items.length > 0 && (
                 <RecibirForm
                     items={items}
@@ -730,7 +679,6 @@ const TransferenciaDetail: React.FC<Props> = ({
             {/* ── MODALES (solo flujo materiales) ── */}
             <Modal isOpen={activeForm === 'aprobar'} onClose={() => setActiveForm(null)} title="Revisar y aprobar materiales" size="lg">
                 <MaterialesAprobacionPanel
-                    embedded
                     items={itemsCustom}
                     obras={obras}
                     loading={actionLoading}
@@ -744,7 +692,6 @@ const TransferenciaDetail: React.FC<Props> = ({
 
             <Modal isOpen={activeForm === 'recibir'} onClose={() => setActiveForm(null)} title={t.estado === 'recepcion_parcial' ? 'Registrar otro viaje' : 'Registrar entrega'} size="md">
                 <MaterialesRecepcionPanel
-                    embedded
                     loading={actionLoading}
                     yaIniciada={t.estado === 'recepcion_parcial'}
                     onConfirm={async (obs, tipo) => {

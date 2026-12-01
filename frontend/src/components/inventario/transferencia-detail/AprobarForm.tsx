@@ -218,9 +218,6 @@ export const AprobarForm: React.FC<{
             total, stockTotal, sinStock,
             error: errorPorSplit || excedeSolicitada,
             completo, parcial, vacio,
-            // ¿Se puede "cubrir con lo disponible"?
-            puedeCubrirTodo: stockTotal >= ai.cantidad_solicitada,
-            maxDisponible: Math.min(stockTotal, ai.cantidad_solicitada),
         };
     });
 
