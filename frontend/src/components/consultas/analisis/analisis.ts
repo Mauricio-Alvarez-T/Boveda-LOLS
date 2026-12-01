@@ -1,8 +1,4 @@
-/**
- * Análisis de trabajadores (Gestiones → «Análisis», mig 163) — tipos de GET /api/analisis-trabajadores/* y
- * lógica PURA de la pantalla: rangos rápidos, query, formatos, destinos «ir al detalle» y tablas para el Excel.
- * Reglas: docs/reglas/rrhh-trabajadores.md § Análisis de trabajadores.
- */
+/** Análisis de trabajadores: tipos de la API y lógica PURA (rangos, query, formatos, «ir al detalle», tablas del Excel). Reglas: rrhh-trabajadores.md § Análisis. */
 
 import { coincide, indexar, ranking, tokenizar, type TrabajadorIndexado } from '../../../utils/busquedaTrabajadores';
 
@@ -17,8 +13,6 @@ export const PESTANAS: { key: PestanaAnalisis; label: string }[] = [
     { key: 'trabajador', label: 'Por trabajador' },
 ];
 
-// ─── URL (`?tab=analisis&vista=…&trabajador=…`) ─────────────────────────────────────────────────
-
 export const PARAM_VISTA = 'vista';
 export const PARAM_TRABAJADOR = 'trabajador';
 
@@ -32,8 +26,6 @@ export function trabajadorDesdeUrl(v: string | null | undefined): number | null 
     return v && Number.isInteger(n) && n > 0 ? n : null;
 }
 
-// ─── Respuestas ─────────────────────────────────────────────────────────────────────────────────
-
 export interface FiltrosAplicados {
     desde: string; hasta: string; fecha_desde: string; fecha_hasta: string;
     empresa_id: number | null; obra_id: number | null; cargo_id: number | null; categoria: string | null;
@@ -46,14 +38,9 @@ export interface Grupo { id: number | string | null; etiqueta: string; n: number
 export interface Conteo { etiqueta: string; n: number }
 
 export interface DotacionApi extends Base {
-    activos: number;
-    variacion: { desde: number; hasta: number };
+    activos: number; variacion: { desde: number; hasta: number }; en_obra_finalizada: number;
     serie: { mes: string; dotacion: number; ingresos: number; reingresos: number; parcial: boolean }[];
-    por_obra: Grupo[];
-    en_obra_finalizada: number;
-    por_empresa: Grupo[];
-    por_cargo: Grupo[];
-    por_categoria: Grupo[];
+    por_obra: Grupo[]; por_empresa: Grupo[]; por_cargo: Grupo[]; por_categoria: Grupo[];
 }
 
 export interface RotacionApi extends Base {
@@ -101,8 +88,6 @@ export interface CostosApi extends Base {
     cargos_sin_dato: Grupo[];
     por_cargo: GrupoCosto[]; por_obra: GrupoCosto[]; por_empresa: GrupoCosto[];
 }
-
-// ─── Costo de cada obra desde su inicio (pedido Daphne 2026-12-01) ────────────────────────────────
 
 /** Mes de una obra. `arriendo` null sin permiso de Inventario; `otros` null sin Costos de obra. */
 export interface MesCostoObra { mes: string; sueldos: number; arriendo: number | null; otros: number | null; total: number; acumulado: number }
@@ -183,8 +168,6 @@ export function tablasCostoObras(d: CostoObrasApi): Tabla[] {
     return tablas;
 }
 
-// ─── Por trabajador ───
-
 /** Fila de GET /analisis-trabajadores/personas (buscador). */
 export interface Persona {
     id: number; rut: string | null; nombres: string | null; apellido_paterno: string | null; apellido_materno: string | null;
@@ -237,11 +220,11 @@ export interface DatosPorPestana {
     dotacion: DotacionApi; rotacion: RotacionApi; asistencia: AsistenciaApi; perfil: PerfilApi; costos: CostosApi; trabajador: TrabajadorApi;
 }
 
+/** Iniciales de un nombre (2 letras). */
+export const iniciales = (nombre: string) => nombre.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase() ?? '').join('');
 /** «Nombres Apellido Apellido». */
 export const nombreCompleto = (p: Pick<Persona, 'nombres' | 'apellido_paterno' | 'apellido_materno'>): string =>
     [p.nombres, p.apellido_paterno, p.apellido_materno].filter(Boolean).join(' ').trim() || 'Sin nombre';
-
-// ─── Buscador de personas ───
 
 export interface PersonaIndexada { persona: Persona; idx: TrabajadorIndexado }
 
@@ -263,8 +246,6 @@ export function buscarPersonas(indice: PersonaIndexada[], q: string, max = 8): P
         .slice(0, max)
         .map(({ x }) => x.persona);
 }
-
-// ─── Vistos recientemente (por usuario, en este navegador) ───
 
 export interface Reciente { id: number; nombre: string; detalle: string }
 export const CLAVE_RECIENTES = 'boveda.analisis.recientes.';
@@ -296,16 +277,8 @@ export function guardarRecientes(userId: number | string | null | undefined, lis
 export const fechaCorta = (ymd: string | null | undefined): string =>
     (ymd ? `${ymd.slice(8, 10)}-${ymd.slice(5, 7)}-${ymd.slice(0, 4)}` : '—');
 
-// ─── Filtros ────────────────────────────────────────────────────────────────────────────────────
-
-export interface FiltrosAnalisis {
-    desde: string; // 'YYYY-MM'
-    hasta: string;
-    empresa_id: string;
-    obra_id: string;
-    cargo_id: string;
-    categoria: string;
-}
+/** desde/hasta = 'YYYY-MM'; el resto, ids o '' (sin filtro). */
+export interface FiltrosAnalisis { desde: string; hasta: string; empresa_id: string; obra_id: string; cargo_id: string; categoria: string }
 
 export type RangoRapido = '12m' | 'anio' | 'anio_pasado' | '24m';
 export const RANGOS: { key: RangoRapido; label: string }[] = [
@@ -356,8 +329,6 @@ export function paramsApi(f: FiltrosAnalisis): Record<string, string> {
 export const filtrosActivos = (f: FiltrosAnalisis): number =>
     [f.empresa_id, f.obra_id, f.cargo_id, f.categoria].filter(Boolean).length;
 
-// ─── Formatos ───────────────────────────────────────────────────────────────────────────────────
-
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const MESES_LARGO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -380,8 +351,6 @@ export function fmtDuracion(dias: number | null | undefined): string {
 /** Rango para títulos: 'dic 25 – nov 26' o 'noviembre 2026' si es un mes. */
 export const textoRango = (desde: string, hasta: string): string =>
     (desde === hasta ? mesLargo(desde) : `${mesLargo(desde)} a ${mesLargo(hasta)}`);
-
-// ─── Ir al detalle (grilla de Trabajadores) ────────────────────────────────────────────────────
 
 export type Dimension = 'obra' | 'empresa' | 'cargo' | 'categoria';
 const PARAM: Record<Dimension, string> = { obra: 'obra_id', empresa: 'empresa_id', cargo: 'cargo_id', categoria: 'categoria' };
@@ -407,17 +376,9 @@ export function destinoGrilla(
     return p;
 }
 
-// ─── Tablas (Excel y vista en tabla) ───────────────────────────────────────────────────────────
-
 export type Celda = string | number | null;
-export interface Tabla {
-    nombre: string;
-    columnas: string[];
-    filas: Celda[][];
-    /** Índices de columnas con formato de pesos / porcentaje. */
-    pesos?: number[];
-    pct?: number[];
-}
+/** Una hoja del Excel (y la vista «Tabla»); `pesos`/`pct` = índices de columnas con ese formato. */
+export interface Tabla { nombre: string; columnas: string[]; filas: Celda[][]; pesos?: number[]; pct?: number[] }
 
 const conTotal = (nombre: string, xs: { etiqueta: string; n: number }[], col = 'Trabajadores'): Tabla => ({
     nombre, columnas: ['', col], filas: xs.map(x => [x.etiqueta, x.n]),

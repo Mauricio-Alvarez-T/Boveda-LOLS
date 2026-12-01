@@ -717,39 +717,31 @@ Endpoints `GET /api/analisis-trabajadores/costos/obras[/:id]` (`costoObras.servi
 - **Arriendo ocioso**: arriendo mensual de hoy de obras finalizadas con stock o en curso sin asistencia hace más de
   30 días (solo si alguna vez tomaron asistencia). «Ver stock» abre Inventario → Stock con la obra elegida (si cerró,
   Obras Finalizadas).
-- Pantalla `CostoObras.tsx`: KPIs, arriendo ocioso, obras en curso (barra apilada sueldos/arriendo/otros, barra de
-  presupuesto, ritmo) y finalizadas a pedido; tocar una obra la despliega con el gasto por mes, sueldos por cargo,
-  arriendo por categoría e ítems que más han costado. Excel de la pestaña: hojas «Costo por obra», «Costo por obra y
-  mes» y «Arriendo ocioso» (`tablasCostoObras`).
+- **Vistas de Costos** (dueño 2026-12-01: «accesible mediante filtro», no una página larga): selector
+  `?costo=hoy|obras|ociosos` junto a los filtros. **Costo de hoy** = el estimado mensual de la dotación actual
+  (`/costos`); **Por obra** = `CostoObras.tsx` con KPIs, selector En curso / Finalizadas, barra apilada
+  sueldos/arriendo/otros, barra de presupuesto y ritmo; tocar una obra la despliega (gasto por mes, sueldos por cargo,
+  arriendo por categoría, ítems que más han costado); **Arriendo ocioso** (solo con `inventario.resumen.ver_valores`)
+  = KPI + lista con «Ver stock». En Costos no se muestran los meses (no aplican); en Por obra y Ociosos tampoco cargo ni
+  categoría. Cada vista pide solo su endpoint. **Excel = la vista visible**: Hoy → hojas de costos; Por obra → «Costo
+  por obra» + «Costo por obra y mes»; Ociosos → «Arriendo ocioso» (`tablasCostoObras`).
 
 **Archivos**: `backend/src/services/analisisTrabajadores.service.js` (consultas, una tras otra: pool de 10),
 `backend/src/utils/analisisCalculos.js` (puro), `backend/src/routes/analisis-trabajadores.routes.js`
 (`/api/analisis-trabajadores/{dotacion,rotacion,asistencia,perfil,costos,personas,trabajador/:id}`),
 `frontend/src/components/consultas/analisis/` (`analisis.ts` puro + tablas del Excel, `graficos.tsx`,
-`excelAnalisis.ts` perezoso, `AnalisisTrabajadores.tsx` cargado con `React.lazy`, `PanelTrabajador.tsx`,
-`BuscadorPersona.tsx`). Colores de categorías: tokens `--serie-1..4` de `index.css`. Tests:
+`excelAnalisis.ts` perezoso, `AnalisisTrabajadores.tsx` cargado con `React.lazy`, `PanelTrabajador.tsx`, `CostoObras.tsx`,
+`BuscadorPersona.tsx`, `useCarga.ts`). Colores de categorías: tokens `--serie-1..4` de `index.css`. Tests:
 `backend/tests/analisis_trabajadores.test.js`, `analisis.test.ts`.
 
-**Diseño (2026-11-30, dueño: «más diseño a la vista de Análisis»)** — todo en `graficos.tsx`:
-- Pestañas con ícono **arriba** de los filtros; rango rápido en control segmentado; selects con ícono y borde verde
-  suave cuando filtran.
-- Cada pestaña abre con `EncabezadoPanel`: título grande + la pregunta que responde + «Viendo: …» (filtros vigentes).
-- KPI = tarjeta blanca con borde, tile de ícono (ámbar solo si `tono="aviso"` y > 0) y **minigráfico** del rango
-  (`tendencia`, SVG propio, decorativo: la tabla de la tarjeta trae el dato).
-- Rankings (`BarrasH`) en **HTML**, no recharts: nombre completo arriba, barra fina de 8 px sobre riel neutro, valor y
-  `participacion` (% del total) a la derecha; las filas clicables son botones. «Otras» va en gris.
-- `ListaPersonas`: iniciales (top 3 en tinta oscura), barra relativa al primero, chevron.
-- Series de línea = área con degradado y punto solo en el último mes; las tasas (rotación, ausentismo) en azul
-  `--brand-secondary`, las cantidades en verde.
-- Tarjetas en dos columnas **tipo mampostería** (`Rejilla` con `columns-2`): una lista corta no deja hueco al lado de una larga.
-- Tablas de «Tabla» con encabezado verde + texto blanco (excepción de encabezados del DS).
-- **Color (dueño 2026-11-30: «métele más color, da pena»)** — excepción pedida al «neutro» del DS, solo en Análisis:
-  paleta `colores.ts` (`PALETA`: verde, azul, violeta, cian, naranja, rosa, ámbar, rojo, neutro). Cada KPI y tarjeta
-  lleva `color`: círculo SÓLIDO con ícono blanco (como el Inicio), franja de 4 px arriba, cifra en rampa 700/300,
-  tinte suave en degradado (KPI) y minigráfico/barras/rankings del mismo color (las barras lo heredan de la
-  tarjeta por contexto). Cada pestaña tiene su color en el encabezado (Dotación verde, Rotación violeta,
-  Asistencia azul, Perfil ámbar, Costos cian). Significado que se mantiene: `tono="aviso"` = ámbar si hay algo y
-  verde si está en 0; rojo solo para «No recontratar».
+**Diseño** (2026-11-30; simplificado y **neutro** el 2026-12-01, el dueño descartó la pasada de color) — piezas en
+`graficos.tsx`: pestañas con ícono sobre los filtros; rango rápido y vistas de Costos en control segmentado;
+encabezado con la pregunta de cada pestaña y «Viendo: …»; KPI blanco con tile gris (ámbar `tono="aviso"`, rojo
+`tono="malo"`, solo si > 0) y minigráfico del rango; rankings `BarrasH` en HTML (barra verde LOLS, «Otras» en gris,
+`participacion` = % del total); `ListaPersonas` con iniciales; series en verde LOLS y las tasas en azul
+`--brand-secondary`; tarjetas en mampostería (`Rejilla`); «Tabla» lee los formatos (`pesos`/`pct`) de la misma
+`Tabla` del Excel. Carga única `useCarga` (caché por URL+params, sin carreras, error por estado HTTP).
+Excel con referencia de datos reales de staging: `analisis.golden.test.ts` + `__fixtures__/staging.json`.
 
 ## Saldo de vacaciones (feriado legal, mig 164 — 2026-11-30)
 
