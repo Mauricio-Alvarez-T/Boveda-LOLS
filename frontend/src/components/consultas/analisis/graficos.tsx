@@ -185,9 +185,12 @@ export const Kpi: React.FC<{
                 {onVer && <ArrowUpRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground opacity-50 transition-opacity duration-200 group-hover:opacity-100 group-hover:text-brand-primary" />}
             </span>
             <span className="mt-3 flex w-full items-end justify-between gap-2">
-                {/* Montos largos ($752.888.416) bajan de tamaño en vez de cortarse: un monto nunca se abrevia. */}
-                <span className={cn('block min-w-0 break-words font-bold tabular-nums leading-none tracking-tight',
-                    (cifra?.length ?? 0) > 9 ? 'text-title-sm sm:text-title' : 'text-title sm:text-headline', p.cifra)}>
+                {/* Montos largos ($752.888.416) se achican según el ancho de la tarjeta (container query) en vez de
+                    cortarse o partirse: un monto nunca se abrevia. */}
+                <span className={cn('block min-w-0 whitespace-nowrap font-bold tabular-nums leading-none tracking-tight',
+                    (cifra?.length ?? 0) > 9
+                        ? 'text-base @[9rem]:text-lg @[11rem]:text-title-sm @[13rem]:text-title @[16rem]:text-headline'
+                        : 'text-title sm:text-headline', p.cifra)}>
                     {cifra ?? <NumeroRodante value={n as number} />}
                 </span>
                 {tendencia && <Minigrafico valores={tendencia} color={c} />}
@@ -195,7 +198,7 @@ export const Kpi: React.FC<{
             {detalle && <span className="mt-2 block text-sm leading-snug text-muted-foreground">{detalle}</span>}
         </>
     );
-    const base = cn('relative flex min-w-0 flex-col items-start overflow-hidden rounded-3xl border border-border bg-card bg-gradient-to-br to-transparent to-60% p-4 pt-5 text-left sm:p-5 sm:pt-6', p.tinte);
+    const base = cn('@container relative flex min-w-0 flex-col items-start overflow-hidden rounded-3xl border border-border bg-card bg-gradient-to-br to-transparent to-60% p-4 pt-5 text-left sm:p-5 sm:pt-6', p.tinte);
     const conFranja = (<>
         <span aria-hidden className={cn('pointer-events-none absolute inset-x-0 top-0 h-1', p.franja)} />
         {contenido}
