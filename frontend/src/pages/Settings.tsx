@@ -1,17 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
-    Settings,
-    Building2,
-    HardHat,
-    Briefcase,
-    FileText,
-    Users,
-    Shield,
-    CheckSquare,
-    AlertTriangle,
-    Clock,
-    Mail,
-    Truck
+    Settings, Building2, HardHat, Briefcase, FileText, Users, Shield, CheckSquare, AlertTriangle, Clock, Mail, Truck,
+    UserCog, Package, Warehouse, Wrench, Archive, Bell, Banknote, Lock, FileWarning,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { cn } from '../utils/cn';
@@ -21,20 +11,14 @@ import api from '../services/api';
 import { CrudTable } from '../components/ui/CrudTable';
 import type { ColumnDef } from '../components/ui/CrudTable';
 import { IconButton } from '../components/ui/IconButton';
-import { Chip } from '../components/ui/Chip';
+import { Chip, type ChipTone } from '../components/ui/Chip';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { fmtMoney } from '../utils/format';
 import type { Empresa, Obra, Cargo, CargoSueldo, Conductor, TipoDocumento, EstadoAsistencia, TipoAusencia, CategoriaInventario, Bodega, ItemInventario } from '../types/entities';
 
 interface UserData {
-    id: number;
-    nombre: string;
-    email: string;
-    rol_id: number;
-    rol_nombre?: string;
-    obra_id?: number | null;
-    obra_nombre?: string;
-    activo: boolean;
+    id: number; nombre: string; email: string; rol_id: number; rol_nombre?: string;
+    obra_id?: number | null; obra_nombre?: string; activo: boolean;
 }
 
 import { EmpresaForm } from '../components/settings/EmpresaForm';
@@ -53,7 +37,6 @@ import ChangePasswordForm from '../components/settings/ChangePasswordForm';
 import { useSetPageHeader } from '../context/PageHeaderContext';
 import { ActivityLogsPanel } from '../components/settings/ActivityLogsPanel';
 import { FeriadosPanel } from '../components/settings/FeriadosPanel';
-import { UserCog, Package, Warehouse, Wrench, Archive, Bell, Banknote, Lock, FileWarning } from 'lucide-react';
 import { FinalizarObraModal } from '../components/obras/FinalizarObraModal';
 import { ParticipaToggle } from '../components/settings/ParticipaToggle';
 import { ChipAsistenciaObra } from '../components/settings/EditorAsistenciaObra';
@@ -72,19 +55,8 @@ import { BarraPaginada } from '../components/ui/BarraPaginada';
 
 type TabKey = 'empresas' | 'obras' | 'cargos' | 'conductores' | 'tipos_doc' | 'usuarios' | 'roles' | 'estados_asistencia' | 'tipos_ausencia' | 'horarios' | 'feriados' | 'mi_correo' | 'plantillas' | 'reportes_suscriptores' | 'avisos' | 'alertas_documentos' | 'logs' | 'seguridad' | 'cat_inventario' | 'bodegas' | 'items_inventario';
 
-interface TabDef {
-    key: TabKey;
-    label: string;
-    shortLabel?: string;
-    icon: React.ElementType;
-}
-
-interface TabGroup {
-    title: string;
-    shortTitle: string;
-    icon: React.ElementType;
-    items: TabDef[];
-}
+interface TabDef { key: TabKey; label: string; shortLabel?: string; icon: React.ElementType }
+interface TabGroup { title: string; shortTitle: string; icon: React.ElementType; items: TabDef[] }
 
 const tabGroups: TabGroup[] = [
     {
@@ -145,18 +117,18 @@ const tabGroups: TabGroup[] = [
     }
 ];
 
+/** Columna con un chip según un booleano (estado activo, sí/no). */
+const chip = (key: string, label: string, si: string, no: string, tonoSi: ChipTone = 'success', tonoNo: ChipTone = 'danger'): ColumnDef<any> => ({ // eslint-disable-line @typescript-eslint/no-explicit-any -- sirve a cualquier entidad
+    key, label, render: (v) => <Chip tone={v ? tonoSi : tonoNo} label={v ? si : no} className="text-caption" />,
+});
+
 // Column definitions for each entity
 const empresaCols: ColumnDef<Empresa>[] = [
     { key: 'rut', label: 'RUT' },
     { key: 'razon_social', label: 'Razón Social' },
     { key: 'direccion', label: 'Dirección', render: (v) => v || '—' },
     { key: 'telefono', label: 'Teléfono', render: (v) => v || '—' },
-    {
-        key: 'activo', label: 'Estado',
-        render: (v) => (
-            <Chip tone={v ? 'success' : 'danger'} label={v ? 'Activo' : 'Finiquitado'} className="text-caption" />
-        ),
-    },
+    chip('activo', 'Estado', 'Activo', 'Finiquitado'),
 ];
 
 const obraCols: ColumnDef<Obra>[] = [
@@ -181,22 +153,12 @@ const obraCols: ColumnDef<Obra>[] = [
 
 const cargoCols: ColumnDef<Cargo>[] = [
     { key: 'nombre', label: 'Nombre' },
-    {
-        key: 'activo', label: 'Estado',
-        render: (v) => (
-            <Chip tone={v ? 'success' : 'danger'} label={v ? 'Activo' : 'Finiquitado'} className="text-caption" />
-        ),
-    },
+    chip('activo', 'Estado', 'Activo', 'Finiquitado'),
 ];
 
 const conductorCols: ColumnDef<Conductor>[] = [
     { key: 'nombre', label: 'Nombre' },
-    {
-        key: 'activo', label: 'Estado',
-        render: (v) => (
-            <Chip tone={v ? 'success' : 'danger'} label={v ? 'Activo' : 'Inactivo'} className="text-caption" />
-        ),
-    },
+    chip('activo', 'Estado', 'Activo', 'Inactivo'),
 ];
 // Con vehiculos.ver se ve también el celular (mig 132; el backend no lo manda a quien no tiene ese permiso).
 const conductorColsConTelefono: ColumnDef<Conductor>[] = [
@@ -211,12 +173,7 @@ const tipoDocCols: ColumnDef<TipoDocumento>[] = [
         key: 'dias_vigencia', label: 'Vigencia',
         render: (v) => v ? `${v} días` : 'Sin vencimiento'
     },
-    {
-        key: 'obligatorio', label: 'Obligatorio',
-        render: (v) => (
-            <Chip tone={v ? 'warning' : 'neutral'} label={v ? 'Sí' : 'No'} className="text-caption" />
-        ),
-    },
+    chip('obligatorio', 'Obligatorio', 'Sí', 'No', 'warning', 'neutral'),
     {
         // Tipos del sistema (mig 110): los usa el motor de documentos Word. Solo lectura — el backend
         // responde 409 si se intenta desactivarlos, volverlos obligatorios o eliminarlos.
@@ -234,12 +191,7 @@ const usuarioCols: ColumnDef<UserData>[] = [
     { key: 'email', label: 'Email' },
     { key: 'rol_nombre', label: 'Rol', render: (v) => v || '—' },
     { key: 'obra_nombre', label: 'Obra', render: (v) => v || 'Oficina Central' },
-    {
-        key: 'activo', label: 'Estado',
-        render: (v) => (
-            <Chip tone={v ? 'success' : 'danger'} label={v ? 'Activo' : 'Finiquitado'} className="text-caption" />
-        ),
-    },
+    chip('activo', 'Estado', 'Activo', 'Finiquitado'),
 ];
 
 const estadoAsistenciaCols: ColumnDef<EstadoAsistencia>[] = [
@@ -257,32 +209,27 @@ const estadoAsistenciaCols: ColumnDef<EstadoAsistencia>[] = [
             </div>
         )
     },
-    {
-        key: 'es_presente', label: 'Cuenta como Presente', render: (v) => (
-            <Chip tone={v ? 'success' : 'neutral'} label={v ? 'Sí' : 'No'} className="text-caption" />
-        )
-    },
-    {
-        key: 'cuenta_dia_trabajado', label: 'Cuenta Día Trabajado', render: (v) => (
-            <Chip tone={v ? 'success' : 'neutral'} label={v ? 'Sí' : 'No'} className="text-caption" />
-        )
-    },
+    chip('es_presente', 'Cuenta como Presente', 'Sí', 'No', 'success', 'neutral'),
+    chip('cuenta_dia_trabajado', 'Cuenta Día Trabajado', 'Sí', 'No', 'success', 'neutral'),
 ];
 
 const tipoAusenciaCols: ColumnDef<TipoAusencia>[] = [
     { key: 'nombre', label: 'Nombre' },
-    {
-        key: 'es_justificada', label: 'Justificada', render: (v) => (
-            <Chip tone={v ? 'success' : 'danger'} label={v ? 'Sí' : 'No'} className="text-caption" />
-        )
-    },
-    {
-        key: 'activo', label: 'Estado',
-        render: (v) => (
-            <Chip tone={v ? 'success' : 'danger'} label={v ? 'Activo' : 'Finiquitado'} className="text-caption" />
-        ),
-    },
+    chip('es_justificada', 'Justificada', 'Sí', 'No'),
+    chip('activo', 'Estado', 'Activo', 'Finiquitado'),
 ];
+
+/** Secciones que son un panel con título y explicación arriba. */
+const SECCIONES: Partial<Record<TabKey, { titulo: string; texto: string; Panel: React.ComponentType }>> = {
+    mi_correo: { titulo: 'Configuración de Correo', texto: 'Guarda tu correo corporativo y contraseña una sola vez para poder enviar reportes desde Nómina & Reportes sin volver a ingresarlos.', Panel: EmailConfigForm },
+    plantillas: { titulo: 'Plantillas de Correo', texto: 'Crea y gestiona las plantillas predefinidas que aparecerán al enviar un reporte por correo.', Panel: PlantillasEmailPanel },
+    reportes_suscriptores: { titulo: 'Reportes Automáticos', texto: 'Destinatarios del reporte semanal de RRHH (contrataciones, desvinculaciones, faltas y aniversarios). Se envía automáticamente los lunes a las 08:00.', Panel: ReporteSuscriptoresPanel },
+    avisos: { titulo: 'Avisos de Novedades', texto: 'Resumen automático por email cada mañana con las novedades del día anterior (trabajadores, roles/permisos, inventario, vehículos, obras). Configura qué se vigila, el umbral y a quién llega.', Panel: AvisosPanel },
+    alertas_documentos: { titulo: 'Alertas de Documentos', texto: 'Días de aviso y crítico por tipo de documento laboral sin firmar y por lote de custodia (plan Gestiones B7). Aparecen en la Bandeja del Día y en Gestiones → Documentos físicos; no envían correo.', Panel: AlertasDocumentosPanel },
+    logs: { titulo: 'Historial de Actividad', texto: 'Registro detallado de los cambios realizados en el sistema por todos los usuarios.', Panel: ActivityLogsPanel },
+};
+/** Secciones que son solo su panel. */
+const PANELES: Partial<Record<TabKey, React.ComponentType>> = { roles: MatrizRoles, horarios: HorariosConfigPanel, feriados: FeriadosPanel, seguridad: ChangePasswordForm };
 
 /** Categorías como opciones de `PestanasElasticas` (la clave es el título del grupo). */
 const categorias = tabGroups.map(g => ({ ...g, key: g.title }));
@@ -331,11 +278,20 @@ const SettingsPage: React.FC = () => {
         }]
         : cargoCols), [puedeVerSueldo, sueldos]);
 
+    /** Permisos de una tabla: `x.crear / x.editar / x.eliminar`, o uno solo que lo gestiona todo. Sin exportar. */
+    const crud = (base: string) => ({
+        canCreate: hasPermission(`${base}.crear`), canEdit: hasPermission(`${base}.editar`), canDelete: hasPermission(`${base}.eliminar`), canExport: false,
+    });
+    const gestiona = (permiso: string) => ({ canCreate: hasPermission(permiso), canEdit: hasPermission(permiso), canDelete: hasPermission(permiso), canExport: false });
+
     /** Al elegir una categoría se abre su primera sección. */
     const irACategoria = (titulo: string) => {
         const grupo = categorias.find(g => g.key === titulo);
         if (grupo) setActiveTab(grupo.items[0].key);
     };
+
+    const seccion = SECCIONES[activeTab];
+    const Panel = PANELES[activeTab];
 
     // Find current active group for navigation
     const activeGroup = tabGroups.find(g => g.items.some(t => t.key === activeTab)) || tabGroups[0];
@@ -467,10 +423,7 @@ const SettingsPage: React.FC = () => {
                             FormComponent={EmpresaForm}
                             searchPlaceholder="Buscar por RUT o razón social..."
                             queryParams={{ activo: true }}
-                            canCreate={hasPermission('empresas.crear')}
-                            canEdit={hasPermission('empresas.editar')}
-                            canDelete={hasPermission('empresas.eliminar')}
-                            canExport={false}
+                            {...crud('empresas')}
                         />
                     )}
                     {activeTab === 'obras' && (
@@ -483,10 +436,7 @@ const SettingsPage: React.FC = () => {
                                 entityNamePlural="Obras"
                                 FormComponent={ObraForm}
                                 queryParams={{ activo: true, incluir_prueba: true, incluir_finalizadas: true }}
-                                canCreate={hasPermission('obras.crear')}
-                                canEdit={hasPermission('obras.editar')}
-                                canDelete={hasPermission('obras.eliminar')}
-                                canExport={false}
+                                {...crud('obras')}
                                 renderActions={(row) => (
                                     <div className="flex items-center gap-1 flex-wrap justify-end">
                                         {hasPermission('obras.editar') && (
@@ -527,10 +477,7 @@ const SettingsPage: React.FC = () => {
                             entityNamePlural="Cargos"
                             FormComponent={CargoForm}
                             queryParams={{ activo: true }}
-                            canCreate={hasPermission('cargos.crear')}
-                            canEdit={hasPermission('cargos.editar')}
-                            canDelete={hasPermission('cargos.eliminar')}
-                            canExport={false}
+                            {...crud('cargos')}
                             renderActions={puedeVerSueldo ? (row) => (
                                 <IconButton
                                     variant="ghost"
@@ -550,10 +497,7 @@ const SettingsPage: React.FC = () => {
                             entityNamePlural="Conductores"
                             FormComponent={ConductorForm}
                             queryParams={{ activo: true }}
-                            canCreate={hasPermission('conductores.crear')}
-                            canEdit={hasPermission('conductores.editar')}
-                            canDelete={hasPermission('conductores.eliminar')}
-                            canExport={false}
+                            {...crud('conductores')}
                         />
                     )}
                     {activeTab === 'tipos_doc' && (
@@ -564,10 +508,7 @@ const SettingsPage: React.FC = () => {
                             entityNamePlural="Tipos de Documento"
                             FormComponent={TipoDocumentoForm}
                             queryParams={{ activo: true }}
-                            canCreate={hasPermission('sistema.tipos_doc.gestionar')}
-                            canEdit={hasPermission('sistema.tipos_doc.gestionar')}
-                            canDelete={hasPermission('sistema.tipos_doc.gestionar')}
-                            canExport={false}
+                            {...gestiona('sistema.tipos_doc.gestionar')}
                         />
                     )}
                     {activeTab === 'usuarios' && (
@@ -577,10 +518,7 @@ const SettingsPage: React.FC = () => {
                             entityName="Usuario"
                             entityNamePlural="Usuarios"
                             FormComponent={UsuarioForm}
-                            canCreate={hasPermission('usuarios.crear')}
-                            canEdit={hasPermission('usuarios.editar')}
-                            canDelete={hasPermission('usuarios.eliminar')}
-                            canExport={false}
+                            {...crud('usuarios')}
                             renderActions={(row) => (
                                 <IconButton
                                     variant="ghost"
@@ -592,7 +530,6 @@ const SettingsPage: React.FC = () => {
                             )}
                         />
                     )}
-                    {activeTab === 'roles' && <MatrizRoles />}
                     {activeTab === 'estados_asistencia' && (
                         <CrudTable
                             endpoint="/estados-asistencia"
@@ -601,10 +538,7 @@ const SettingsPage: React.FC = () => {
                             entityNamePlural="Estados de Asistencia"
                             FormComponent={EstadoAsistenciaForm}
                             queryParams={{ activo: true }}
-                            canCreate={hasPermission('sistema.estados.gestionar')}
-                            canEdit={hasPermission('sistema.estados.gestionar')}
-                            canDelete={hasPermission('sistema.estados.gestionar')}
-                            canExport={false}
+                            {...gestiona('sistema.estados.gestionar')}
                         />
                     )}
                     {activeTab === 'tipos_ausencia' && (
@@ -615,74 +549,18 @@ const SettingsPage: React.FC = () => {
                             entityNamePlural="Tipos de Ausencia"
                             FormComponent={TipoAusenciaForm}
                             queryParams={{ activo: true }}
-                            canCreate={hasPermission('sistema.tipos_ausencia.gestionar')}
-                            canEdit={hasPermission('sistema.tipos_ausencia.gestionar')}
-                            canDelete={hasPermission('sistema.tipos_ausencia.gestionar')}
-                            canExport={false}
+                            {...gestiona('sistema.tipos_ausencia.gestionar')}
                         />
                     )}
-                    {activeTab === 'horarios' && (
-                        <HorariosConfigPanel />
-                    )}
-                    {activeTab === 'feriados' && (
-                        <FeriadosPanel />
-                    )}
-                    {activeTab === 'mi_correo' && (
+                    {Panel && <Panel />}
+                    {seccion && (
                         <div className="space-y-4">
                             <div>
-                                <h3 className="text-base font-semibold text-brand-dark">Configuración de Correo</h3>
-                                <p className="text-sm text-muted-foreground mt-1">Guarda tu correo corporativo y contraseña una sola vez para poder enviar reportes desde Nómina & Reportes sin volver a ingresarlos.</p>
+                                <h3 className="text-base font-semibold text-brand-dark">{seccion.titulo}</h3>
+                                <p className="text-sm text-muted-foreground mt-1">{seccion.texto}</p>
                             </div>
-                            <EmailConfigForm />
+                            <seccion.Panel />
                         </div>
-                    )}
-                    {activeTab === 'plantillas' && (
-                        <div className="space-y-4">
-                            <div>
-                                <h3 className="text-base font-semibold text-brand-dark">Plantillas de Correo</h3>
-                                <p className="text-sm text-muted-foreground mt-1">Crea y gestiona las plantillas predefinidas que aparecerán al enviar un reporte por correo.</p>
-                            </div>
-                            <PlantillasEmailPanel />
-                        </div>
-                    )}
-                    {activeTab === 'reportes_suscriptores' && (
-                        <div className="space-y-4">
-                            <div>
-                                <h3 className="text-base font-semibold text-brand-dark">Reportes Automáticos</h3>
-                                <p className="text-sm text-muted-foreground mt-1">Destinatarios del reporte semanal de RRHH (contrataciones, desvinculaciones, faltas y aniversarios). Se envía automáticamente los lunes a las 08:00.</p>
-                            </div>
-                            <ReporteSuscriptoresPanel />
-                        </div>
-                    )}
-                    {activeTab === 'avisos' && (
-                        <div className="space-y-4">
-                            <div>
-                                <h3 className="text-base font-semibold text-brand-dark">Avisos de Novedades</h3>
-                                <p className="text-sm text-muted-foreground mt-1">Resumen automático por email cada mañana con las novedades del día anterior (trabajadores, roles/permisos, inventario, vehículos, obras). Configura qué se vigila, el umbral y a quién llega.</p>
-                            </div>
-                            <AvisosPanel />
-                        </div>
-                    )}
-                    {activeTab === 'alertas_documentos' && (
-                        <div className="space-y-4">
-                            <div>
-                                <h3 className="text-base font-semibold text-brand-dark">Alertas de Documentos</h3>
-                                <p className="text-sm text-muted-foreground mt-1">Días de aviso y crítico por tipo de documento laboral sin firmar y por lote de custodia (plan Gestiones B7). Aparecen en la Bandeja del Día y en Gestiones → Documentos físicos; no envían correo.</p>
-                            </div>
-                            <AlertasDocumentosPanel />
-                        </div>
-                    )}
-                    {activeTab === 'logs' && (
-                        <div className="space-y-4">
-                            <div>
-                                <h3 className="text-base font-semibold text-brand-dark">Historial de Actividad</h3>
-                                <p className="text-sm text-muted-foreground mt-1">Registro detallado de los cambios realizados en el sistema por todos los usuarios.</p>
-                            </div>
-                            <ActivityLogsPanel />
-                        </div>
-                    )}
-                    {activeTab === 'seguridad' && (
-                        <ChangePasswordForm />
                     )}
                     {activeTab === 'cat_inventario' && (
                         <CrudTable<CategoriaInventario>
@@ -690,21 +568,13 @@ const SettingsPage: React.FC = () => {
                             columns={[
                                 { key: 'nombre', label: 'Nombre' },
                                 { key: 'orden', label: 'Orden' },
-                                {
-                                    key: 'activo', label: 'Estado',
-                                    render: (v) => (
-                                        <Chip tone={v ? 'success' : 'danger'} label={v ? 'Activo' : 'Inactivo'} className="text-caption" />
-                                    ),
-                                },
+                                chip('activo', 'Estado', 'Activo', 'Inactivo'),
                             ]}
                             entityName="Categoría"
                             entityNamePlural="Categorías de Inventario"
                             FormComponent={CategoriaInventarioForm}
                             searchPlaceholder="Buscar categoría..."
-                            canCreate={hasPermission('inventario.crear')}
-                            canEdit={hasPermission('inventario.editar')}
-                            canDelete={hasPermission('inventario.eliminar')}
-                            canExport={false}
+                            {...crud('inventario')}
                         />
                     )}
                     {activeTab === 'bodegas' && (
@@ -722,21 +592,13 @@ const SettingsPage: React.FC = () => {
                                 },
                                 { key: 'direccion', label: 'Dirección', render: (v) => v || '—' },
                                 { key: 'responsable_nombre', label: 'Responsable', render: (v) => v || '—' },
-                                {
-                                    key: 'activa', label: 'Estado',
-                                    render: (v) => (
-                                        <Chip tone={v ? 'success' : 'danger'} label={v ? 'Activa' : 'Inactiva'} className="text-caption" />
-                                    ),
-                                },
+                                chip('activa', 'Estado', 'Activa', 'Inactiva'),
                             ]}
                             entityName="Bodega"
                             entityNamePlural="Bodegas"
                             FormComponent={BodegaForm}
                             searchPlaceholder="Buscar bodega..."
-                            canCreate={hasPermission('inventario.crear')}
-                            canEdit={hasPermission('inventario.editar')}
-                            canDelete={hasPermission('inventario.eliminar')}
-                            canExport={false}
+                            {...crud('inventario')}
                             renderActions={(row) => (
                                 hasPermission('inventario.editar') ? (
                                     <div className="hidden sm:flex items-center gap-1 flex-wrap justify-end">
@@ -763,10 +625,7 @@ const SettingsPage: React.FC = () => {
                             entityNamePlural="Ítems de Inventario"
                             FormComponent={ItemInventarioForm}
                             searchPlaceholder="Buscar ítem..."
-                            canCreate={hasPermission('inventario.crear')}
-                            canEdit={hasPermission('inventario.editar')}
-                            canDelete={hasPermission('inventario.eliminar')}
-                            canExport={false}
+                            {...crud('inventario')}
                         />
                     )}
                 </motion.div>
