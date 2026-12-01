@@ -26,16 +26,24 @@ import { LeasingDetalle } from '../components/vehiculos/LeasingDetalle';
 import { VehiculosVendidos } from '../components/vehiculos/VehiculosVendidos';
 import { VencimientosBadge } from '../components/vehiculos/VencimientosBadge';
 import { useVencimientosVehiculos } from '../hooks/useVencimientosVehiculos';
-import { textoVencimiento, etiquetaVencimiento } from '../utils/vencimientos';
 import { papelDesdeUrl, tipoDocumentoDePapel, type TipoDocumentoPapel } from '../components/dashboard/widgets/fichasVehiculosInicio';
 import api from '../services/api';
 import type { Vehiculo, EmpresaVehiculo, VehiculoVenta } from '../types/entities';
+import {
+    CAMPOS_FILTRO, FILTROS_VACIOS, conteosPorEmpresa, contarFiltros, filtrarVehiculos, opcionesDeFiltro, vehiculosDeEmpresa,
+    vencimientosPorEmpresa, vencimientosPorVehiculo, type SeleccionEmpresa,
+} from '../components/vehiculos/vehiculos.modelo';
 import type { ApiResponse } from '../types';
 
 // Color neutro para el grupo "Sin empresa" (slate-400). No es una empresa real.
 const SIN_EMPRESA_COLOR = '#94a3b8';
 // Color del grupo "Vehículos vendidos" (emerald-600). Tampoco es una empresa real.
 const VENDIDOS_COLOR = '#059669';
+/** Título y opción «todas» de cada lista de filtro. */
+const ETIQUETA_FILTRO = {
+    patente: ['Patente', 'Todas las patentes'], marca: ['Marca', 'Todas las marcas'],
+    modelo: ['Modelo', 'Todos los modelos'], tipo: ['Tipo', 'Todos los tipos'],
+} as const;
 // Fondo suave a partir de un hex de 6 dígitos (~10% alpha).
 const softBg = (hex: string) => `${hex}1a`;
 /** Una cifra que todavía no llega: un trazo gris en su lugar, no un 0 falso (diseno.md §9.4, §9.17). */
@@ -64,50 +72,20 @@ const VehiculosPage: React.FC = () => {
     // empresa, así que agrupar es una pasada por una lista corta.
     const vencimientos = useVencimientosVehiculos();
 
-    /** vehiculo_id → { total, vencidos, detalle } para el badge y su tooltip. */
-    const vencPorVehiculo = useMemo(() => {
-        const m = new Map<number, { total: number; vencidos: number; detalle: string[] }>();
-        for (const it of vencimientos.items) {
-            if (it.vehiculo_id == null) continue;
-            const acc = m.get(it.vehiculo_id) ?? { total: 0, vencidos: 0, detalle: [] };
-            acc.total++;
-            if (Number(it.dias_restantes) < 0) acc.vencidos++;
-            acc.detalle.push(`${etiquetaVencimiento(it.categoria, it.subtipo)}: ${textoVencimiento(Number(it.dias_restantes)).toLowerCase()}`);
-            m.set(it.vehiculo_id, acc);
-        }
-        return m;
-    }, [vencimientos.items]);
-
-    /** empresa_id (o 'sin') → { total, vencidos }, sumando los de sus vehículos. */
-    const vencPorEmpresa = useMemo(() => {
-        const m = new Map<number | 'sin', { total: number; vencidos: number }>();
-        for (const v of vehiculos) {
-            const c = vencPorVehiculo.get(v.id);
-            if (!c) continue;
-            const key: number | 'sin' = v.empresa_id ?? 'sin';
-            const acc = m.get(key) ?? { total: 0, vencidos: 0 };
-            acc.total += c.total;
-            acc.vencidos += c.vencidos;
-            m.set(key, acc);
-        }
-        return m;
-    }, [vehiculos, vencPorVehiculo]);
+    const vencPorVehiculo = useMemo(() => vencimientosPorVehiculo(vencimientos.items), [vencimientos.items]);
+    const vencPorEmpresa = useMemo(() => vencimientosPorEmpresa(vehiculos, vencPorVehiculo), [vehiculos, vencPorVehiculo]);
 
     // Navegación de 2 niveles:
     //   null            → Nivel 1: grid de empresas
     //   EmpresaVehiculo → Nivel 2: vehículos de esa empresa
     //   'sin'           → Nivel 2: vehículos sin empresa asignada
     //   'vendidos'      → Nivel 2: historial de vehículos vendidos (compra vs. venta)
-    const [selectedEmpresa, setSelectedEmpresa] = useState<EmpresaVehiculo | 'sin' | 'vendidos' | null>(null);
+    const [selectedEmpresa, setSelectedEmpresa] = useState<SeleccionEmpresa>(null);
     // Dentro del Nivel 2, vehículo seleccionado para el panel de detalle.
     const [selected, setSelected] = useState<Vehiculo | null>(null);
 
-    // Filtro de búsqueda (patente, marca, modelo, año, tipo) — sólo Nivel 2.
-    const [filtro, setFiltro] = useState('');
-    const [filtroPatente, setFiltroPatente] = useState('');
-    const [filtroMarca, setFiltroMarca] = useState('');
-    const [filtroModelo, setFiltroModelo] = useState('');
-    const [filtroTipo, setFiltroTipo] = useState('');
+    // Filtros de búsqueda (texto libre + patente, marca, modelo, tipo) — sólo Nivel 2.
+    const [filtros, setFiltros] = useState(FILTROS_VACIOS);
     const [showFiltros, setShowFiltros] = useState(false);
 
     const [modalVehiculo, setModalVehiculo] = useState(false);
@@ -171,69 +149,13 @@ const VehiculosPage: React.FC = () => {
     // Ids de empresas activas (las que aparecen como tarjeta en el Nivel 1).
     const empresasActivasIds = useMemo(() => new Set(empresas.map(e => e.id)), [empresas]);
 
-    // Conteo de vehículos por empresa (cliente → reactivo a altas/bajas). Un vehículo
-    // cuya empresa no está activa (o es null) se cuenta como "Sin empresa", para que
-    // nunca quede inalcanzable si su empresa fue desactivada.
-    const conteos = useMemo(() => {
-        const porEmpresa = new Map<number, number>();
-        let sin = 0;
-        vehiculos.forEach(v => {
-            if (v.empresa_id != null && empresasActivasIds.has(v.empresa_id)) {
-                porEmpresa.set(v.empresa_id, (porEmpresa.get(v.empresa_id) || 0) + 1);
-            } else sin++;
-        });
-        return { porEmpresa, sin };
-    }, [vehiculos, empresasActivasIds]);
-
-    // Vehículos de la empresa activa (Nivel 2), antes de los filtros de búsqueda.
-    const vehiculosEmpresa = useMemo(() => {
-        if (!enNivel2) return [];
-        if (selectedEmpresa === 'sin') {
-            return vehiculos.filter(v => v.empresa_id == null || !empresasActivasIds.has(v.empresa_id));
-        }
-        // El grupo "vendidos" no lista vehículos activos (su panel es aparte).
-        if (selectedEmpresa === 'vendidos') return [];
-        return vehiculos.filter(v => v.empresa_id === (selectedEmpresa as EmpresaVehiculo).id);
-    }, [vehiculos, empresasActivasIds, selectedEmpresa, enNivel2]);
-
-    // Opciones únicas para los dropdowns de filtro (acotadas a la empresa activa).
-    const opcionesFiltro = useMemo(() => {
-        const patentes = Array.from(new Set(vehiculosEmpresa.map(v => v.patente))).sort();
-        const marcas   = Array.from(new Set(vehiculosEmpresa.map(v => v.marca))).sort();
-        const modelos  = Array.from(new Set(vehiculosEmpresa.map(v => v.modelo))).sort();
-        const tipos    = Array.from(new Set(vehiculosEmpresa.map(v => v.tipo))).sort();
-        return { patentes, marcas, modelos, tipos };
-    }, [vehiculosEmpresa]);
-
-    // Lista filtrada — combina texto libre + 4 dropdowns (AND entre ellos).
-    const vehiculosFiltrados = useMemo(() => {
-        const q = filtro.trim().toLowerCase();
-        return vehiculosEmpresa.filter(v => {
-            if (q && !(
-                v.patente.toLowerCase().includes(q) ||
-                v.marca.toLowerCase().includes(q) ||
-                v.modelo.toLowerCase().includes(q) ||
-                String(v.anio).includes(q) ||
-                v.tipo.toLowerCase().includes(q)
-            )) return false;
-            if (filtroPatente && v.patente !== filtroPatente) return false;
-            if (filtroMarca   && v.marca   !== filtroMarca)   return false;
-            if (filtroModelo  && v.modelo  !== filtroModelo)  return false;
-            if (filtroTipo    && v.tipo    !== filtroTipo)    return false;
-            return true;
-        });
-    }, [vehiculosEmpresa, filtro, filtroPatente, filtroMarca, filtroModelo, filtroTipo]);
-
-    const limpiarFiltros = () => {
-        setFiltro(''); setFiltroPatente(''); setFiltroMarca(''); setFiltroModelo(''); setFiltroTipo('');
-    };
-
-    const filtrosActivos =
-        (filtro.trim() ? 1 : 0) +
-        (filtroPatente ? 1 : 0) +
-        (filtroMarca ? 1 : 0) +
-        (filtroModelo ? 1 : 0) +
-        (filtroTipo ? 1 : 0);
+    // Conteos, lista del nivel 2, opciones de las listas y lista filtrada: components/vehiculos/vehiculos.modelo.
+    const conteos = useMemo(() => conteosPorEmpresa(vehiculos, empresasActivasIds), [vehiculos, empresasActivasIds]);
+    const vehiculosEmpresa = useMemo(() => vehiculosDeEmpresa(vehiculos, empresasActivasIds, selectedEmpresa), [vehiculos, empresasActivasIds, selectedEmpresa]);
+    const opcionesFiltro = useMemo(() => opcionesDeFiltro(vehiculosEmpresa), [vehiculosEmpresa]);
+    const vehiculosFiltrados = useMemo(() => filtrarVehiculos(vehiculosEmpresa, filtros), [vehiculosEmpresa, filtros]);
+    const limpiarFiltros = () => setFiltros(FILTROS_VACIOS);
+    const filtrosActivos = contarFiltros(filtros);
 
     // ── Navegación ──────────────────────────────────────────────────────────
     const volverANivel1 = useCallback(() => {
@@ -592,7 +514,7 @@ const VehiculosPage: React.FC = () => {
                     description={'Haz clic en "Nuevo vehículo" para agregar el primero'}
                     className="flex-1 justify-center px-4 md:px-6" />
             ) : vehiculosFiltrados.length === 0 ? (
-                <EmptyState icon={Search} title={`No se encontraron resultados para "${filtro}"`}
+                <EmptyState icon={Search} title={`No se encontraron resultados para "${filtros.q}"`}
                     className="flex-1 justify-center px-4 md:px-6" />
             ) : (
                 <div className="flex-1 min-h-0 overflow-y-auto">
@@ -742,17 +664,17 @@ const VehiculosPage: React.FC = () => {
                             <Search className="h-3.5 w-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                             <input
                                 type="text"
-                                value={filtro}
-                                onChange={e => setFiltro(e.target.value)}
+                                value={filtros.q}
+                                onChange={e => setFiltros(f => ({ ...f, q: e.target.value }))}
                                 placeholder="Patente, marca, modelo, año o tipo..."
                                 className="w-full pl-9 pr-8 py-2 text-sm border border-border rounded-xl bg-card focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary"
                             />
-                            {filtro && (
+                            {filtros.q && (
                                 <IconButton
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    onClick={() => setFiltro('')}
+                                    onClick={() => setFiltros(f => ({ ...f, q: '' }))}
                                     className="absolute right-1 top-1/2 -translate-y-1/2"
                                     aria-label="Limpiar"
                                     icon={<X className="h-3.5 w-3.5" />}
@@ -763,62 +685,23 @@ const VehiculosPage: React.FC = () => {
 
                     {/* Dropdowns con opciones existentes (la persona elige, no escribe) */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        <div>
-                            <label className="block text-caption font-bold text-brand-primary uppercase tracking-wider mb-1.5">Patente</label>
-                            <select
-                                value={filtroPatente}
-                                onChange={e => setFiltroPatente(e.target.value)}
-                                className={cn(
-                                    "w-full px-3 py-2 text-sm border rounded-xl bg-card focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary appearance-none cursor-pointer",
-                                    filtroPatente ? "border-brand-primary text-brand-primary font-semibold" : "border-border text-brand-dark"
-                                )}
-                            >
-                                <option value="">Todas las patentes</option>
-                                {opcionesFiltro.patentes.map(p => <option key={p} value={p}>{p}</option>)}
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-caption font-bold text-brand-primary uppercase tracking-wider mb-1.5">Marca</label>
-                            <select
-                                value={filtroMarca}
-                                onChange={e => setFiltroMarca(e.target.value)}
-                                className={cn(
-                                    "w-full px-3 py-2 text-sm border rounded-xl bg-card focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary appearance-none cursor-pointer",
-                                    filtroMarca ? "border-brand-primary text-brand-primary font-semibold" : "border-border text-brand-dark"
-                                )}
-                            >
-                                <option value="">Todas las marcas</option>
-                                {opcionesFiltro.marcas.map(m => <option key={m} value={m}>{m}</option>)}
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-caption font-bold text-brand-primary uppercase tracking-wider mb-1.5">Modelo</label>
-                            <select
-                                value={filtroModelo}
-                                onChange={e => setFiltroModelo(e.target.value)}
-                                className={cn(
-                                    "w-full px-3 py-2 text-sm border rounded-xl bg-card focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary appearance-none cursor-pointer",
-                                    filtroModelo ? "border-brand-primary text-brand-primary font-semibold" : "border-border text-brand-dark"
-                                )}
-                            >
-                                <option value="">Todos los modelos</option>
-                                {opcionesFiltro.modelos.map(m => <option key={m} value={m}>{m}</option>)}
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-caption font-bold text-brand-primary uppercase tracking-wider mb-1.5">Tipo</label>
-                            <select
-                                value={filtroTipo}
-                                onChange={e => setFiltroTipo(e.target.value)}
-                                className={cn(
-                                    "w-full px-3 py-2 text-sm border rounded-xl bg-card focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary appearance-none cursor-pointer capitalize",
-                                    filtroTipo ? "border-brand-primary text-brand-primary font-semibold" : "border-border text-brand-dark"
-                                )}
-                            >
-                                <option value="">Todos los tipos</option>
-                                {opcionesFiltro.tipos.map(t => <option key={t} value={t} className="capitalize">{t}</option>)}
-                            </select>
-                        </div>
+                        {CAMPOS_FILTRO.map(campo => (
+                            <div key={campo}>
+                                <label className="block text-caption font-bold text-brand-primary uppercase tracking-wider mb-1.5">{ETIQUETA_FILTRO[campo][0]}</label>
+                                <select
+                                    value={filtros[campo]}
+                                    onChange={e => setFiltros(f => ({ ...f, [campo]: e.target.value }))}
+                                    className={cn(
+                                        "w-full px-3 py-2 text-sm border rounded-xl bg-card focus:outline-none focus:ring-2 focus:ring-brand-primary/30 focus:border-brand-primary appearance-none cursor-pointer",
+                                        campo === 'tipo' && 'capitalize',
+                                        filtros[campo] ? "border-brand-primary text-brand-primary font-semibold" : "border-border text-brand-dark"
+                                    )}
+                                >
+                                    <option value="">{ETIQUETA_FILTRO[campo][1]}</option>
+                                    {opcionesFiltro[campo].map(o => <option key={o} value={o} className={campo === 'tipo' ? 'capitalize' : undefined}>{o}</option>)}
+                                </select>
+                            </div>
+                        ))}
                     </div>
                 </div>
             )}
