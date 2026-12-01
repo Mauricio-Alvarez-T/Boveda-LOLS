@@ -19,8 +19,6 @@ import { fmtMoneyExacto } from '../../utils/format';
 import { Cargando, Skeleton } from '../ui/Skeleton';
 
 interface Props {
-    /** Ya no se usa: el tab fetchea sus obras filtradas por participa_bombas. */
-    obras?: { id: number; nombre: string }[];
     canCreate: boolean;
     /** Permite editar registros existentes (abrir la tarjeta). Default false. */
     canEdit?: boolean;

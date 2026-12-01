@@ -10,13 +10,7 @@ interface Props {
     loading: boolean;
     selectedId: number | null;
     onSelect: (id: number) => void;
-    statusFilter: string;
-    onStatusFilterChange: (status: string) => void;
     searchQuery: string;
-    onSearchChange: (q: string) => void;
-    discrepanciasCount?: number;
-    /** Si false, el chip "Discrepancias" se oculta. Default true para back-compat. */
-    canVerDiscrepancias?: boolean;
     /** Total real del backend (la lista solo trae la primera página). */
     total?: number;
     /** Abre el modo Histórico (tabla paginada con todo). */
@@ -63,9 +57,7 @@ const BORDER_LEFT_COLOR: Record<string, string> = {
 
 const TransferenciasList: React.FC<Props> = ({
     transferencias, loading, selectedId, onSelect,
-    statusFilter, onStatusFilterChange, searchQuery, onSearchChange,
-    discrepanciasCount = 0,
-    canVerDiscrepancias = true,
+    searchQuery,
     total,
     onVerHistorico,
 }) => {

@@ -1,8 +1,7 @@
 import React from 'react';
-import { AlertTriangle, ArrowRight, PackageX, Search, X, MapPin, Warehouse } from 'lucide-react';
+import { AlertTriangle, ArrowRight, PackageX, MapPin, Warehouse } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { PestanasElasticas } from '../ui/PestanasElasticas';
-import { IconButton } from '../ui/IconButton';
 import { Cargando, Skeleton } from '../ui/Skeleton';
 import type { TransferenciaConDiscrepancias } from '../../types/entities';
 import { formatBodegaNombreResponsable } from '../../utils/formatBodega';
@@ -15,10 +14,8 @@ interface Props {
     onSelect: (trf: TransferenciaConDiscrepancias) => void;
     subFilter: 'pendiente' | 'resuelta' | 'descartada';
     onSubFilterChange: (f: 'pendiente' | 'resuelta' | 'descartada') => void;
+    /** Texto del buscador, que vive en el panel padre (arriba de la lista). */
     searchQuery: string;
-    onSearchChange: (q: string) => void;
-    /** Si `true`, no renderiza su propio buscador (lo provee el panel padre arriba). */
-    hideSearch?: boolean;
 }
 
 const SUB_CHIPS: { value: 'pendiente' | 'resuelta' | 'descartada'; label: string; color: string }[] = [
@@ -31,8 +28,7 @@ const OPCIONES_SUB = SUB_CHIPS.map(c => ({ ...c, key: c.value }));
 
 const DiscrepanciasList: React.FC<Props> = ({
     discrepancias, loading, selectedId, onSelect,
-    subFilter, onSubFilterChange, searchQuery, onSearchChange,
-    hideSearch = false,
+    subFilter, onSubFilterChange, searchQuery,
 }) => {
     const filtered = discrepancias.filter(d =>
         !searchQuery || d.codigo.toLowerCase().includes(searchQuery.toLowerCase())
@@ -40,30 +36,6 @@ const DiscrepanciasList: React.FC<Props> = ({
 
     return (
         <div className="flex flex-col flex-1 min-h-0">
-            {/* Search (se oculta si el panel padre ya lo renderiza arriba) */}
-            {!hideSearch && (
-                <div className="relative shrink-0 mb-2">
-                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                    <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={e => onSearchChange(e.target.value)}
-                        placeholder="Buscar por código TRF..."
-                        className="w-full pl-8 pr-8 py-2 text-xs border border-border rounded-xl bg-card focus:ring-2 focus:ring-red-500/20 outline-none transition-all"
-                    />
-                    {searchQuery && (
-                        <IconButton
-                            onClick={() => onSearchChange('')}
-                            icon={<X className="h-3 w-3" />}
-                            variant="ghost"
-                            size="sm"
-                            aria-label="Limpiar búsqueda"
-                            className="absolute right-1.5 top-1/2 -translate-y-1/2 h-7 w-7"
-                        />
-                    )}
-                </div>
-            )}
-
             {/* Sub-filter chips */}
             <div className="overflow-x-auto scrollbar-none shrink-0 mb-3 pb-1">
                 <div className="flex w-max rounded-2xl bg-muted p-1">
