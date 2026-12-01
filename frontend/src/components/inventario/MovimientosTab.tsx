@@ -7,6 +7,7 @@ import { cn } from '../../utils/cn';
 import { Button } from '../ui/Button';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useMovimientos, type TipoMovimiento } from '../../hooks/inventario/useMovimientos';
+import { fmtFechaHoraLarga } from '../../utils/fechas';
 
 // Etiquetas + estilos por tipo de movimiento (kardex).
 const TIPO_META: Record<TipoMovimiento, { label: string; badge: string }> = {
@@ -23,14 +24,7 @@ const TIPOS: TipoMovimiento[] = [
     'discrepancia', 'factura', 'recepcion',
 ];
 
-const fmtFecha = (s: string) => {
-    const d = new Date(s);
-    if (Number.isNaN(d.getTime())) return s;
-    return d.toLocaleString('es-CL', {
-        day: '2-digit', month: '2-digit', year: 'numeric',
-        hour: '2-digit', minute: '2-digit',
-    });
-};
+const fmtFecha = fmtFechaHoraLarga;
 
 const fmtNum = (n: number | string) => {
     const v = Number(n);

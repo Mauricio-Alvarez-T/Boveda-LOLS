@@ -40,6 +40,7 @@ import type { Trabajador, Asistencia } from '../../types/entities';
 import { conDuracion } from '../../utils/avisos';
 import { fueraDePeriodo, periodosDe, tituloFuera } from '../../utils/periodosLaborales';
 import { diaCerradoPara, esDiaPasado, PERMISO_DIAS_DEL_MES, PERMISO_DIAS_PASADOS } from '../../utils/fechaChile';
+import { fmtFechaBarras } from '../../utils/fechas';
 
 /**
  * Tab "Asistencia Diaria" — contiene toda la funcionalidad original de la
@@ -252,7 +253,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
      * (mismo endpoint que el export). Si no hay período registrado (caso legacy
      * asignado por día), cae a solo el código "(V)".
      */
-    const fmtPeriodo = (s: string) => String(s).split('T')[0].split('-').reverse().join('/');
+    const fmtPeriodo = fmtFechaBarras;
     const periodoLabel = (workerId: number, est: { id: number; codigo: string }): string => {
         const p = periodosMap[`${workerId}_${est.id}`];
         if (!p) return `(${est.codigo})`;

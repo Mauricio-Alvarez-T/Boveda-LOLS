@@ -5,8 +5,9 @@ import { Button } from '../ui/Button';
 import { EstadoVencimiento } from './EstadoVencimiento';
 import api from '../../services/api';
 import type { Vehiculo } from '../../types/entities';
+import { fmtFechaBarras } from '../../utils/fechas';
 
-const fmtFecha = (s?: string | null) => s ? String(s).split('T')[0].split('-').reverse().join('/') : 'Sin fecha';
+const fmtFecha = (s?: string | null) => fmtFechaBarras(s, 'Sin fecha');
 
 const Fila = ({ etiqueta, children }: { etiqueta: string; children: React.ReactNode }) => (
     <div className="flex items-start justify-between gap-4 py-3 border-b border-border/60 last:border-b-0">

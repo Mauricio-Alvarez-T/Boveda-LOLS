@@ -31,6 +31,17 @@ export function fmtFechaCorta(raw: string | null | undefined): string {
     return `${parts[2]}-${parts[1]}-${parts[0]}`;
 }
 
+/** Formato DD/MM/YYYY desde 'YYYY-MM-DD' o ISO, sin tocar zona horaria. Sin fecha → `vacio`. */
+export const fmtFechaBarras = (raw: string | null | undefined, vacio = ''): string =>
+    (raw ? normalizarFecha(raw).split('-').reverse().join('/') : vacio);
+
+/** Fecha y hora completas "28-04-2026, 14:30" (es-CL) para listados de movimientos. */
+export function fmtFechaHoraLarga(raw: string): string {
+    const d = new Date(raw);
+    return Number.isNaN(d.getTime()) ? raw
+        : d.toLocaleString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
 /**
  * Formato amigable "28 abr 2026" usando locale es-CL.
  *

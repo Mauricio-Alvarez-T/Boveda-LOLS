@@ -11,6 +11,7 @@ import { SearchableSelect } from '../ui/SearchableSelect';
 import { transferenciaRoute } from '../../utils/formatBodega';
 import { transferenciaEstadoConfig } from '../../utils/statusConfig';
 import type { Transferencia } from '../../types/entities';
+import { fmtFechaHoraLarga } from '../../utils/fechas';
 
 /**
  * Histórico general de solicitudes — tabla paginada server-side sobre
@@ -22,14 +23,7 @@ import type { Transferencia } from '../../types/entities';
 
 const PAGE_SIZE = 50;
 
-const fmtFecha = (s: string) => {
-    const d = new Date(s);
-    if (Number.isNaN(d.getTime())) return s;
-    return d.toLocaleString('es-CL', {
-        day: '2-digit', month: '2-digit', year: 'numeric',
-        hour: '2-digit', minute: '2-digit',
-    });
-};
+const fmtFecha = fmtFechaHoraLarga;
 
 // Encabezado verde de la tabla: lo usan la tabla y su silueta de carga.
 const ENCABEZADO_TABLA = (
