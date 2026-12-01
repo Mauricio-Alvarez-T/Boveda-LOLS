@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import { Truck } from 'lucide-react';
 import { Chip } from '../../ui/Chip';
-import { Button } from '../../ui/Button';
 import { textoVencimiento, etiquetaVencimiento } from '../../../utils/vencimientos';
 import type { VehiculoVencimiento } from '../../../types/entities';
 import { EncabezadoTarjeta, CifraTarjeta, type TonoTarjeta } from './EncabezadoTarjeta';
@@ -12,8 +11,8 @@ interface Props {
     onNavigate: () => void;
     /** Filas visibles antes de cortar con «y N más»: 3 en la tarjeta (dueño 2026-10-20), todas en el detalle. */
     maxFilas?: number;
-    /** En la tarjeta: «Ver más» abre el detalle de abajo. Sin él (en el detalle) el pie lleva a /vehiculos. */
-    onVerMas?: () => void;
+    /** «Ver más» abre el detalle de abajo. */
+    onVerMas: () => void;
     activo?: boolean;
 }
 
@@ -87,13 +86,7 @@ const VehicleExpiries: React.FC<Props> = ({ data, onNavigate, maxFilas = 3, onVe
                         <span className="text-xs text-muted-foreground">
                             {items.length > maxFilas ? `y ${items.length - maxFilas} más` : ''}
                         </span>
-                        {onVerMas
-                            ? <BotonVerMas activo={activo} onClick={onVerMas} modulo="Vehículos" />
-                            : (
-                                <Button variant="link" size="sm" onClick={onNavigate} className="text-green-700 dark:text-green-300">
-                                    Ver vehículos
-                                </Button>
-                            )}
+                        <BotonVerMas activo={activo} onClick={onVerMas} modulo="Vehículos" />
                     </div>
                 </>
             )}

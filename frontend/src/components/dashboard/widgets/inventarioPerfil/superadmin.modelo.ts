@@ -423,9 +423,6 @@ function hecho(verbo: string, paso: PasoPerfil | null | undefined, extra?: strin
 const sinDatos = (verbo: string): Casilla => ({ tipo: 'sin', verbo, nota: 'sin datos aquí' });
 const haceDias = (dias: number) => (dias <= 0 ? 'de hoy' : sinCortes(`hace ${textoDias(dias)}`));
 
-/** Cuántas casillas tiene cada fila (las columnas calzan fila con fila desde 768 px). */
-export const CASILLAS = 4;
-
 /**
  * Pidió → Aprobó → Recibió → (si hay diferencia pendiente) resolverla. Cuatro casillas siempre. Sin «Despachó» ni
  * «Despachar» (don Luis 2026-10-23: bodegueros y conductores fuera del ciclo de solicitud): lo aprobado, también lo que
