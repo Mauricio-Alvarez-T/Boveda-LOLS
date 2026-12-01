@@ -445,12 +445,18 @@ tocarlo se abre Bóveda en ese tema.
   otra hora, hoy no se repite**. Sin la tabla, las 8.
 - **Quién** (`avisosPendientes.service.js` → `HORARIO`, por correo): Paula, Leonardo, Héctor Gómez, Matías, Daphne,
   Héctor Herrera, don Luis, Franco, Alfonso y Jhoan. Cambiarlo = editar esa lista (y probar).
+  **Excepción: ventas de vehículos sin cerrar** (mig 165, dueño 01-dic-2026): además del horario, **todo usuario
+  activo con `vehiculos.ver`** recibe en la misma ronda un aviso **solo de ese tema** (no se le prenden los demás
+  recordatorios), y solo mientras haya alguna venta sin cerrar (si no hay, la ronda no recorre a nadie más). La franja
+  «Active los avisos» le sale a esas personas mientras haya ventas abiertas, con el tema «Ventas de vehículos sin
+  cerrar» (`avisosPendientes.pedidoActivar`). Detalle en `vehiculos.md` § Cierre de la venta.
 - **Qué es pendiente** — lo MISMO que la persona ve en su Inicio: Inventario (`inicioPerfil`): quien aprueba → por
   aprobar + diferencias por resolver; «Ver diferencias» → diferencias por revisar; la obra → aprobadas o en camino por
   recibir. Fichas de ingreso por aprobar (`trabajadores.solicitud.aprobar`). RR.HH (`documentos.laborales.emitir` o
   `trabajadores.editar`): papeles laborales atrasados y contratos vencidos o por vencer. Asistencia de hoy sin registrar
   en su obra (con `asistencia.guardar`, **solo si la hora es las 12:00 o más tarde**: a las 8 nadie la ha tomado). Don
-  Luis (`inicio.gerencia`): un solo resumen de los temas de su Inicio de gerencia.
+  Luis (`inicio.gerencia`): un solo resumen de los temas de su Inicio de gerencia. Ventas de vehículos sin cerrar
+  (`vehiculos.ver`, mig 165; a don Luis dentro de su resumen, `getGerencia().ventas`).
 - **Quién lo manda:** el cron de deploy, en cada tick (bloque `avisos-programados` de `scripts/cpanel-deploy-*.sh` →
   `backend/scripts/avisos_programados.js`), dentro de una ventana de 30 min desde la hora. No vive en el backend porque
   Passenger lo duerme sin uso. `avisos_celular_envios` (persona, día, hora) evita repetir; si tiene pendientes pero

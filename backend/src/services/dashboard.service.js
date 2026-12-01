@@ -557,6 +557,38 @@ const getSummary = async (obraId = null, permisos = [], userName = '') => {
         }
     }
 
+    // ── VENTAS DE VEHÍCULOS SIN CERRAR (mig 165, dueño 01-dic-2026) ──
+    // Desde el día siguiente a registrar la venta y hasta tener comprobante + seguro, TAG y GPS marcados. Para todo
+    // el que ve Vehículos. La acción (casillas y subir el comprobante) está en la tarjeta de la venta: la ruta lleva ahí.
+    if (canSee(permisos, 'vehiculos')) {
+        try {
+            const vehiculosService = require('./vehiculos.service');
+            const { textoFaltantes } = require('./ventaCierre');
+            const ventas = await vehiculosService.ventasSinCerrar(hoyChile());
+            if (ventas.length) {
+                const ruta = '/vehiculos?vendidos=1';
+                alertas.push({
+                    tipo: 'warning',
+                    titulo: 'Ventas de vehículos sin cerrar',
+                    mensaje: `${ventas.length} venta(s) sin comprobante o sin marcar la baja del seguro, el TAG o el GPS.`,
+                    count: ventas.length,
+                    ruta,
+                });
+                for (const v of ventas.slice(0, 5)) {
+                    pendingTasks.push({
+                        severity: 'warning',
+                        category: 'ventas_vehiculos',
+                        title: `${v.patente}: venta sin cerrar`,
+                        description: `Falta ${textoFaltantes(v.faltantes)}`,
+                        action: { label: 'Completar', ruta },
+                    });
+                }
+            }
+        } catch (e) {
+            logger.error('[Dashboard] Error calculando ventas de vehículos sin cerrar', { err: e.message });
+        }
+    }
+
     // ── SORT PENDING TASKS BY SEVERITY ──
     const severityOrder = { critical: 0, warning: 1, info: 2 };
     pendingTasks.sort((a, b) => (severityOrder[a.severity] ?? 3) - (severityOrder[b.severity] ?? 3));

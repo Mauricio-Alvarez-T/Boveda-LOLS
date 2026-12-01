@@ -46,9 +46,11 @@ router.get('/estado', async (req, res, next) => {
     try {
         const r = await svc.estado(req.user);
         const mirando = req.user?.imp !== undefined && req.user?.imp !== null;
-        const debeActivar = !mirando && pendientes.estaEnHorario(req.user?.email);
         const hora = await pendientes.horaRecordatorios();
-        const temas = debeActivar ? await pendientes.temasDe(req.user, hora).catch(() => []) : [];
+        // El horario de recordatorios y, fuera de él, quien ve Vehículos mientras haya ventas sin cerrar (mig 165).
+        const pedido = mirando ? { debe: false, temas: [] } : await pendientes.pedidoActivar(req.user, hora).catch(() => ({ debe: false, temas: [] }));
+        const debeActivar = pedido.debe;
+        const temas = pedido.temas;
         res.json({
             data: {
                 ...r,

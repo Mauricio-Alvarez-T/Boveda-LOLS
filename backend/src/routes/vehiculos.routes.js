@@ -4,6 +4,7 @@ const { checkPermission } = require('../middleware/rbac');
 const svc = require('../services/vehiculos.service');
 const uploadVehiculos = require('../middleware/upload-vehiculos');
 const { ocultarCamposSinPermiso } = require('../middleware/ocultarCampos');
+const validateBody = require('../middleware/validateBody');
 
 // Teléfono del conductor (mig 132): dato personal, solo para quien tiene vehiculos.ver. Los GET ya
 // lo exigen; esto cubre POST/PUT (vehiculos.crear/editar), que responden con el vehículo completo.
@@ -42,6 +43,34 @@ router.get('/papeles', auth, checkPermission('vehiculos.ver'), async (req, res, 
 router.get('/ventas', auth, checkPermission('vehiculos.ver'), async (req, res, next) => {
     try { res.json({ data: await svc.getVentas() }); }
     catch (err) { next(err); }
+});
+
+// Cierre de la venta (mig 165): casillas seguro / TAG / GPS y archivos (comprobante de venta y del TAG).
+router.put('/ventas/:ventaId/cierre', auth, checkPermission('vehiculos.editar'), validateBody({
+    seguro_baja: { type: 'boolean' },
+    tag_devuelto: { type: 'boolean' },
+    gps_baja: { type: 'boolean' },
+}, { strip: true }), async (req, res, next) => {
+    try { res.json({ data: await svc.actualizarCierreVenta(req.params.ventaId, req.body, req.user?.id) }); }
+    catch (err) { next(err); }
+});
+
+// Antes de multer: un `cual` inválido no deja un archivo huérfano en disco.
+const archivoVentaValido = (req, res, next) => (['comprobante', 'tag'].includes(req.params.cual)
+    ? next() : res.status(400).json({ error: 'Archivo de venta inválido' }));
+
+router.put('/ventas/:ventaId/archivo/:cual', auth, checkPermission('vehiculos.editar'), archivoVentaValido, uploadVehiculos.single('archivo'), async (req, res, next) => {
+    try {
+        if (!req.file) return res.status(400).json({ error: 'No se recibió archivo' });
+        res.json({ data: await svc.subirArchivoVenta(req.params.ventaId, req.params.cual, req.file, req.user?.id) });
+    } catch (err) { next(err); }
+});
+
+router.get('/ventas/:ventaId/archivo/:cual', auth, checkPermission('vehiculos.ver'), async (req, res, next) => {
+    try {
+        const { fullPath, fileName } = await svc.getArchivoVenta(req.params.ventaId, req.params.cual);
+        res.download(fullPath, fileName);
+    } catch (err) { next(err); }
 });
 
 // ── Vehículos CRUD ──────────────────────────────────────────────────────

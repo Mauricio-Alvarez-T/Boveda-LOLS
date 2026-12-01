@@ -1,10 +1,12 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Banknote, Calendar, TrendingUp, TrendingDown, User } from 'lucide-react';
 import type { VehiculoVenta } from '../../types/entities';
 import { formatCLP } from '../../utils/currency';
 import { cn } from '../../utils/cn';
 import { EmptyState } from '../ui/EmptyState';
 import { Cargando, Skeleton } from '../ui/Skeleton';
+import { CierreVenta } from './CierreVenta';
+import { ordenarVentas } from './ventaCierre.modelo';
 
 const fmtDate = (d: string) =>
     new Date(d).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -41,9 +43,22 @@ const VentaSilueta: React.FC = () => (
 interface Props {
     ventas: VehiculoVenta[];
     loading: boolean;
+    /** vehiculos.editar: marcar el cierre de la venta y subir sus comprobantes (mig 165). */
+    puedeEditar: boolean;
+    /** Una venta cambió (casilla o archivo): la página la reemplaza en su lista. */
+    onCambioVenta: (venta: VehiculoVenta) => void;
 }
 
-export const VehiculosVendidos: React.FC<Props> = ({ ventas, loading }) => {
+export const VehiculosVendidos: React.FC<Props> = ({ ventas, loading, puedeEditar, onCambioVenta }) => {
+    // Las que falta cerrar, primero (mig 165). Se ordena al llegar la lista, no al marcar una casilla: así la
+    // tarjeta no salta de lugar bajo el dedo (el orden se rehace al volver a entrar).
+    const clave = ventas.map(v => v.id).sort((x, y) => x - y).join(',');
+    const [orden, setOrden] = useState<{ clave: string; ids: number[] }>({ clave: '', ids: [] });
+    if (orden.clave !== clave) setOrden({ clave, ids: ordenarVentas(ventas).map(v => v.id) });
+    const ventasOrdenadas = useMemo(() => {
+        const pos = new Map(orden.ids.map((id, i) => [id, i]));
+        return [...ventas].sort((a, b) => (pos.get(a.id) ?? 0) - (pos.get(b.id) ?? 0));
+    }, [ventas, orden]);
     const neto = useMemo(
         () => ventas.reduce((sum, v) => sum + Number(v.diferencia || 0), 0),
         [ventas]
@@ -77,7 +92,7 @@ export const VehiculosVendidos: React.FC<Props> = ({ ventas, loading }) => {
                     />
                 ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 pb-4">
-                        {ventas.map(v => {
+                        {ventasOrdenadas.map(v => {
                             const diferencia = Number(v.diferencia || 0);
                             const ganancia = diferencia >= 0;
                             return (
@@ -148,6 +163,9 @@ export const VehiculosVendidos: React.FC<Props> = ({ ventas, loading }) => {
                                             {v.observaciones && <p className="break-words">{v.observaciones}</p>}
                                         </div>
                                     )}
+
+                                    {/* Cierre de la venta (mig 165): comprobante + seguro, TAG y GPS */}
+                                    <CierreVenta venta={v} puedeEditar={puedeEditar} onCambio={onCambioVenta} />
                                 </div>
                             );
                         })}

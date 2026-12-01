@@ -14,6 +14,7 @@ jest.mock('../src/services/inicioGerencia.service', () => ({
     getGerencia: jest.fn(),
     _internal: { papeles: jest.fn().mockResolvedValue({ total: 0, lista: [] }), contratos: jest.fn().mockResolvedValue({ vencidos: 0, por_vencer: 0 }) },
 }));
+jest.mock('../src/services/vehiculos.service', () => ({ ventasSinCerrar: jest.fn().mockResolvedValue([]) }));
 jest.mock('../src/services/asistenciaSinLista.service', () => ({
     getSinLista: jest.fn().mockResolvedValue({ hoy: '2026-11-18', dias: [], obras: [] }),
     getEnPreparacion: jest.fn().mockResolvedValue({ hoy: '2026-11-18', obras: [] }),
@@ -25,6 +26,7 @@ const avisos = require('../src/services/avisosCelular.service');
 const permisos = require('../src/services/permisos.service');
 const transferencias = require('../src/services/transferencia.service');
 const gerencia = require('../src/services/inicioGerencia.service');
+const vehiculos = require('../src/services/vehiculos.service');
 const svc = require('../src/services/avisosPendientes.service');
 
 const etapa = (total, dias) => ({ total, dias });
@@ -38,6 +40,7 @@ beforeEach(() => {
     db.query.mockResolvedValue([[]]);
     sinListaSvc.getSinLista.mockResolvedValue({ hoy: '2026-11-18', dias: [], obras: [] });
     sinListaSvc.getEnPreparacion.mockResolvedValue({ hoy: '2026-11-18', obras: [] });
+    vehiculos.ventasSinCerrar.mockResolvedValue([]);
 });
 
 /** La hora guardada en avisos_celular_ajustes (mig 148) y, para lo demás, `resto`. */
@@ -371,5 +374,101 @@ describe('quién trabaja en el computador (también se le piden los avisos ahí)
         }
         expect(svc.debeActivarComputador('leonardolopez@lols.cl')).toBe(false);
         expect(svc.debeActivarComputador('nadie@lols.cl')).toBe(false);
+    });
+});
+
+describe('ventas de vehículos sin cerrar (mig 165, dueño 01-dic-2026)', () => {
+    const TKKH = { id: 5, vehiculo_id: 9, patente: 'TKKH-37', marca: 'RAM', modelo: 'Rampage', fecha_venta: '2026-11-30', faltantes: ['comprobante', 'gps'], dias: 2 };
+    const BBCL = { id: 6, vehiculo_id: 10, patente: 'BBCL-11', marca: 'Toyota', modelo: 'Hilux', fecha_venta: '2026-11-29', faltantes: ['tag'], dias: 1 };
+
+    test('quien ve Vehículos: un pendiente con la patente y lo que falta; lleva a Vendidos', async () => {
+        permisos.getPermisosEfectivos.mockResolvedValue(['vehiculos.ver']);
+        vehiculos.ventasSinCerrar.mockResolvedValue([TKKH]);
+        const items = await svc.pendientesDe({ id: 8, rol_id: 5 }, 8);
+        expect(items).toEqual([expect.objectContaining({ clave: 'ventas', n: 1, dias: 2, url: '/vehiculos?vendidos=1' })]);
+        expect(svc.mensajeDe(items)).toEqual({
+            titulo: 'Tiene 1 venta de vehículo sin cerrar',
+            cuerpo: 'TKKH-37: falta comprobante de venta y baja del GPS. Complételo en Vehículos → Vendidos.',
+            url: '/vehiculos?vendidos=1',
+        });
+    });
+
+    test('varias: el título las cuenta; sin ventas abiertas no hay pendiente', async () => {
+        expect(svc.mensajeDe([svc.itemVentas([TKKH, BBCL])]).titulo).toBe('Tiene 2 ventas de vehículos sin cerrar');
+        permisos.getPermisosEfectivos.mockResolvedValue(['vehiculos.ver']);
+        expect(await svc.pendientesDe({ id: 8, rol_id: 5 }, 8)).toEqual([]);
+    });
+
+    test('sin permiso de Vehículos no se consulta', async () => {
+        permisos.getPermisosEfectivos.mockResolvedValue(['asistencia.ver']);
+        vehiculos.ventasSinCerrar.mockResolvedValue([TKKH]);
+        expect(await svc.pendientesDe({ id: 8, rol_id: 5 }, 8)).toEqual([]);
+        expect(vehiculos.ventasSinCerrar).not.toHaveBeenCalled();
+    });
+
+    test('la franja: el tema para quien ve Vehículos; don Luis lo recibe en su resumen', async () => {
+        permisos.getPermisosEfectivos.mockResolvedValue(['vehiculos.ver']);
+        expect(await svc.temasDe({ id: 8, rol_id: 5 }, 8)).toEqual(['Ventas de vehículos sin cerrar']);
+        permisos.getPermisosEfectivos.mockResolvedValue(['inicio.gerencia', 'vehiculos.ver']);
+        gerencia.getGerencia.mockResolvedValue({ ventas: { total: 1, lista: [TKKH] } });
+        const items = await svc.pendientesDe({ id: 5, rol_id: 6 }, 8);
+        expect(svc.mensajeDe(items).cuerpo).toBe('1 venta de vehículo sin cerrar. Revíselos en Bóveda.');
+    });
+
+    test('fuera del horario: se le pide activar solo si ve Vehículos y hay ventas abiertas', async () => {
+        permisos.getPermisosEfectivos.mockResolvedValue(['vehiculos.ver']);
+        expect(await svc.pedidoActivar({ id: 50, rol_id: 3, email: 'otro@lols.cl' }, 8)).toEqual({ debe: false, temas: [] });
+        vehiculos.ventasSinCerrar.mockResolvedValue([TKKH]);
+        expect(await svc.pedidoActivar({ id: 50, rol_id: 3, email: 'otro@lols.cl' }, 8)).toEqual({ debe: true, temas: ['Ventas de vehículos sin cerrar'] });
+        permisos.getPermisosEfectivos.mockResolvedValue(['asistencia.ver']);
+        expect(await svc.pedidoActivar({ id: 51, rol_id: 3, email: 'otro2@lols.cl' }, 8)).toEqual({ debe: false, temas: [] });
+    });
+
+    test('en el horario: igual que antes (sus temas de siempre)', async () => {
+        permisos.getPermisosEfectivos.mockResolvedValue(['trabajadores.solicitud.aprobar']);
+        expect(await svc.pedidoActivar({ id: 3, rol_id: 2, email: 'leonardolopez@lols.cl' }, 8)).toEqual({ debe: true, temas: ['Fichas de ingreso por aprobar'] });
+    });
+
+    const ronda = (extra) => db.query.mockImplementation(async (sql, params) => {
+        const q = String(sql);
+        if (q.startsWith('SELECT id, nombre, rol_id, obra_id, bodega_id FROM usuarios WHERE email = ?')) return [[]]; // el horario no existe aquí
+        if (q.startsWith('SELECT id, nombre, email, rol_id FROM usuarios WHERE activo = 1')) return [extra];
+        if (q.startsWith('SELECT COUNT(*) AS n FROM avisos_celular_envios')) return [[{ n: 0 }]];
+        if (q.startsWith('INSERT IGNORE INTO avisos_celular_envios')) return [{ affectedRows: 1 }];
+        return [{ affectedRows: 1 }];
+    });
+
+    test('la ronda: fuera del horario, quien ve Vehículos recibe SOLO el aviso de ventas', async () => {
+        vehiculos.ventasSinCerrar.mockResolvedValue([TKKH]);
+        permisos.getPermisosEfectivos.mockImplementation(async (id) => (id === 50 ? ['vehiculos.ver', 'inventario.ver'] : ['asistencia.ver']));
+        ronda([
+            { id: 50, nombre: 'Rodrigo', email: 'rodrigo@lols.cl', rol_id: 3 },
+            { id: 51, nombre: 'Sin permiso', email: 'nadie@lols.cl', rol_id: 4 },
+            { id: 3, nombre: 'Leonardo', email: 'LeonardoLopez@lols.cl', rol_id: 2 }, // del horario: no se repite
+        ]);
+        const r = await svc.enviarRonda(8, '2026-12-02');
+        expect(vehiculos.ventasSinCerrar).toHaveBeenCalledWith('2026-12-02');
+        expect(avisos.enviarA).toHaveBeenCalledTimes(1);
+        expect(avisos.enviarA.mock.calls[0][0]).toEqual([50]);
+        expect(avisos.enviarA.mock.calls[0][1]).toMatchObject({ titulo: 'Tiene 1 venta de vehículo sin cerrar', url: '/vehiculos?vendidos=1', etiqueta: 'pendientes-8' });
+        expect(transferencias.inicioPerfil).not.toHaveBeenCalled(); // no se le prenden los otros recordatorios
+        expect(r).toMatch(/1 avisado\(s\) \(1 solo por ventas de vehículos\)/);
+    });
+
+    test('la ronda: sin ventas abiertas no recorre a nadie fuera del horario', async () => {
+        ronda([{ id: 50, nombre: 'Rodrigo', email: 'rodrigo@lols.cl', rol_id: 3 }]);
+        await svc.enviarRonda(8, '2026-12-02');
+        expect(db.query.mock.calls.some(([q]) => String(q).startsWith('SELECT id, nombre, email, rol_id FROM usuarios'))).toBe(false);
+        expect(avisos.enviarA).not.toHaveBeenCalled();
+    });
+
+    test('la ronda: sin celular activo se libera la reserva (lo reintenta en la ventana)', async () => {
+        vehiculos.ventasSinCerrar.mockResolvedValue([TKKH]);
+        permisos.getPermisosEfectivos.mockResolvedValue(['vehiculos.ver']);
+        avisos.enviarA.mockResolvedValueOnce({ enviados: 0, fallidos: 0 });
+        ronda([{ id: 50, nombre: 'Rodrigo', email: 'rodrigo@lols.cl', rol_id: 3 }]);
+        const r = await svc.enviarRonda(8, '2026-12-02');
+        expect(db.query.mock.calls.some(([q, p]) => String(q).startsWith('DELETE FROM avisos_celular_envios') && p[0] === 50)).toBe(true);
+        expect(r).toMatch(/1 sin celular activo/);
     });
 });

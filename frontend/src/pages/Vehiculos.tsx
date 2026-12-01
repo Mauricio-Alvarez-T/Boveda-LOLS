@@ -24,6 +24,8 @@ import { EmpresaForm } from '../components/vehiculos/EmpresaForm';
 import { VehiculoDocumentos } from '../components/vehiculos/VehiculoDocumentos';
 import { LeasingDetalle } from '../components/vehiculos/LeasingDetalle';
 import { VehiculosVendidos } from '../components/vehiculos/VehiculosVendidos';
+import { contarSinCerrar } from '../components/vehiculos/ventaCierre.modelo';
+import { Chip } from '../components/ui/Chip';
 import { VencimientosBadge } from '../components/vehiculos/VencimientosBadge';
 import { useVencimientosVehiculos } from '../hooks/useVencimientosVehiculos';
 import { papelDesdeUrl, tipoDocumentoDePapel, type TipoDocumentoPapel } from '../components/dashboard/widgets/fichasVehiculosInicio';
@@ -104,6 +106,7 @@ const VehiculosPage: React.FC = () => {
     const [searchParams, setSearchParams] = useSearchParams();
     const vehiculoUrl = searchParams.get('vehiculo');
     const papelUrl = searchParams.get('papel');
+    const vendidosUrl = searchParams.get('vendidos');
 
     // ── Fetch ─────────────────────────────────────────────────────────────────
 
@@ -140,6 +143,9 @@ const VehiculosPage: React.FC = () => {
     }, []);
 
     useEffect(() => { fetchVehiculos(); fetchEmpresas(); fetchVentas(); }, [fetchVehiculos, fetchEmpresas, fetchVentas]);
+    // Cierre de la venta (mig 165): la tarjeta devuelve la venta actualizada y se reemplaza en la lista.
+    const ventasSinCerrar = contarSinCerrar(ventas);
+    const cambiarVenta = useCallback((v: VehiculoVenta) => setVentas(prev => prev.map(x => (x.id === v.id ? v : x))), []);
 
     // ── Estado derivado de navegación ───────────────────────────────────────
     const enNivel2 = selectedEmpresa !== null;
@@ -318,6 +324,20 @@ const VehiculosPage: React.FC = () => {
         }, { replace: true });
     }, [presente, vehiculoUrl, papelUrl, vehiculosCargados, empresasCargadas, vehiculos, empresas, setSearchParams]);
 
+    // Abrir «Vendidos» por URL (mig 165): /vehiculos?vendidos=1 — el aviso de ventas sin cerrar (celular, campana e
+    // Inicio) lleva aquí, a la tarjeta donde se marca el cierre. Vuelve a pedir las ventas (pueden venir de antes).
+    useEffect(() => {
+        if (!presente || vendidosUrl !== '1') return;
+        setSelectedEmpresa('vendidos');
+        setSelected(null);
+        fetchVentas();
+        setSearchParams(prev => {
+            const p = new URLSearchParams(prev);
+            p.delete('vendidos');
+            return p;
+        }, { replace: true });
+    }, [presente, vendidosUrl, fetchVentas, setSearchParams]);
+
     // ── Acciones ────────────────────────────────────────────────────────────
     const handleDelete = async (v: Vehiculo) => {
         if (!confirm(`¿Dar de baja el vehículo ${v.patente}?`)) return;
@@ -477,7 +497,8 @@ const VehiculosPage: React.FC = () => {
                     {/* Grupo "Vehículos vendidos": card fija al final (misma pinta que
                         una empresa); clic → historial de ventas en el panel principal. */}
                     {renderEmpresaCard('vendidos', 'Vehículos vendidos', VENDIDOS_COLOR, cargandoVentas ? null : ventas.length,
-                        esVendidos, () => entrarEmpresa('vendidos'), undefined,
+                        esVendidos, () => entrarEmpresa('vendidos'),
+                        ventasSinCerrar > 0 ? <Chip tone="warning" label={`${ventasSinCerrar} sin cerrar`} /> : undefined,
                         { icon: Banknote, unidad: ['vendido', 'vendidos'] })}
                     </div>
                 </div>
@@ -711,7 +732,8 @@ const VehiculosPage: React.FC = () => {
                 </div>
                 {esVendidos ? (
                     /* Historial de vehículos vendidos (ocupa el resto del panel) */
-                    <VehiculosVendidos ventas={ventas} loading={loadingVentas} />
+                    <VehiculosVendidos ventas={ventas} loading={loadingVentas}
+                        puedeEditar={hasPermission('vehiculos.editar')} onCambioVenta={cambiarVenta} />
                 ) : selectedEmpresa ? (
                     <>
                         <div className="w-[26%] shrink-0 border-r border-border flex flex-col min-h-0">
@@ -805,7 +827,8 @@ const VehiculosPage: React.FC = () => {
                         {/* Lista de vehículos de la empresa activa (o historial de ventas) */}
                         <div className="flex-1 min-h-0 flex flex-col">
                             {esVendidos
-                                ? <VehiculosVendidos ventas={ventas} loading={loadingVentas} />
+                                ? <VehiculosVendidos ventas={ventas} loading={loadingVentas}
+                        puedeEditar={hasPermission('vehiculos.editar')} onCambioVenta={cambiarVenta} />
                                 : ListView}
                         </div>
                     </>
