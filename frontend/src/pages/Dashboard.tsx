@@ -53,8 +53,13 @@ import { TarjetaActiva, type TonoTarjeta } from '../components/dashboard/widgets
 import { BarraModulos, ColaGota, ModuloEnCurso, TarjetaCompacta, type AccesoModulo } from '../components/dashboard/widgets/TarjetaCompacta';
 import { BotonVerMas, ID_DETALLE_INICIO } from '../components/dashboard/widgets/BotonVerMas';
 import { TarjetaInicioSilueta } from '../components/dashboard/widgets/SiluetasInicio';
-import { nombreMes, type FaltasMesData, type TrabajadorFaltas } from '../components/dashboard/widgets/resumenFaltasMes';
+import { nombreMes, type FaltasMesData } from '../components/dashboard/widgets/resumenFaltasMes';
 import { contarBandeja } from '../components/dashboard/widgets/bandejaConteo';
+import {
+    perfilInicio, modulosVisibles, filaSolicitudes, filaAlertaInventario, itemsGestiones, tonoAsistencia, tonoPendientes,
+    contarVencidos, resumenVehiculos, rutaModulo, colaVisible, plural, type Modulo,
+} from '../components/dashboard/widgets/inicio.modelo';
+import { useCargaInicio } from '../components/dashboard/useCargaInicio';
 import { fechaDelDia, resumenDelDia } from '../utils/resumenInicio';
 import { NovedadesModal } from '../components/novedades/NovedadesModal';
 import { VacacionesPendientesModal, type VistaPendientes } from '../components/vacaciones/VacacionesPendientesModal';
@@ -64,15 +69,6 @@ import { esSuperAdmin } from '../components/dashboard/widgets/inventarioPerfil/p
 import { AccesosVerComoInicio } from '../components/soporte/AccesosVerComoInicio';
 
 // ─── Types ───
-interface DocExpiryItem {
-    fecha: string;
-    tipo_documento: string;
-    trabajador: string;
-    trabajador_id: number;
-    rut: string;
-    obra: string;
-}
-
 interface ObraRankingItem {
     id: number;
     nombre: string;
@@ -89,37 +85,21 @@ interface AttendanceStatusEntry {
 
 interface DashboardData {
     counters: {
-        trabajadores?: number;
-        documentos?: number;
-        vencidos?: number;
-        porVencer7d?: number;
         trabajadoresSinDocs?: number;
         asistencia_hoy?: number;
-        ausentes_hoy?: number;
     };
-    deltas: {
-        trabajadores_nuevos_semana?: number;
-        docs_vencidos_hoy?: number;
-        asistencia_delta?: number;
-        ausentes_delta?: number;
-    };
-    recentActivity: any[];
-    obraDistribution: any[];
-    attendanceTrend: { fecha: string; tasa: number }[];
-    ausentesDetalle?: { nombres: string; apellido_paterno: string; apellido_materno?: string | null; estado: string; obra: string }[];
-    alerts: { tipo: 'critical' | 'warning' | 'info'; titulo: string; mensaje: string; count: number; ruta: string }[];
     pendingTasks: PendingTask[];
-    docExpiryTimeline: DocExpiryItem[];
     obraRanking: ObraRankingItem[];
     attendanceStatus: Record<string, AttendanceStatusEntry>;
-    // Faltas reiteradas del mes (Art. 160 N°3); incluye fechas[] (strip de evidencia).
-    trabajadoresConAlertas: TrabajadorFaltas[];
     /** Reiterados del mes con su total real (tarjeta «Asistencia»); null si el backend no pudo calcularlo. */
     faltasMes?: FaltasMesData | null;
     /** Ausentes de hoy completos y por motivo (tarjeta y detalle de Asistencia, 2026-10-20). */
     ausentesHoy?: AusentesHoy | null;
-    saludo: { nombre: string; resumen: string; totalAlertas: number };
 }
+
+/** Vacíos con identidad fija: no cambian entre renders. */
+const SIN_FILAS: BandejaItem[] = [];
+const SIN_PERMISOS: string[] = [];
 
 // ─── Panel: tarjeta blanca del Inicio (2026-10-16): sin borde, sombra suave (en oscuro la sombra
 // trae su anillo de 1 px), esquinas grandes. El color va en el círculo de cada encabezado
@@ -188,50 +168,38 @@ const Dashboard: React.FC = () => {
     const [data, setData] = useState<DashboardData | null>(null);
     const [loading, setLoading] = useState(true);
     const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
-    const [invItems, setInvItems] = useState<BandejaItem[]>([]);
-
     // Vencimientos de vehículos: mismo store que el badge del menú (una sola
     // request compartida). Desde el Inicio H van en su propia tarjeta, no en la bandeja.
     const vencimientos = useVencimientosVehiculos();
-    const vehiculosVencidos = useMemo(
-        () => vencimientos.items.filter(v => Number(v.dias_restantes) < 0).length,
-        [vencimientos.items],
-    );
+    const vehiculosVencidos = useMemo(() => contarVencidos(vencimientos.items), [vencimientos.items]);
 
-    const permisos = user?.permisos ?? [];
+    const permisos = user?.permisos ?? SIN_PERMISOS;
     const superAdmin = esSuperAdmin(user);
-    const canInventario = permisos.includes('inventario.ver');
-    const canActividades = permisos.includes('asistencia.actividades_sugeridas.ver');
+    // Qué puede ver y qué perfil tiene quien mira (reglas en inicio.modelo.ts).
+    const perfil = useMemo(() => perfilInicio(permisos), [permisos]);
+    const {
+        canInventario, canActividades, canAprobarSolicitudes, canRegistrarEntregas, verAsistencia,
+        esPortador, creaFichas, esTerreno, verGestiones, gestionesPrimero,
+    } = perfil;
 
     // Solicitudes de ingreso pendientes (ficha digital): mismo store que el badge de
     // Consultas. Una sola fila-resumen, solo para quien aprueba y solo si hay algo.
     const solicitudes = useSolicitudesIngreso();
-    const canAprobarSolicitudes = permisos.includes('trabajadores.solicitud.aprobar');
-    const solicitudItems = useMemo((): BandejaItem[] => {
-        const n = solicitudes.pendientes;
-        if (!canAprobarSolicitudes || n <= 0) return [];
-        return [{
-            severity: 'warning',
-            title: `${n} solicitud${n === 1 ? '' : 'es'} de ingreso pendiente${n === 1 ? '' : 's'}`,
-            description: 'Fichas de terreno por revisar: aprobar crea al trabajador',
-            ruta: '/consultas?tab=solicitudes',
-        }];
-    }, [canAprobarSolicitudes, solicitudes.pendientes]);
+    const solicitudItems = useMemo(
+        () => filaSolicitudes(solicitudes.pendientes, canAprobarSolicitudes),
+        [canAprobarSolicitudes, solicitudes.pendientes],
+    );
     // Documentos físicos (B6): mismo store que el botón de Gestiones. El backend ya recorta el alcance
     // (portador: sus lotes; RRHH: todos); sin permiso el hook devuelve null y no hay filas.
     const lotes = useLotesPendientes();
     // B7: RRHH ve lo que superó su UMBRAL (por tipo + lotes atascados, con críticos); el portador, que no tiene
     // esas alertas, ve el contador simple de sus lotes por confirmar.
     const alertasDocs = useDocumentosAlertas();
-    const canRegistrarEntregas = permisos.includes('documentos.entrega.registrar');
     const documentosFisicosItems = useMemo((): BandejaItem[] => (
         canRegistrarEntregas
             ? filasBandejaAlertas(alertasDocs.alertas)
             : filasBandejaLotes(lotes.pendientes).map(f => ({ ...f, ruta: '/consultas?tab=fisicos' }))
     ), [canRegistrarEntregas, alertasDocs.alertas, lotes.pendientes]);
-    // Impresos que aún no van en ningún lote (la cifra de la cabecera de Documentos físicos). Solo RRHH.
-    const [impresosSinAsignar, setImpresosSinAsignar] = useState<number | null>(null);
-
     // ─── Fetch Data (reutilizable para el botón refrescar) ───
     // Turno de la última petición (2026-10-20): al entrar, el resumen se pedía con «todas las obras» antes
     // de que el selector restaurara la obra guardada, y si esa respuesta llegaba DESPUÉS de la buena la
@@ -246,20 +214,13 @@ const Dashboard: React.FC = () => {
             const res = await api.get<ApiResponse<DashboardData>>(`/dashboard/summary${query}`);
             if (turno !== turnoResumen.current) return;
             const raw = res.data.data;
-            // Defensive defaults for new fields (backward compat with old backend)
+            // Valores por defecto de lo que lee la página (compatibilidad con un backend anterior).
             setData({
                 ...raw,
                 counters: raw.counters ?? {},
-                deltas: raw.deltas ?? {},
-                alerts: raw.alerts ?? [],
                 pendingTasks: raw.pendingTasks ?? [],
-                docExpiryTimeline: raw.docExpiryTimeline ?? [],
                 obraRanking: raw.obraRanking ?? [],
                 attendanceStatus: raw.attendanceStatus ?? {},
-                attendanceTrend: raw.attendanceTrend ?? [],
-                ausentesDetalle: raw.ausentesDetalle ?? [],
-                trabajadoresConAlertas: raw.trabajadoresConAlertas ?? [],
-                saludo: raw.saludo ?? { nombre: '', resumen: '', totalAlertas: 0 },
             });
             setLastUpdated(new Date());
         } catch {
@@ -273,7 +234,6 @@ const Dashboard: React.FC = () => {
 
     // Obras que no pasaron la lista en días hábiles anteriores (Marcos 2026-11-18): casilla de la tarjeta Asistencia y
     // su apartado en el detalle. Aparte del resumen (si falla, la tarjeta sigue sin la casilla); se pide junto con él.
-    const verAsistencia = permisos.includes('asistencia.ver');
     const [sinLista, setSinLista] = useState<SinListaData | null>(null);
     const turnoSinLista = useRef(0);
     // Vuelve a preguntar si cambia desde qué día pasa lista una obra («Cambiar» del calendario, mig 156).
@@ -294,87 +254,47 @@ const Dashboard: React.FC = () => {
     // «Pasar la lista»: Asistencia en esa obra y ese día (lo mismo que la campana «Importante»).
     const pasarLista: (o: ObraSinLista, fecha: string) => void = usePasarLista();
 
-    // Inventario: fetch DIFERIDO y gated por permiso (no bloquea la bandeja de
-    // asistencia/docs; si falla o no hay permiso, simplemente no agrega filas).
-    const fetchInventory = useCallback(async () => {
-        if (!canInventario) { setInvItems([]); return; }
-        try {
-            const query = selectedObra ? `?obra_id=${selectedObra.id}` : '';
-            const res = await api.get<ApiResponse<{ alertas: DashboardAlerta[] }>>(`/inventario/dashboard-ejecutivo${query}`);
-            const alertas = res.data.data?.alertas ?? [];
-            setInvItems(alertas.map((a): BandejaItem => ({
-                severity: a.tipo === 'discrepancia'
-                    ? 'critical'
-                    : (a.estancada || a.tipo === 'faltante' || a.tipo === 'rechazo') ? 'warning' : 'info',
-                title: a.titulo,
-                description: a.detalle,
-                ruta: '/inventario',
-            })));
-        } catch {
-            setInvItems([]);
-        }
-    }, [canInventario, selectedObra]);
+    // Cargas aparte del resumen, cada una con su permiso (useCargaInicio): si no hay permiso o fallan, la tarjeta
+    // sigue sin ese dato.
+    // Alertas de inventario de la obra elegida, como filas de pendientes.
+    const pedirInventario = useCallback(async (): Promise<BandejaItem[]> => {
+        const query = selectedObra ? `?obra_id=${selectedObra.id}` : '';
+        const res = await api.get<ApiResponse<{ alertas: DashboardAlerta[] }>>(`/inventario/dashboard-ejecutivo${query}`);
+        return (res.data.data?.alertas ?? []).map(filaAlertaInventario);
+    }, [selectedObra]);
+    const [invItems, fetchInventory] = useCargaInicio(canInventario, SIN_FILAS, pedirInventario);
 
-    useEffect(() => { fetchInventory(); }, [fetchInventory]);
-
-    // Global, como la cabecera de Gestiones → Documentos físicos (no se recorta por la obra elegida).
-    const fetchImpresos = useCallback(async () => {
-        if (!canRegistrarEntregas) { setImpresosSinAsignar(null); return; }
-        try {
-            const res = await api.get<ApiResponse<unknown[]>>('/documentos-lotes/disponibles');
-            setImpresosSinAsignar(res.data.data?.length ?? 0);
-        } catch {
-            setImpresosSinAsignar(null);
-        }
-    }, [canRegistrarEntregas]);
-
-    useEffect(() => { fetchImpresos(); }, [fetchImpresos]);
+    // Impresos que aún no van en ningún lote (la cifra de la cabecera de Documentos físicos). Solo RRHH, y global:
+    // no se recorta por la obra elegida.
+    const pedirImpresos = useCallback(async (): Promise<number | null> => {
+        const res = await api.get<ApiResponse<unknown[]>>('/documentos-lotes/disponibles');
+        return res.data.data?.length ?? 0;
+    }, []);
+    const [impresosSinAsignar, fetchImpresos] = useCargaInicio(canRegistrarEntregas, null, pedirImpresos);
 
     // Portador que no registra (Jhoan): su Inicio abre con «Tus documentos» (perfil portador, dueño 2026-10-21).
-    const esPortador = permisos.includes('documentos.entrega.portar') && !canRegistrarEntregas;
-    const [misLotes, setMisLotes] = useState<MisLotesRespuesta | null>(null);
-    const fetchMisLotes = useCallback(async () => {
-        if (!esPortador) { setMisLotes(null); return; }
-        try {
-            const res = await api.get<ApiResponse<MisLotesRespuesta>>('/documentos-lotes/mios');
-            setMisLotes(res.data.data ?? null);
-        } catch {
-            setMisLotes(null);
-        }
-    }, [esPortador]);
-    useEffect(() => { fetchMisLotes(); }, [fetchMisLotes]);
+    const pedirMisLotes = useCallback(async (): Promise<MisLotesRespuesta | null> => {
+        const res = await api.get<ApiResponse<MisLotesRespuesta>>('/documentos-lotes/mios');
+        return res.data.data ?? null;
+    }, []);
+    const [misLotes, fetchMisLotes] = useCargaInicio(esPortador, null, pedirMisLotes);
     const resumenMis = useMemo(() => (misLotes ? resumenTusDocumentos(misLotes) : null), [misLotes]);
 
     // Terreno (crea fichas de ingreso, no aprueba ni registra entregas): «Tus solicitudes de ingreso»
     // (perfil terreno, dueño 2026-10-21). El portador que además crea fichas las ve en su detalle.
-    const creaFichas = permisos.includes('trabajadores.solicitud.crear') && !canAprobarSolicitudes && !canRegistrarEntregas;
-    const esTerreno = creaFichas && !esPortador;
-    const [misSolicitudes, setMisSolicitudes] = useState<SolicitudIngreso[] | null>(null);
-    const fetchMisSolicitudes = useCallback(async () => {
-        if (!creaFichas) { setMisSolicitudes(null); return; }
-        try {
-            const res = await api.get<ApiResponse<SolicitudIngreso[]>>('/solicitudes-ingreso', { params: { estado: 'todas', incluir_prueba: 'true' } });
-            setMisSolicitudes(res.data.data ?? []);
-        } catch {
-            setMisSolicitudes(null);
-        }
-    }, [creaFichas]);
-    useEffect(() => { fetchMisSolicitudes(); }, [fetchMisSolicitudes]);
+    const pedirMisSolicitudes = useCallback(async (): Promise<SolicitudIngreso[] | null> => {
+        const res = await api.get<ApiResponse<SolicitudIngreso[]>>('/solicitudes-ingreso', { params: { estado: 'todas', incluir_prueba: 'true' } });
+        return res.data.data ?? [];
+    }, []);
+    const [misSolicitudes, fetchMisSolicitudes] = useCargaInicio(creaFichas, null, pedirMisSolicitudes);
     const resumenSol = useMemo(() => (misSolicitudes ? resumenTusSolicitudes(misSolicitudes) : null), [misSolicitudes]);
 
     // Inventario: lo que le toca a quien mira según su perfil (tarjeta «Inventario», dueño 2026-10-20).
-    const [resumenInv, setResumenInv] = useState<ResumenInventarioApi | null>(null);
-    const fetchResumenInv = useCallback(async () => {
-        if (!canInventario) { setResumenInv(null); return; }
-        try {
-            const res = await api.get<ApiResponse<ResumenInventarioApi>>('/transferencias/inicio');
-            setResumenInv(res.data.data ?? null);
-        } catch {
-            setResumenInv(null);
-        }
-    }, [canInventario]);
-
-    useEffect(() => { fetchResumenInv(); }, [fetchResumenInv]);
+    const pedirResumenInv = useCallback(async (): Promise<ResumenInventarioApi | null> => {
+        const res = await api.get<ApiResponse<ResumenInventarioApi>>('/transferencias/inicio');
+        return res.data.data ?? null;
+    }, []);
+    const [resumenInv, fetchResumenInv] = useCargaInicio(canInventario, null, pedirResumenInv);
 
     const { refetch: refetchAlertasDocs } = alertasDocs;
     const { refetch: refetchLotes } = lotes;
@@ -406,9 +326,9 @@ const Dashboard: React.FC = () => {
     // Fundido de datos solo si antes se vio el contorno (hooks/useAparecer).
     const aparece = useAparecer(!ready);
     // El layout es fijo: el permiso decide qué zonas se montan, no el orden.
-    const showFaltas = permisos.includes('asistencia.ver');
-    const showVencVehiculos = permisos.includes('vehiculos.ver');
-    const showRanking = permisos.includes('trabajadores.ver') && selectedObra == null; // solo ámbito "Todas"
+    const showFaltas = verAsistencia;
+    const showVencVehiculos = perfil.verVehiculos;
+    const showRanking = perfil.verRanking && selectedObra == null; // solo ámbito "Todas"
 
     // Pendientes que no son asistencia (documentos por vencer, contratos de 10 meses): van al detalle de Gestiones.
     const otrasTareas = useMemo(
@@ -444,39 +364,17 @@ const Dashboard: React.FC = () => {
     const modeloInv = useMemo(() => resumenInventarioInicio(resumenInv), [resumenInv]);
     // Gestiones para quien NO registra entregas: sus pendientes de siempre (solicitudes, documentos por
     // vencer, contratos, trabajadores sin documentos, sus lotes de portador), los más graves primero.
-    const gestionesItems = useMemo((): BandejaItem[] => {
-        const orden = { critical: 0, warning: 1, info: 2 } as const;
-        const sinDocs = data?.counters.trabajadoresSinDocs ?? 0;
-        return [
-            ...solicitudItems,
-            ...(canRegistrarEntregas ? [] : documentosFisicosItems),
-            ...otrasTareas.map(t => ({ severity: t.severity, title: t.title, description: t.description, ruta: t.action.ruta })),
-            ...(sinDocs > 0 ? [{
-                severity: 'warning' as const,
-                title: `${sinDocs} trabajador${sinDocs === 1 ? '' : 'es'} sin documentos obligatorios`,
-                description: 'Completar su carpeta en Gestiones',
-                ruta: '/consultas?completitud=faltantes',
-            }] : []),
-        ].sort((a, b) => orden[a.severity] - orden[b.severity]);
-    }, [solicitudItems, canRegistrarEntregas, documentosFisicosItems, otrasTareas, data?.counters.trabajadoresSinDocs]);
+    const gestionesItems = useMemo(() => itemsGestiones({
+        solicitudItems, documentosFisicosItems, otrasTareas,
+        sinDocs: data?.counters.trabajadoresSinDocs ?? 0, registraEntregas: canRegistrarEntregas,
+    }), [solicitudItems, canRegistrarEntregas, documentosFisicosItems, otrasTareas, data?.counters.trabajadoresSinDocs]);
     const totalGestiones = useMemo(
         () => contarBandeja(otrasTareas, data?.counters.trabajadoresSinDocs ?? 0, [solicitudItems, canRegistrarEntregas ? [] : documentosFisicosItems]).total,
         [otrasTareas, data?.counters.trabajadoresSinDocs, solicitudItems, canRegistrarEntregas, documentosFisicosItems],
     );
 
-    type Modulo = 'asistencia' | 'gestiones' | 'inventario' | 'vehiculos';
-    const verGestiones = canRegistrarEntregas || permisos.includes('trabajadores.ver')
-        || permisos.includes('trabajadores.solicitud.crear') || canAprobarSolicitudes
-        || permisos.includes('documentos.entrega.portar');
     // El portador ve primero sus documentos y terreno sus solicitudes (también en la barra del celular).
-    const gestionesPrimero = esPortador || esTerreno;
-    const visibles: Modulo[] = [
-        ...(gestionesPrimero && verGestiones ? ['gestiones' as const] : []),
-        ...(showFaltas ? ['asistencia' as const] : []),
-        ...(verGestiones && !gestionesPrimero ? ['gestiones' as const] : []),
-        ...(canInventario ? ['inventario' as const] : []),
-        ...(showVencVehiculos ? ['vehiculos' as const] : []),
-    ];
+    const visibles = modulosVisibles(perfil);
     const [elegido, setElegido] = useState<Modulo | null>(null);
     // Al entrar no hay detalle abierto (dueño 2026-10-20: «que abajo no haya nada»); pinchar una tarjeta lo
     // abre y pincharla de nuevo lo cierra.
@@ -554,15 +452,10 @@ const Dashboard: React.FC = () => {
 
     // ─── Franjas compactas (tarjetas plegadas mientras hay un detalle abierto, dueño 2026-10-20) ───
     const reiteradosN = ready ? (data?.faltasMes?.reiterados ?? 0) : null;
-    const tonoAsistencia: TonoTarjeta = (reiteradosN ?? 0) > 0 || (sinLista?.obras.length ?? 0) > 0 ? 'rojo'
-        : obrasHoy && !obrasHoy.finDeSemana && obrasHoy.sinGuardar.length > 0 ? 'ambar' : 'verde';
-    const tonoGestiones: TonoTarjeta = canRegistrarEntregas ? resumenDocs.tono
-        : gestionesItems.some(i => i.severity === 'critical') ? 'rojo' : totalGestiones > 0 ? 'ambar' : 'verde';
-    const porVencerVeh = vencimientos.items.length - vehiculosVencidos;
-    const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : varios);
+    const tonoGestiones: TonoTarjeta = canRegistrarEntregas ? resumenDocs.tono : tonoPendientes(gestionesItems, totalGestiones);
     // Lo que muestra cada módulo plegado: la franja (pantallas anchas) y el botón de la barra (celular).
     const resumenes: Record<Modulo, Omit<AccesoModulo, 'key'> & { detalle: string }> = {
-        asistencia: { icon: CheckSquare, tono: tonoAsistencia, titulo: 'Asistencia', cifra: reiteradosN,
+        asistencia: { icon: CheckSquare, tono: tonoAsistencia(reiteradosN, sinLista?.obras.length ?? 0, obrasHoy), titulo: 'Asistencia', cifra: reiteradosN,
             detalle: plural(reiteradosN ?? 0, 'falta reiterada', 'faltas reiteradas') },
         gestiones: esPortador
             ? { icon: FileText, tono: resumenMis?.tono ?? 'neutro', titulo: 'Documentos', cifra: resumenMis ? resumenMis.porEntregar : null, detalle: 'por entregar' }
@@ -573,9 +466,7 @@ const Dashboard: React.FC = () => {
             : { icon: SearchCheck, tono: tonoGestiones, titulo: 'Gestiones', cifra: ready ? totalGestiones : null,
                 detalle: plural(totalGestiones, 'pendiente', 'pendientes') },
         inventario: { icon: Package, tono: modeloInv.tono, titulo: 'Inventario', cifra: modeloInv.cifra, detalle: modeloInv.etiqueta },
-        vehiculos: { icon: Truck, titulo: 'Vehículos', tono: vehiculosVencidos > 0 ? 'rojo' : porVencerVeh > 0 ? 'ambar' : 'verde',
-            cifra: vencimientos.loading && vencimientos.items.length === 0 ? null : vehiculosVencidos > 0 ? vehiculosVencidos : porVencerVeh,
-            detalle: vehiculosVencidos > 0 ? plural(vehiculosVencidos, 'vencido', 'vencidos') : 'por vencer' },
+        vehiculos: { icon: Truck, titulo: 'Vehículos', ...resumenVehiculos(vehiculosVencidos, vencimientos.items.length, vencimientos.loading) },
     };
     const compactas = Object.fromEntries((Object.keys(resumenes) as Modulo[]).map(m => [m,
         <TarjetaCompacta key={m} {...resumenes[m]} onClick={() => verMas(m)} />])) as Record<Modulo, React.ReactNode>;
@@ -595,14 +486,10 @@ const Dashboard: React.FC = () => {
     const tituloEnCurso = activo ? resumenes[activo].titulo : null;
     const centroMovil = useMemo(() => {
         if (!esCelular || !activo || !iconoEnCurso || !tituloEnCurso) return null;
-        const ruta: Record<Modulo, string> = {
-            asistencia: '/asistencia', gestiones: esPortador ? '/consultas?tab=fisicos' : esTerreno ? '/consultas?tab=solicitudes' : '/consultas?tab=inicio', inventario: '/inventario?tab=transferencias', vehiculos: '/vehiculos',
-        };
-        return <ModuloEnCurso icon={iconoEnCurso} titulo={tituloEnCurso} onIr={() => navigate(ruta[activo])} />;
-    }, [esCelular, activo, iconoEnCurso, tituloEnCurso, navigate, esPortador, esTerreno]);
+        return <ModuloEnCurso icon={iconoEnCurso} titulo={tituloEnCurso} onIr={() => navigate(rutaModulo(activo, perfil))} />;
+    }, [esCelular, activo, iconoEnCurso, tituloEnCurso, navigate, perfil]);
     useSetCentroMovil(centroMovil);
-    // La cola solo se ve cuando las tarjetas van en UNA fila (si no, apuntaría a la tarjeta de abajo).
-    const colaVisible = visibles.length <= 1 ? '' : visibles.length === 2 ? 'hidden sm:block' : 'hidden xl:block';
+    const cola = colaVisible(visibles.length);
 
     return (
         <DatosAparecen.Provider value={aparece}>
@@ -622,7 +509,7 @@ const Dashboard: React.FC = () => {
                     {/* Con un detalle abierto, todas se pliegan a su franja (`compacta`) y la elegida lleva la cola. */}
                     {showFaltas && (
                         <Panel className="h-full" activa={activo === 'asistencia'} onClick={() => verMas('asistencia')}
-                            compacta={activo !== null} resumen={compactas.asistencia} cola={colaVisible}>
+                            compacta={activo !== null} resumen={compactas.asistencia} cola={cola}>
                             {ready && data
                                 ? <AsistenciaInicio faltas={data.faltasMes ?? null} ausentes={data.ausentesHoy ?? null} obras={obrasHoy} sinLista={sinLista}
                                     fechaTexto={fechaDelDia(hoy)} mesNombre={mes}
@@ -634,7 +521,7 @@ const Dashboard: React.FC = () => {
                     )}
                     {verGestiones && (
                         <Panel className={cn('h-full', gestionesPrimero && 'order-first')} activa={activo === 'gestiones'} onClick={() => verMas('gestiones')}
-                            compacta={activo !== null} resumen={compactas.gestiones} cola={colaVisible}>
+                            compacta={activo !== null} resumen={compactas.gestiones} cola={cola}>
                             {esPortador
                                 ? <TusDocumentosInicio resumen={resumenMis} activo={activo === 'gestiones'} onVerMas={() => verMas('gestiones')} />
                                 : esTerreno
@@ -653,14 +540,14 @@ const Dashboard: React.FC = () => {
                     )}
                     {canInventario && (
                         <Panel className="h-full" activa={activo === 'inventario'} onClick={() => verMas('inventario')}
-                            compacta={activo !== null} resumen={compactas.inventario} cola={colaVisible}>
+                            compacta={activo !== null} resumen={compactas.inventario} cola={cola}>
                             <InventarioInicio modelo={modeloInv} onFila={irAFilaInventario}
                                 activo={activo === 'inventario'} onVerMas={() => verMas('inventario')} />
                         </Panel>
                     )}
                     {showVencVehiculos && (
                         <Panel className="h-full" activa={activo === 'vehiculos'} onClick={() => verMas('vehiculos')}
-                            compacta={activo !== null} resumen={compactas.vehiculos} cola={colaVisible}>
+                            compacta={activo !== null} resumen={compactas.vehiculos} cola={cola}>
                             {vencimientos.loading && vencimientos.items.length === 0
                                 ? <TarjetaInicioSilueta icon={Truck} titulo="Vehículos" subtitulo="Vencimientos en los próximos 30 días"
                                     pildora que="los vencimientos de vehículos"
