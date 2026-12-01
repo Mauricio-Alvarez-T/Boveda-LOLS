@@ -581,7 +581,6 @@ const InventarioPage: React.FC = () => {
                        que el backend): terreno puede programar hormigón sin poder editar
                        stock/ítems. Eliminar va aparte — no se delega con `editar`. */
                     <BombasHormigonTab
-                        obras={allObras as any}
                         canCreate={hasPermission('inventario.bombas.crear') || hasPermission('inventario.crear')}
                         canEdit={hasPermission('inventario.bombas.editar') || hasPermission('inventario.editar')}
                         canDelete={hasPermission('inventario.eliminar')}

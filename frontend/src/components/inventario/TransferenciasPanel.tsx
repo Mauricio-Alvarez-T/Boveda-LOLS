@@ -403,7 +403,7 @@ const TransferenciasPanel: React.FC<Props> = ({ obras, hasPermission, initialSta
                 )}>
                     {isDiscrepanciasMode ? (
                         <>
-                            {/* Discrepancias list (with its own sub-filter and search) */}
+                            {/* Discrepancias list (with its own sub-filter) */}
                             <DiscrepanciasList
                                 discrepancias={trfHook.discrepancias}
                                 loading={trfHook.loading}
@@ -412,8 +412,6 @@ const TransferenciasPanel: React.FC<Props> = ({ obras, hasPermission, initialSta
                                 subFilter={discSubFilter}
                                 onSubFilterChange={setDiscSubFilter}
                                 searchQuery={discSearchQuery}
-                                onSearchChange={setDiscSearchQuery}
-                                hideSearch
                             />
                         </>
                     ) : (
@@ -422,12 +420,7 @@ const TransferenciasPanel: React.FC<Props> = ({ obras, hasPermission, initialSta
                             loading={trfHook.loading}
                             selectedId={selectedId}
                             onSelect={handleSelect}
-                            statusFilter={statusFilter}
-                            onStatusFilterChange={setStatusFilter}
                             searchQuery={searchQuery}
-                            onSearchChange={setSearchQuery}
-                            discrepanciasCount={pendientesCount}
-                            canVerDiscrepancias={canVerDiscrepancias}
                             total={trfHook.total}
                             onVerHistorico={() => handleStatusChange('historico')}
                         />
