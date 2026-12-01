@@ -269,7 +269,7 @@ const totalCobro = c => Math.round((Number(c.monto_neto) || 0) + (Number(c.iva) 
 
 module.exports = {
     TIPOS_DOC, CATEGORIAS, CATEGORIAS_GG, CATEGORIAS_MANO_OBRA, ESTADOS_PAGO, MAX_IMPORTAR, faltaCompletar,
-    calcularTotales, netoDeGasto, num,
+    calcularTotales, netoDeGasto, num, SQL_NETO,
     /** Para costosCaja.service y costosCierre.service (mismas reglas, un solo lugar). */
     _h: { err, num, texto, fechaISO, ymd, hoy, registrar, diferencias, obraOFalla, presupuestoDe, noCerrada, totalCobro, netoDeGasto },
 

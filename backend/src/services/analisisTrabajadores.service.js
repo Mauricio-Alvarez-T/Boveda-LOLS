@@ -766,4 +766,4 @@ async function trabajador(id, query, { verHorasExtra = false, verCostos = false 
     });
 }
 
-module.exports = { dotacion, rotacion, asistencia, perfil, costos, personas, trabajador, construirFiltros, condFicha };
+module.exports = { dotacion, rotacion, asistencia, perfil, costos, personas, trabajador, construirFiltros, condFicha, VIGENTE };
