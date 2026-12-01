@@ -690,6 +690,37 @@ obra, cargo y categoría se ocultan: no aplican a una persona). Mismo permiso `t
   - **Costo estimado del cargo**, solo con `cargos.sueldo.ver` (sin él, `null`).
 - **Excel** de la persona: Resumen, Asistencia mensual, Faltas por día, Historial laboral y Documentos emitidos.
 
+### Costo de cada obra, desde su inicio (pestaña Costos — pedido Daphne 2026-12-01)
+
+Debajo del costo mensual de la dotación de hoy. **El rango de meses no aplica** (cada obra se cuenta de su inicio a
+su término u hoy); sí los filtros de empresa y obra. Entran obras en curso y **finalizadas**, nunca las de prueba.
+Endpoints `GET /api/analisis-trabajadores/costos/obras[/:id]` (`costoObras.service.js` + cálculos puros
+`utils/costoObraCalculos.js`, tests `backend/tests/costo_obras.test.js`).
+- **Período**: inicio = `fecha_inicio` → `asistencia_desde` → primera asistencia → `created_at`; fin = (finalizada)
+  `fecha_termino` → última asistencia; (en curso) hoy.
+- **Sueldos ESTIMADOS** (decisión del dueño: solo estimado, sin leyes sociales ni horas extra): por trabajador y mes,
+  sueldo mensual del cargo (base + colación + movilización) × días pagados **de lunes a viernes** en la obra ÷ días de
+  lunes a viernes del mes. Días pagados = `cuenta_dia_trabajado = 1` con la fila vigente; los sábados no suman (el
+  sueldo mensual ya los cubre). Un mes completo = 1 sueldo y nunca más de uno por persona y mes. **Límites**: cargo y
+  sueldo ACTUALES (no hay historial de cargo; `cargo_sueldos_historial` no se lee por fecha); sin asistencia no hay
+  sueldos; los días de cargos sin sueldo se cuentan aparte (`dias_sin_sueldo`).
+- **Arriendo** (además `inventario.resumen.ver_valores`): ítems `es_consumible = 0` y `propietario = 'dedalius'`; la
+  cantidad de cada mes se reconstruye hacia atrás desde `ubicaciones_stock` con el kardex `stock_movimientos`; **mes
+  completo** = la cantidad MÁXIMA del mes × `COALESCE(override, valor_arriendo) × (m2 || 1)`, menos el descuento actual
+  de la obra. Antes del primer movimiento del kardex no se cuenta («Arriendo desde …»). Precio y descuento actuales.
+- **Otros gastos y presupuesto** (además `costos.gestionar`): neto de `costo_gastos` sin planillas ni las categorías
+  `sueldos`, `anticipos`, `sueldos_administracion` y `arriendo_equipos` (ya estimadas arriba); presupuesto = costo
+  directo + GG + imprevistos (igual que el módulo Costos de obra). % usado: ámbar desde 90 %, rojo sobre 100 %.
+- **Ritmo** = promedio de los últimos 3 meses completos; con presupuesto, mes en que se agota al ritmo actual; con
+  `fecha_termino` futura, total proyectado a esa fecha. **$ por persona-día** = total ÷ días-persona pagados.
+- **Arriendo ocioso**: arriendo mensual de hoy de obras finalizadas con stock o en curso sin asistencia hace más de
+  30 días (solo si alguna vez tomaron asistencia). «Ver stock» abre Inventario → Stock con la obra elegida (si cerró,
+  Obras Finalizadas).
+- Pantalla `CostoObras.tsx`: KPIs, arriendo ocioso, obras en curso (barra apilada sueldos/arriendo/otros, barra de
+  presupuesto, ritmo) y finalizadas a pedido; tocar una obra la despliega con el gasto por mes, sueldos por cargo,
+  arriendo por categoría e ítems que más han costado. Excel de la pestaña: hojas «Costo por obra», «Costo por obra y
+  mes» y «Arriendo ocioso» (`tablasCostoObras`).
+
 **Archivos**: `backend/src/services/analisisTrabajadores.service.js` (consultas, una tras otra: pool de 10),
 `backend/src/utils/analisisCalculos.js` (puro), `backend/src/routes/analisis-trabajadores.routes.js`
 (`/api/analisis-trabajadores/{dotacion,rotacion,asistencia,perfil,costos,personas,trabajador/:id}`),

@@ -911,6 +911,13 @@ cada uno en 1 línea; grupos de ítems SIN líneas en blanco intermedias; línea
 - Regularización del stock virtual existente: transferencia virtual→obra/bodega real
   desde el wizard (la bodega participa en transferencias como cualquier otra).
 
+## Arriendo histórico por obra (Gestiones → Análisis → Costos, 2026-12-01)
+
+El arriendo acumulado de una obra desde su inicio se **reconstruye del kardex** (`stock_movimientos`, mig 054) hacia
+atrás desde `ubicaciones_stock`: cada mes calendario cobra a **mes completo** la cantidad máxima que hubo, al precio y
+descuento ACTUALES, **sin consumibles ni ítems de propiedad LOLS** (a diferencia del Resumen, que hoy cobra todo).
+Antes del primer movimiento del kardex no se cuenta. Detalle: `docs/reglas/rrhh-trabajadores.md` § Costo de cada obra.
+
 ## Export a Excel del Resumen General (`utils/exportExcel.ts`)
 
 - Pie del Excel: **cuatro** filas en este orden — **TOTAL GENERAL → % DESCUENTO POR OBRA →

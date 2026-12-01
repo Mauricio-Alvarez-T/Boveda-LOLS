@@ -6,7 +6,7 @@
  * Reglas: docs/reglas/rrhh-trabajadores.md § Análisis de trabajadores.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     AlertTriangle, Ban, BarChart3, Briefcase, Building2, CalendarClock, CalendarDays, CalendarRange, CalendarX, ChartColumn,
     ChartLine, CircleAlert, CircleCheck, Clock, Download, Factory, FileClock, FileWarning, FileX, Globe, HeartPulse, Hourglass,
@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import api from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
+import { useObra } from '../../../context/ObraContext';
 import { cn } from '../../../utils/cn';
 import { hoyChile } from '../../../utils/fechaChile';
 import { fmtMoney } from '../../../utils/format';
@@ -29,13 +30,14 @@ import {
     PESTANAS, RANGOS, destinoGrilla, etiquetaCategoria, filtrosActivos, filtrosIniciales, fmtDuracion, fmtNum, fmtPct,
     mesCorto, paramsApi, rangoActivo, sumarMeses, rangoRapido, tablasDe, textoRango,
     PARAM_TRABAJADOR, PARAM_VISTA, agregarReciente, guardarRecientes, indexarPersonas, leerRecientes, nombreCompleto,
-    trabajadorDesdeUrl, vistaDesdeUrl, type Persona, type Reciente, type TrabajadorApi,
+    trabajadorDesdeUrl, vistaDesdeUrl, tablasCostoObras, type CostoObrasApi, type Persona, type Reciente, type TrabajadorApi,
     type AsistenciaApi, type CostosApi, type DatosPorPestana, type Dimension, type DotacionApi, type FiltrosAnalisis,
     type Grupo, type GrupoCosto, type PerfilApi, type PestanaAnalisis, type RotacionApi, type Tabla,
 } from './analisis';
 import { BarrasH, EncabezadoPanel, FilaKpis, Kpi, ListaPersonas, Rejilla, SerieMeses, Tarjeta, type Barra, type TablaVista } from './graficos';
 import { PALETA, type Color } from './colores';
 import { PanelTrabajador } from './PanelTrabajador';
+import { CostoObras } from './CostoObras';
 
 interface Opcion { value: string | number; label: string }
 
@@ -54,7 +56,7 @@ const PREGUNTA: Record<Exclude<PestanaAnalisis, 'trabajador'>, string> = {
     rotacion: '¿Quién entra, quién se va y cuánto se queda?',
     asistencia: '¿Cuánto se falta, dónde y quiénes?',
     perfil: '¿Están completas las fichas y al día los papeles?',
-    costos: '¿Cuánto cuesta al mes la dotación de hoy?',
+    costos: '¿Cuánto cuesta al mes la dotación de hoy y cuánto ha costado cada obra?',
 };
 
 interface Props {
@@ -165,7 +167,38 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
     }, [pestana, personas]);
     const indice = useMemo(() => (personas ? indexarPersonas(personas) : null), [personas]);
 
+    // Costos → «Costo de cada obra»: su propia consulta (solo empresa/obra; el rango no aplica), con caché por filtro.
+    const claveObras = pestana === 'costos' && verCostos ? `co|${filtros.empresa_id}|${filtros.obra_id}` : null;
+    const [costoObras, setCostoObras] = useState<Record<string, CostoObrasApi>>({});
+    const [fallaObras, setFallaObras] = useState<{ clave: string; msg: string } | null>(null);
+    const datosObras = claveObras ? costoObras[claveObras] : undefined;
+    const errorObras = fallaObras && fallaObras.clave === claveObras ? fallaObras.msg : null;
+    const cargarObras = useCallback(async () => {
+        if (!claveObras) return;
+        setFallaObras(null);
+        try {
+            const r = await api.get<{ data: CostoObrasApi }>('/analisis-trabajadores/costos/obras', {
+                params: { empresa_id: filtros.empresa_id || undefined, obra_id: filtros.obra_id || undefined },
+            });
+            setCostoObras(c => ({ ...c, [claveObras]: r.data.data }));
+        } catch (e) {
+            const status = (e as { response?: { status?: number } })?.response?.status;
+            setFallaObras({ clave: claveObras, msg: status === 403
+                ? 'Tu sesión no tiene este permiso. Si te lo acaban de dar, cierra sesión y vuelve a entrar.'
+                : 'No se pudo calcular el costo por obra. Revisa tu conexión e inténtalo otra vez.' });
+        }
+    }, [claveObras, filtros.empresa_id, filtros.obra_id]);
+    useEffect(() => { if (claveObras && !costoObras[claveObras]) cargarObras(); }, [claveObras]); // eslint-disable-line react-hooks/exhaustive-deps -- solo al cambiar de filtro; el caché evita recargar
 
+    /** «Ver stock» del arriendo ocioso: la obra en Inventario (si cerró, Obras Finalizadas). */
+    const { obras: obrasCtx, setSelectedObra } = useObra();
+    const navigate = useNavigate();
+    const verStock = useCallback((o: { obra_id: number; finalizada: boolean }) => {
+        const enContexto = obrasCtx.find(x => x.id === o.obra_id);
+        if (o.finalizada || !enContexto) { navigate('/obras-finalizadas'); return; }
+        setSelectedObra(enContexto);
+        navigate('/inventario?tab=stock');
+    }, [obrasCtx, setSelectedObra, navigate]);
 
     const cambiar = (patch: Partial<FiltrosAnalisis>) => setFiltros(f => {
         const n = { ...f, ...patch };
@@ -206,7 +239,9 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
             const titulo = persona
                 ? `Métricas de ${nombreCompleto(persona)}`
                 : `Análisis de trabajadores · ${PESTANAS.find(p => p.key === pestana)?.label}`;
-            await descargarExcelAnalisis(tablasDe(pestana, datos as never), {
+            const tablas = tablasDe(pestana, datos as never);
+            if (pestana === 'costos' && datosObras) tablas.push(...tablasCostoObras(datosObras));
+            await descargarExcelAnalisis(tablas, {
                 titulo,
                 subtitulo: `${persona ? textoRango(filtros.desde, filtros.hasta) : textoFiltros} · Generado el ${new Date().toLocaleString('es-CL')}${pestana === 'costos' ? ' · Montos ESTIMADOS por sueldo del cargo' : ''}${persona && (datos as TrabajadorApi).costo ? ' · Costo ESTIMADO por sueldo del cargo' : ''}`,
                 archivo: persona
@@ -319,6 +354,9 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
                         {pestana === 'asistencia' && <PanelAsistencia d={datos as AsistenciaApi} verDim={verDim} verPersona={verPersona} />}
                         {pestana === 'perfil' && <PanelPerfil d={datos as PerfilApi} ver={ver} />}
                         {pestana === 'costos' && verCostos && <PanelCostos d={datos as CostosApi} verDim={verDim} />}
+                        {pestana === 'costos' && verCostos && (
+                            <CostoObras d={datosObras} error={errorObras} onReintentar={cargarObras} onVerStock={verStock} />
+                        )}
                     </div>
                 ) : (
                     <EmptyState icon={BarChart3} title="Sin datos" />
@@ -539,6 +577,7 @@ const PanelPerfil: React.FC<{ d: PerfilApi; ver: Ver }> = ({ d, ver }) => {
 // ─── Costos (estimado) ───
 
 const PanelCostos: React.FC<{ d: CostosApi; verDim: VerDim }> = ({ d, verDim }) => (<>
+    <h3 className="px-1 text-title-sm font-bold tracking-tight text-foreground">Costo mensual de la dotación de hoy</h3>
     <div className="flex items-start gap-3 rounded-3xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-foreground">
         <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
         <p><strong>Estimado mensual</strong>: sueldo base + colación + movilización del cargo × trabajadores activos hoy. No es la liquidación
