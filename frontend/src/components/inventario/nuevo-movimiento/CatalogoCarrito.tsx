@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, Minus, Trash2, Search, Package, AlertCircle, ShoppingBag } from 'lucide-react';
+import { Plus, Trash2, Search, Package, AlertCircle, ShoppingBag } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { CantidadInput } from '../../ui/CantidadInput';
 import { IconButton } from '../../ui/IconButton';

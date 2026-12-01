@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useAparecer } from '../../hooks/useAparecer';
 import { Cargando, Skeleton } from '../ui/Skeleton';
 import { FilasTablaSilueta } from './siluetas';
@@ -65,7 +65,6 @@ const InventarioMaestroGrid: React.FC<Props> = ({ hasEditPermission }) => {
     const [soloActivos, setSoloActivos] = useState(false);
     const [viewMode, setViewMode] = useState<ViewMode>('cards');
     const [collapsedCats, setCollapsedCats] = useState<Set<number>>(new Set());
-    const containerRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => { fetchAll(); }, [fetchAll]);
 
@@ -258,7 +257,7 @@ const InventarioMaestroGrid: React.FC<Props> = ({ hasEditPermission }) => {
     );
 
     return (
-        <div className="flex flex-col flex-1 min-h-0 gap-3" ref={containerRef}>
+        <div className="flex flex-col flex-1 min-h-0 gap-3">
             {/* ══════════════════════════════════════════════
                 ── TOOLBAR ──
                ══════════════════════════════════════════════ */}

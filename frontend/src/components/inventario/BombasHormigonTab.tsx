@@ -78,7 +78,6 @@ const emptyForm = (): BombaFormState => ({
 });
 
 const fmtMoney = fmtMoneyExacto;
-const fmtDate = (d: string) => new Date(d).toLocaleDateString('es-CL', { day: '2-digit', month: 'short', year: 'numeric' });
 const fmtDateShort = (d: string) => new Date(d).toLocaleDateString('es-CL', { day: '2-digit', month: 'short' });
 
 const BombasHormigonTab: React.FC<Props> = ({ canCreate, canEdit = false, canDelete = false }) => {

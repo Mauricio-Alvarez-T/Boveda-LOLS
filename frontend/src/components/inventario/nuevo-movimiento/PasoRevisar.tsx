@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, CheckCircle2, Truck, PackageCheck, Ban, ShoppingBag, Package, Minus, Plus, Trash2 } from 'lucide-react';
+import { FileText, CheckCircle2, Truck, PackageCheck, Ban, ShoppingBag, Package, Trash2 } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { QtyStepper } from '../../ui/QtyStepper';
 import { CantidadInput } from '../../ui/CantidadInput';

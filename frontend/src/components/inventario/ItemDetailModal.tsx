@@ -16,16 +16,7 @@ import { fmtMoneyExacto } from '../../utils/format';
 import { MovimientosItem } from './MovimientosItem';
 import { Cargando, Skeleton } from '../ui/Skeleton';
 import { TarjetaMovimientoSilueta } from './siluetas';
-
-const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/api\/?$/, '');
-
-// Resuelve URL pública de imagen de inventario, tolerando paths con o sin prefijo /api/.
-const resolveImageUrl = (imagen_url: string | null | undefined): string | null => {
-    if (!imagen_url) return null;
-    if (/^https?:\/\//i.test(imagen_url)) return imagen_url;
-    const withApi = imagen_url.startsWith('/api/') ? imagen_url : `/api${imagen_url.startsWith('/') ? '' : '/'}${imagen_url}`;
-    return `${API_BASE}${withApi}`;
-};
+import { resolveImageUrl } from '../../utils/resolveImageUrl';
 
 const fmtMoney = fmtMoneyExacto;
 
