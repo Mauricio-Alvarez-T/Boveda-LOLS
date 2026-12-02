@@ -386,7 +386,7 @@ const getSummary = async (obraId = null, permisos = [], userName = '') => {
             WHERE o.activa = 1 AND o.es_prueba = 0 AND o.finalizada = 0
             GROUP BY o.id, o.nombre
             HAVING total_trabajadores > 0
-            ORDER BY total_trabajadores DESC
+            ORDER BY total_trabajadores DESC, o.nombre ASC, o.id ASC
         `);
 
         // Get attendance for each obra today
@@ -423,7 +423,12 @@ const getSummary = async (obraId = null, permisos = [], userName = '') => {
                 docs_completos_pct: docsRate,
                 asistencia_guardada: att.total > 0
             };
-        }).sort((a, b) => b.asistencia_tasa - a.asistencia_tasa);
+        // Con el mismo % de asistencia: primero la obra con más gente, después por nombre y por id. Sin este
+        // desempate las obras empatadas cambiaban de lugar entre una carga y otra.
+        }).sort((a, b) => b.asistencia_tasa - a.asistencia_tasa
+            || Number(b.trabajadores) - Number(a.trabajadores)
+            || String(a.nombre).localeCompare(String(b.nombre), 'es')
+            || a.id - b.id);
     }
 
     // ── 5. ALERTA 10 MESES DE CONTRATO ──
