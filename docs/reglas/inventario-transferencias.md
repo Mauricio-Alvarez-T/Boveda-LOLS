@@ -108,7 +108,9 @@ Implementación: `backend/src/services/transferencia.service.js`.
   asignar/cambiar** (el PUT bumpea la versión del rol para forzarlo).
 - **Visibilidad**: sin `ver_todas`, un usuario con bodega ve sus propias solicitudes **+ las
   transferencias DESTINADAS a su bodega** (`getAll`: `solicitante_id = ? OR destino_bodega_id = ?`;
-  `GET /:id` también lo permite).
+  `GET /:id` también lo permite). Excepción (2026-10-22): con `inventario.transferencias.aprobar`, `GET /:id`
+  abre también una solicitud **pendiente** ajena — las pendientes ya le llegan globales (`/pendientes`) y para
+  aprobarla tiene que poder abrirla. Ya aprobada, vuelve la regla normal.
 - **Enforcement**: usuario con bodega solo puede `recibir` / `rechazar-recepcion` transferencias
   destinadas a SU bodega (403 si ajena; backend + gating de botón en `useTransferenciaDetail`).
   Usuarios sin bodega: sin cambio. El SoD existente se mantiene.
@@ -492,6 +494,12 @@ tarjeta y, en el detalle por perfil, `inventarioPerfil/formato.ts` (`rutaSolicit
 Desde el Inicio no se recibe ni se resuelven diferencias: piden formulario y validan todo al ejecutarse. Aprobar o
 rechazar, sí, pero con el formulario REAL de Inventario desplegado bajo la fila de VistaLeonardo (2026-10-23, § «Qué vista
 ve cada uno», punto 2), no con un botón suelto.
+**La vista actual también se ESCRIBE en la URL (Marcos 2026-10-23: con F5 volvía a «Ejecutivo»).** `Inventario.tsx`
+deja siempre `?tab=<pestaña>` y, en Solicitudes, `&estado=` (si no es «Todas») y `&id=` de la solicitud abierta, con
+`replace` (no llena el «atrás»). `TransferenciasPanel` avisa el cambio por `onVistaCambia`; en «Diferencias» no avisa la
+solicitud (al volver solo se abriría si sigue pendiente, y si no, saldría el aviso). `nuevo=pedir` se borra de la URL
+apenas se entra: con F5 el asistente no vuelve a abrirse. Así F5, el «atrás» del navegador y un enlace copiado llevan al
+mismo lugar.
 **Al subir a producción** (por SHA, lista de verificación): la lectura de `id` en `Inventario.tsx` (`trfNavIntent`) y la
 apertura de la diferencia por id en `TransferenciasPanel.tsx` (`setSelectedDiscrepancia`) llegaron con 1a232c02 (las
 «fichas», solo en develop) y las usan las vistas por perfil: sin ellas, tocar una solicitud abre solo el filtro (y en el
@@ -766,6 +774,17 @@ de la diferencia trae todo lo que muestra desde `GET /discrepancias`.
 
 - Al aprobar con stock insuficiente: modal de decisión → opción de crear una TRF nueva por el
   faltante (`onCrearFaltante`).
+- **La decisión es del APROBADOR, no del receptor**: el faltante de aprobación (pedido − enviado)
+  nunca sale físicamente; el receptor solo ve lo enviado. El faltante de RECEPCIÓN (enviado −
+  recibido) es otra cosa → merma/discrepancia (ver "Recepción parcial").
+- La TRF nueva queda a nombre del **solicitante original** (`solicitante_id` de la original → la ve
+  en sus solicitudes y no choca con SoD al aprobarla); el aprobador queda en `creado_por` (audit).
+  Endpoint `POST /:id/crear-faltante` gateado con `transferencias.aprobar` (antes `solicitar`: un
+  aprobador sin ese permiso aprobaba OK pero el faltante fallaba con 403). Idempotente.
+- **Opción por defecto según motivo** (`defaultFaltanteDecision` en `faltanteReason.ts`): si TODO el
+  faltante es "Ajuste manual" (había stock y el aprobador envió menos a propósito) → preselecciona
+  "No hacer nada" y el texto no dice "no se pudo"/"cuando llegue stock". Si algún ítem quedó corto
+  por stock (Sin stock / Solo N disponible) → preselecciona "Crear nueva solicitud".
 
 ## Respaldo por WhatsApp (`utils/transferenciaWhatsApp.ts`)
 
@@ -791,7 +810,7 @@ cada uno en 1 línea; grupos de ítems SIN líneas en blanco intermedias; línea
 | Estado | Ítem catálogo | Ítem custom |
 |---|---|---|
 | pendiente | `cantidad_solicitada` | `cantidad` (pedida) |
-| aprobada / en_transito | `cantidad_enviada ?? solicitada` | `cantidad_aprobada ?? cantidad` |
+| aprobada / en_transito | `cantidad_enviada ?? solicitada` + línea "Solicitadas: X · Sin enviar: Y" si enviada < solicitada | `cantidad_aprobada ?? cantidad` |
 | recepcion_parcial | enviada + línea "Recibidas/Faltan" | aprobada + "Recibidas/Faltan" |
 | recibida | `cantidad_recibida ?? enviada ?? solicitada` + discrepancia si difiere de enviada | `cantidad_recibida ?? aprobada` + discrepancia si difiere de aprobada |
 | rechazada / cancelada | última conocida (`enviada ?? solicitada`) | `aprobada ?? cantidad` |
@@ -910,6 +929,24 @@ cada uno en 1 línea; grupos de ítems SIN líneas en blanco intermedias; línea
   (ocultar/mostrar/sumar) ajusta SOLO lo MOSTRADO de esas facturas.
 - Regularización del stock virtual existente: transferencia virtual→obra/bodega real
   desde el wizard (la bodega participa en transferencias como cualquier otra).
+
+## Resumen Ejecutivo (`ResumenEjecutivoPanel.tsx`, rediseño 2026-11-02)
+
+Orden pedido por el dueño: **montos arriba, decisiones al final**, con gráficos y color.
+1. **Montos**: Arriendo mensual (verde) · Inventario (azul, valor de compra) · Vehículos
+   (ámbar, se oculta con filtro de obra). Curva de tendencia SOLO si hay ≥2 puntos reales
+   en `historico` (hoy solo `valor_obras`; no se inventan curvas).
+2. **Patrimonio total** = Inventario + Vehículos, barra apilada.
+3. **Detalle** en pestañas: Obras (barras, toca → su inventario) · Categorías (dona de
+   **arriendo mensual neto** por categoría — su total cuadra con Arriendo mensual) ·
+   Vehículos (top 6 por valor de compra, color por empresa).
+4. **Decisiones pendientes**, cada una con su botón en la fila: por aprobar → Revisar;
+   estancadas (+10 días) → Extender 10 días / Cancelar ahí mismo (con confirmación);
+   diferencias → Resolver; en tránsito, faltantes y rechazos → Ver/Decidir. Sin nada: «Todo al día».
+- Montos gateados por `inventario.resumen.ver_valores`.
+- Query #9 del dashboard (dona por categoría): el filtro de obras va en el `ON` de un LEFT JOIN,
+  así que el `SUM` descarta con `CASE WHEN o.id IS NULL` — antes sumaba stock de obras de
+  prueba/finalizadas/fuera de inventario y la dona daba más que el Arriendo mensual.
 
 ## Arriendo histórico por obra (Gestiones → Análisis → Costos, 2026-12-01)
 

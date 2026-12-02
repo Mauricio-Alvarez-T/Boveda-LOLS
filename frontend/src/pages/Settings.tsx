@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
     Settings, Building2, HardHat, Briefcase, FileText, Users, Shield, CheckSquare, AlertTriangle, Clock, Mail, Truck,
-    UserCog, Package, Warehouse, Wrench, Archive, Bell, Banknote, Lock, FileWarning,
+    UserCog, ShieldCheck, Package, Warehouse, Wrench, Archive, Bell, Banknote, Lock, FileWarning,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { cn } from '../utils/cn';
@@ -43,8 +43,8 @@ import { ChipAsistenciaObra } from '../components/settings/EditorAsistenciaObra'
 import { CategoriaInventarioForm } from '../components/settings/CategoriaInventarioForm';
 import { BodegaForm } from '../components/settings/BodegaForm';
 import { ItemInventarioForm } from '../components/settings/ItemInventarioForm';
-import MatrizRoles from '../components/settings/matriz/MatrizRoles';
-import PermisosUsuarioPanel from '../components/settings/PermisosUsuarioPanel';
+import RolesPanel from '../components/settings/matriz/RolesPanel';
+import PermisosPersonaPanel from '../components/settings/frases/PermisosPersonaPanel';
 import ReporteSuscriptoresPanel from '../components/settings/ReporteSuscriptoresPanel';
 import AvisosPanel from '../components/settings/AvisosPanel';
 import AlertasDocumentosPanel from '../components/settings/AlertasDocumentosPanel';
@@ -229,7 +229,7 @@ const SECCIONES: Partial<Record<TabKey, { titulo: string; texto: string; Panel: 
     logs: { titulo: 'Historial de Actividad', texto: 'Registro detallado de los cambios realizados en el sistema por todos los usuarios.', Panel: ActivityLogsPanel },
 };
 /** Secciones que son solo su panel. */
-const PANELES: Partial<Record<TabKey, React.ComponentType>> = { roles: MatrizRoles, horarios: HorariosConfigPanel, feriados: FeriadosPanel, seguridad: ChangePasswordForm };
+const PANELES: Partial<Record<TabKey, React.ComponentType>> = { roles: RolesPanel, horarios: HorariosConfigPanel, feriados: FeriadosPanel, seguridad: ChangePasswordForm };
 
 /** Categorías como opciones de `PestanasElasticas` (la clave es el título del grupo). */
 const categorias = tabGroups.map(g => ({ ...g, key: g.title }));
@@ -519,15 +519,17 @@ const SettingsPage: React.FC = () => {
                             entityNamePlural="Usuarios"
                             FormComponent={UsuarioForm}
                             {...crud('usuarios')}
-                            renderActions={(row) => (
+                            // Permisos de cada persona: solo con «Cambiar permisos» (la API de overrides lo exige) y
+                            // «Ver roles» (para leer lo que trae su rol).
+                            renderActions={hasPermission('usuarios.permisos.gestionar') && hasPermission('usuarios.roles.ver') ? (row) => (
                                 <IconButton
                                     variant="ghost"
-                                    aria-label="Gestionar permisos especiales"
-                                    title="Gestionar Permisos Especiales"
+                                    aria-label={`Permisos de ${row.nombre}`}
+                                    title="Ver y cambiar sus permisos"
                                     onClick={() => setUserPermsModal({ open: true, user: row })}
                                     icon={<UserCog className="h-4 w-4" />}
                                 />
-                            )}
+                            ) : undefined}
                         />
                     )}
                     {activeTab === 'estados_asistencia' && (
@@ -642,17 +644,20 @@ const SettingsPage: React.FC = () => {
             <Modal
                 isOpen={userPermsModal.open}
                 onClose={() => setUserPermsModal({ open: false, user: null })}
-                title="Overrides de Permisos de Usuario"
+                title={userPermsModal.user ? `Permisos de ${userPermsModal.user.nombre}` : 'Permisos'}
+                description={userPermsModal.user
+                    ? `Rol ${userPermsModal.user.rol_nombre || '—'} · lo que cambies acá es solo para esta persona; su rol no cambia`
+                    : undefined}
+                icon={ShieldCheck}
                 size="full"
                 noBodyPadding
             >
                 {userPermsModal.user && (
-                    <PermisosUsuarioPanel 
+                    <PermisosPersonaPanel
                         usuarioId={userPermsModal.user.id}
                         usuarioNombre={userPermsModal.user.nombre}
                         rolId={userPermsModal.user.rol_id}
                         rolNombre={userPermsModal.user.rol_nombre || ''}
-                        onClose={() => setUserPermsModal({ open: false, user: null })}
                     />
                 )}
             </Modal>

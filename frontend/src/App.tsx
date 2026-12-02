@@ -29,9 +29,9 @@ const SitioWebPage = lazyWithRetry(cargarPagina.sitioWeb);
 // Soporte · usuarios (2026-10-23): solo Super Administrador; el servidor lo verifica en cada petición.
 const SoportePage = lazyWithRetry(cargarPagina.soporte);
 
-// Mientras abre (Marcos 2026-10-30, reemplaza a la rueda verde): el isotipo de LOLS se arma al centro
-// (diseno.md §9.18). En /login sigue la silueta del formulario. El Suspense de arriba solo espera la
-// pantalla de inicio de sesión (las secciones tienen el suyo, con siluetas, en MainLayout).
+// Mientras abre (Marcos 2026-10-30, reemplaza a la silueta de la app del 29-10): el isotipo de LOLS se arma
+// al centro (diseno.md §9.18). En /login sigue la silueta del formulario. El Suspense de arriba solo espera
+// la pantalla de inicio de sesión (las secciones tienen el suyo, con siluetas, en MainLayout).
 const PantallaInicial: React.FC = () => (window.location.pathname.startsWith('/login') ? <SiluetaLogin /> : <CargaIsotipo />);
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {

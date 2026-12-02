@@ -193,14 +193,18 @@ router.delete('/discrepancias/:id', auth, checkPermission('inventario.transferen
 // sólo puede ver el detalle de transferencias que él mismo creó o que están
 // DESTINADAS a su bodega (usuarios.bodega_id, rol bodeguero). Evita que un
 // usuario adivine IDs y abra solicitudes de terceros.
+// Excepción (2026-10-22): quien APRUEBA ve el detalle de una solicitud PENDIENTE ajena — las pendientes ya le
+// llegan globales (GET /pendientes) y para aprobarlas tiene que poder abrirlas.
 router.get('/:id', auth, checkPermission('inventario.ver'), async (req, res, next) => {
     try {
         const result = await transferenciaService.getById(req.params.id);
         if (!result) return res.status(404).json({ error: 'Transferencia no encontrada' });
 
-        const verTodas = Array.isArray(req.user?.p) && req.user.p.includes('inventario.transferencias.ver_todas');
+        const permisos = Array.isArray(req.user?.p) ? req.user.p : [];
+        const verTodas = permisos.includes('inventario.transferencias.ver_todas');
         const esDestinoMiBodega = req.user.bodega_id != null && result.destino_bodega_id === req.user.bodega_id;
-        if (!verTodas && result.solicitante_id !== req.user.id && !esDestinoMiBodega) {
+        const aprobadorDePendiente = result.estado === 'pendiente' && permisos.includes('inventario.transferencias.aprobar');
+        if (!verTodas && !aprobadorDePendiente && result.solicitante_id !== req.user.id && !esDestinoMiBodega) {
             return res.status(403).json({ error: 'No tienes permiso para ver esta transferencia' });
         }
         res.json({ data: result });
@@ -350,8 +354,10 @@ router.put('/:id/rechazar-recepcion', auth, checkPermission('inventario.transfer
 
 // POST /api/transferencias/:id/crear-faltante
 // Crea una nueva solicitud de transferencia por las cantidades faltantes (solicitadas - enviadas)
-// de una transferencia aprobada parcialmente.
-router.post('/:id/crear-faltante', auth, checkPermission('inventario.transferencias.solicitar'), async (req, res, next) => {
+// de una transferencia aprobada parcialmente. La dispara el APROBADOR desde el modal de
+// faltante → se gatea con aprobar (no solicitar: un aprobador sin ese permiso aprobaba OK
+// pero el faltante fallaba con 403). La nueva queda a nombre del solicitante original.
+router.post('/:id/crear-faltante', auth, checkPermission('inventario.transferencias.aprobar'), async (req, res, next) => {
     try {
         const result = await transferenciaService.crearFaltante(req.params.id, req.user.id);
         res.status(201).json({ data: result });

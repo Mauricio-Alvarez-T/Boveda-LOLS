@@ -27,6 +27,7 @@ import ObraRanking, { ObraRankingSilueta } from '../components/dashboard/widgets
 import ActividadesSemana from '../components/dashboard/widgets/ActividadesSemana';
 import DocumentosInicio from '../components/dashboard/widgets/DocumentosInicio';
 import { resumenDocumentosInicio } from '../components/dashboard/widgets/resumenDocumentosInicio';
+import type { PasoFlujo } from '../components/dashboard/widgets/pasosFlujoDocumentos';
 import AsistenciaInicio, { AsistenciaInicioSilueta } from '../components/dashboard/widgets/AsistenciaInicio';
 import DetalleAsistencia from '../components/dashboard/widgets/DetalleAsistencia';
 import type { AusentesHoy } from '../components/dashboard/widgets/resumenAsistenciaHoy';
@@ -301,6 +302,10 @@ const Dashboard: React.FC = () => {
     const refreshAll = useCallback(() => {
         fetchSummary(); fetchInventory(); fetchImpresos(); fetchResumenInv(); refetchAlertasDocs(); refetchLotes(); fetchMisLotes(); fetchMisSolicitudes(); refetchVencimientos();
     }, [fetchSummary, fetchInventory, fetchImpresos, fetchResumenInv, refetchAlertasDocs, refetchLotes, fetchMisLotes, fetchMisSolicitudes, refetchVencimientos]);
+    // Tras una acción sobre documentos físicos desde el Inicio (imprimir, armar lote, recibir, confirmar retiro).
+    const refreshDocumentos = useCallback(() => {
+        fetchImpresos(); refetchAlertasDocs(); refetchLotes(); fetchMisLotes();
+    }, [fetchImpresos, refetchAlertasDocs, refetchLotes, fetchMisLotes]);
 
     // ─── Encabezado: rótulo, fecha y «Actualizar» (antes vivían en la tarjeta verde, que se fue el 2026-10-20) ───
     const hora = lastUpdated ? lastUpdated.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' }) : null;
@@ -379,8 +384,12 @@ const Dashboard: React.FC = () => {
     const activo: Modulo | null = elegido && visibles.includes(elegido) ? elegido : esCelular ? (visibles[0] ?? null) : null;
     // Abrir el detalle NO mueve la pantalla (dueño 2026-10-20: el salto repentino desorienta). El detalle
     // aparece bajo las tarjetas y la tarjeta elegida se pinta verde; el usuario baja cuando quiere.
+    // Paso del flujo de documentos en el detalle de Gestiones (RRHH): null = el automático (el primero con
+    // algo fuera de plazo). Abrir o cerrar por la tarjeta lo devuelve al automático.
+    const [pasoGestiones, setPasoGestiones] = useState<PasoFlujo['key'] | null>(null);
     const verMas = useCallback((m: Modulo) => {
         setElegido(actual => (actual === m ? null : m));
+        setPasoGestiones(null);
     }, []);
     // Las cifras de la tarjeta abren el detalle (sin cerrarlo si ya estaba abierto) y tampoco mueven la pantalla.
     const abrirSeccion = useCallback(() => setElegido('asistencia'), []);
@@ -405,6 +414,11 @@ const Dashboard: React.FC = () => {
             return next;
         }, { replace: true });
     }, [setSearchParams]);
+    // Las píldoras de etapa de la tarjeta Gestiones abren el detalle directo en su paso (dueño 2026-10-23).
+    const abrirEtapa = useCallback((paso: PasoFlujo['key']) => {
+        setPasoGestiones(paso);
+        setElegido('gestiones');
+    }, []);
     // Detalle de Asistencia, fase 2: se pide SOLO al abrirlo (no pesa en el resumen) y al cambiar de obra o
     // pulsar «Actualizar» con el detalle abierto.
     const [mesAsistencia, setMesAsistencia] = useState<DetalleAsistenciaApi | null>(null);
@@ -514,7 +528,7 @@ const Dashboard: React.FC = () => {
                                 ? <TusSolicitudesInicio resumen={resumenSol} activo={activo === 'gestiones'} onVerMas={() => verMas('gestiones')}
                                     onNuevo={() => navigate('/consultas?tab=solicitudes')} />
                                 : canRegistrarEntregas
-                                ? <DocumentosInicio resumen={resumenDocs} activo={activo === 'gestiones'} onVerMas={() => verMas('gestiones')} />
+                                ? <DocumentosInicio resumen={resumenDocs} activo={activo === 'gestiones'} onVerMas={() => verMas('gestiones')} onEtapa={abrirEtapa} />
                                 : ready
                                     ? <TarjetaPendientes icon={SearchCheck} titulo="Gestiones" subtitulo="Trabajadores, solicitudes y documentos"
                                         items={gestionesItems} total={totalGestiones} onNavigate={(r) => navigate(r)}
@@ -593,7 +607,7 @@ const Dashboard: React.FC = () => {
                     accion={{ texto: 'Ir a Documentos físicos', onClick: () => navigate('/consultas?tab=fisicos') }}>
                     <div className="grid grid-cols-1 gap-6">
                         <Panel>
-                            {misLotes ? <DetalleTusDocumentos mis={misLotes} onIr={() => navigate('/consultas?tab=fisicos')} /> : <DetalleTusDocumentosSilueta onIr={() => navigate('/consultas?tab=fisicos')} />}
+                            {misLotes ? <DetalleTusDocumentos mis={misLotes} onIr={() => navigate('/consultas?tab=fisicos')} onCambio={refreshDocumentos} /> : <DetalleTusDocumentosSilueta onIr={() => navigate('/consultas?tab=fisicos')} />}
                         </Panel>
                         {/* El portador que además envía fichas de ingreso ve aquí cómo van. */}
                         {creaFichas && resumenSol && (
@@ -626,7 +640,8 @@ const Dashboard: React.FC = () => {
                             <Panel>
                                 <EncabezadoTarjeta icon={FileWarning} tono={resumenDocs.tono} titulo="Documentos físicos"
                                     subtitulo="Elige una etapa del flujo para ver qué hay en ella" />
-                                <FlujoDocumentos alertas={alertasDocs.alertas} onIr={() => navigate('/consultas?tab=fisicos')} />
+                                <FlujoDocumentos alertas={alertasDocs.alertas} onIr={() => navigate('/consultas?tab=fisicos')} onCambio={refreshDocumentos}
+                                    paso={pasoGestiones} onPaso={setPasoGestiones} />
                             </Panel>
                         )}
                         <Panel>
@@ -659,7 +674,7 @@ const Dashboard: React.FC = () => {
                 <DetalleModulo icon={Truck} titulo="Vehículos"
                     descripcion="Papeles de la flota: qué venció, qué viene y a quién avisarle"
                     accion={{ texto: 'Ir a Vehículos', onClick: () => navigate('/vehiculos') }}>
-                    {/* Calendario + ficha (Marcos 2026-10-22): sin Panel, dos tarjetas como «Hoy» y «Próximos 14 días» de Asistencia. */}
+                    {/* Fichas por vehículo (opción A del lienzo, Marcos 2026-10-22): sin Panel, como Asistencia. */}
                     <DetalleVehiculos version={lastUpdated} />
                 </DetalleModulo>
             )}
