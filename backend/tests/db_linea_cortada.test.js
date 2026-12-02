@@ -67,14 +67,14 @@ describe('envolverPool', () => {
     test('query: una escritura cortada después de enviarla NO se repite, y sale marcada', async () => {
         const { pool, query } = poolFalso([TRAS_ENVIAR]);
         envolverPool(pool);
-        await expect(pool.query('INSERT INTO x VALUES (1)')).rejects.toMatchObject({ code: 'ECONNRESET', lineaCortada: true });
+        await expect(pool.query('INSERT INTO x VALUES (1)')).rejects.toMatchObject({ code: 'ECONNRESET', lineaCortada: 'quizas_hecha' });
         expect(query).toHaveBeenCalledTimes(1);
     });
 
     test(`query: tope de ${REINTENTOS} reintentos; después sale marcada`, async () => {
         const { pool, query } = poolFalso([NO_SALIO, NO_SALIO, NO_SALIO, NO_SALIO]);
         envolverPool(pool);
-        await expect(pool.query('SELECT 1')).rejects.toMatchObject({ message: 'write ECONNRESET', lineaCortada: true });
+        await expect(pool.query('SELECT 1')).rejects.toMatchObject({ message: 'write ECONNRESET', lineaCortada: 'repetible' });
         expect(query).toHaveBeenCalledTimes(REINTENTOS + 1);
     });
 
@@ -100,7 +100,7 @@ describe('envolverPool', () => {
     test('getConnection: si todas están cortadas, sale marcada', async () => {
         const { pool, conns } = poolFalso([NO_SALIO, NO_SALIO, NO_SALIO]);
         envolverPool(pool);
-        await expect(pool.getConnection()).rejects.toMatchObject({ lineaCortada: true });
+        await expect(pool.getConnection()).rejects.toMatchObject({ lineaCortada: 'repetible' });
         expect(conns).toHaveLength(REINTENTOS + 1);
     });
 });
