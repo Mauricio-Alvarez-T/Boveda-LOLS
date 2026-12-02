@@ -949,6 +949,11 @@ ficha del trabajador y su descarga o impresión es "solo oficina".
   `DocumentosGeneradosList` (en la ficha rápida, con estado y Descargar/Imprimir gateados) y la lógica
   pura de `documentosLaborales.ts` (+ test). `utils/descargarArchivo.ts` centraliza la descarga: lee el
   403 que viene como Blob y lo muestra con el nombre del permiso que falta (antes el GET fallaba mudo).
+  **Imprimir sin nada del navegador (2026-12-02, Marcos probando la carta de aviso: «no puede aparecer en un
+  documento de estos»):** `utils/printHtml.ts` agrega al imprimir las 10 cajas del margen de la hoja vacías
+  (`@page { @top-left { content: "" } … }`), y así Chrome/Edge no ponen la fecha y hora, el título, el link de Bóveda
+  ni el n° de página. Los márgenes del documento no cambian y el Word descargado sale igual. Otro navegador lo
+  ignora: ahí se quita a mano («Más ajustes» → «Encabezados y pies de página»).
   La lista de "Documentos Subidos" filtra `origen === 'subido'` y la completitud cuenta **tipos
   obligatorios distintos** (`contarObligatorios`), así el kit generado no la infla.
 
