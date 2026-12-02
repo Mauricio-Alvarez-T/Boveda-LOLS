@@ -21,6 +21,17 @@ describe('carta de aviso (mig 160)', () => {
         expect(validarCarta({ ...nec, hechos: 'x' })).toBeNull();
     });
 
+    test('trabajador activo (2026-12-02): pide la fecha de término y la manda con la causal', () => {
+        const act: CartaAvisoForm = { ...base, causal: 'VENCIMIENTO_PLAZO', elegida: true, activo: true, fechaTermino: '' };
+        expect(validarCarta(act)).toMatch(/fecha de término/);
+        expect(validarCarta({ ...act, fechaTermino: '2026-12-31' })).toBeNull();
+        expect(buildCartaPayload({ ...act, fechaTermino: '2026-12-31' })).toEqual({
+            codigo: 'CARTA_AVISO', fecha_carta: '2026-10-26', lugar: 'Santiago', causal_codigo: 'VENCIMIENTO_PLAZO', fecha_termino: '2026-12-31',
+        });
+        // Desvinculado: la fecha de término es la de la baja; no se manda otra.
+        expect(buildCartaPayload({ ...base, fechaTermino: '2026-12-31' })).not.toHaveProperty('fecha_termino');
+    });
+
     test('lo que se manda: días ordenados y sin repetir; nada de dinero; la causal solo si se eligió', () => {
         expect(buildCartaPayload(base)).toEqual({
             codigo: 'CARTA_AVISO', fecha_carta: '2026-10-26', lugar: 'Santiago', dias_inasistencia: ['2026-10-19', '2026-10-20'],

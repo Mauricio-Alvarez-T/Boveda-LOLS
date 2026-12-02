@@ -1026,11 +1026,25 @@ necesario»).
   cotizaciones pagadas hasta el mes anterior (con los comprobantes adjuntos) y firma de la empresa (p.p. el
   representante legal). Logo de la empresa del trabajador (LOLS o MAUA). Textos = dato reemplazable.
 - **Solo tres causales** (`CAUSALES_CARTA`): necesidades de la empresa (161 N° 1), vencimiento del plazo (159 N° 4) y no
-  concurrencia (160 N° 3, en la carta: «No concurrencia del trabajador a sus labores sin causa justificada»). Otra
-  causal legal en la baja → 409 (la carta no puede decir otra cosa que la baja). Baja operativa LOLS (sin artículo) →
-  se elige una de las tres; la registrada no cambia.
-- **Sale de la baja vigente**, como el finiquito (`DE_LA_BAJA`): trabajador desvinculado, fecha de término = la de la
-  baja. Botón «Carta de aviso» en la pantalla de éxito de «Desvincular» y en la ficha (documentos laborales).
+  concurrencia (160 N° 3, en la carta: «No concurrencia del trabajador a sus labores sin causa justificada»). Con el
+  trabajador desvinculado, otra causal legal en la baja → 409 (la carta no puede decir otra cosa que la baja); baja
+  operativa LOLS (sin artículo) → se elige una de las tres; la registrada no cambia.
+- **Trabajador desvinculado: sale de la baja vigente**, como el finiquito (`DE_LA_BAJA`): fecha de término = la de la
+  baja (una `fecha_termino` que llegue se ignora). Botón «Carta de aviso» en la pantalla de éxito de «Desvincular» y en
+  la ficha (documentos laborales).
+- **Trabajador ACTIVO (2026-12-02, Marcos por pedido de Matías: «que la carta se pueda ver aunque el trabajador no esté
+  desvinculado»):** el aviso antes de desvincular. Botón «Carta de aviso» en la ficha también con el trabajador activo.
+  Sin baja (no se lee ninguna, tampoco una de un período anterior ya cerrada): quien emite **elige la causal** (una de
+  las tres) y **escribe la fecha de término** (`fecha_termino`, obligatoria; el modal propone la de término de contrato
+  de la ficha y nunca «hoy»). Faltas para la no concurrencia: los últimos 60 días. **Emitir la carta NO desvincula**:
+  eso sigue en Gestiones → Desvincular. Metadata: `desvinculacion: null`, `carta.trabajador_activo: true`. El
+  finiquito sigue exigiendo al trabajador desvinculado.
+- **Fecha de término y fecha de ingreso (2026-12-01, plantilla v1.1):** «comunicamos a usted que, con fecha {término},
+  la empresa … ha decidido poner término al contrato de trabajo que nos vincula desde el {ingreso}, invocando como
+  causal la establecida en el …». Antes decía «el contrato que lo vincula con la empresa a contar del día {término}» y
+  se leía como si hubiera entrado a trabajar ese día (Matías tuvo que corregir a mano la carta de Pablo Olivos).
+  Ingreso = el mismo del finiquito: el del período que cierra la baja (`fecha_ingreso_periodo`, recontratados) o el de
+  la ficha; sin ninguno, la carta no se emite y pide la fecha de ingreso.
 - **Según la causal**: no concurrencia → días de falta (estado F) de Asistencia de los 60 días antes de la baja
   (`GET /documentos-laborales/carta-aviso/inasistencias/:tid`), marcados de partida; se quitan o agregan a mano.
   Necesidades de la empresa → solo los hechos (obligatorios). **Sin montos ni aviso previo** (Marcos 2026-11-26: «lo

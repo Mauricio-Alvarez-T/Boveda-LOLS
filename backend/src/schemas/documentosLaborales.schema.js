@@ -39,6 +39,8 @@ const emitir = {
     lugar: { type: 'string', maxLength: 100 },
     hechos: { type: 'string', maxLength: 2000 },
     dias_inasistencia: { type: 'array', itemRules: {} },
+    // Carta con el trabajador ACTIVO (sin baja): la fecha de término la escribe quien emite. Desvinculado: se ignora.
+    fecha_termino: { type: 'string', format: 'date' },
 };
 
 // POST /kit-ingreso/:trabajadorId — varios documentos del kit de una vez (casillas del modal).

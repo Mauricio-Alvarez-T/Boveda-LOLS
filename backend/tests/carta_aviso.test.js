@@ -4,7 +4,8 @@
  *
  *  - Solo con `documentos.cartas_aviso`: emitir, descargar, imprimir y los días de falta. El permiso de documentos
  *    laborales NO alcanza (ni por /documentos-laborales ni por /documentos/download).
- *  - Sale de la baja vigente (como el finiquito): 409 con el trabajador activo; solo las tres causales.
+ *  - Desvinculado: sale de la baja vigente (como el finiquito). Activo (2026-12-02): causal y fecha de término las pone
+ *    quien emite. Solo las tres causales.
  *  - No concurrencia: los días de falta; necesidades de la empresa: los hechos. Sin montos (solo texto).
  */
 const fs = require('fs');
@@ -124,12 +125,64 @@ describe('solo con «Cartas de aviso de término»', () => {
 });
 
 describe('emitir la carta', () => {
-    test('409 con el trabajador activo (la carta sale de la baja, como el finiquito)', async () => {
-        db.query.mockResolvedValueOnce([[{ ...TRAB_BAJA, activo: 1 }]]);
-        const res = await post(tokenMatias, { dias_inasistencia: DIAS });
+    // Trabajador ACTIVO (Marcos 2026-12-02, pedido de Matías): el aviso antes de desvincular. Sin baja: causal y fecha
+    // de término las pone quien emite; la de ingreso sale de la ficha. No se lee ninguna baja (tampoco una vieja).
+    const ACTIVO = { ...TRAB_BAJA, activo: 1, fecha_ingreso: '2026-01-12' };
+
+    test('activo: 201 con la causal y la fecha de término que se escriben; ingreso de la ficha', async () => {
+        db.query
+            .mockResolvedValueOnce([[ACTIVO]])
+            .mockResolvedValueOnce([TIPO])
+            .mockResolvedValueOnce([RUTS])
+            .mockResolvedValueOnce([{ insertId: 612, affectedRows: 1 }]);
+        const res = await post(tokenMatias, { causal_codigo: 'VENCIMIENTO_PLAZO', fecha_termino: '2026-12-31', fecha_carta: '2026-12-02' });
+        expect(res.status).toBe(201);
+        expect(res.body.data).toMatchObject({ documento_id: 612, tipo_codigo: 'CARTA_AVISO' });
+        expect(db.query.mock.calls.some(c => /trabajador_desvinculaciones/i.test(String(c[0])))).toBe(false);
+        const html = fs.writeFileSync.mock.calls[0][1].toString('utf8');
+        expect(html).toContain('con fecha <b>31 de diciembre de 2026</b>');
+        expect(html).toContain('que nos vincula desde el <b>12 de enero de 2026</b>');
+        expect(html).toContain('el plazo convenido en su contrato de trabajo vence el día 31 de diciembre de 2026');
+        expect(html).toContain('Artículo 159, N° 4 del Código del Trabajo');
+    });
+
+    test('activo: sin fecha de término o sin causal (o con otra causal) no se emite', async () => {
+        db.query.mockResolvedValueOnce([[ACTIVO]]);
+        let res = await post(tokenMatias, { causal_codigo: 'VENCIMIENTO_PLAZO' });
+        expect(res.status).toBe(409);
+        expect(res.body.faltan).toEqual([expect.stringMatching(/fecha de término del contrato/)]);
+
+        db.query.mockReset().mockResolvedValue([[]]);
+        db.query.mockResolvedValueOnce([[ACTIVO]]);
+        res = await post(tokenMatias, { fecha_termino: '2026-12-31' });
+        expect(res.body.faltan).toEqual([expect.stringMatching(/causal de la carta/)]);
+
+        db.query.mockReset().mockResolvedValue([[]]);
+        db.query.mockResolvedValueOnce([[ACTIVO]]);
+        res = await post(tokenMatias, { fecha_termino: '2026-12-31', causal_codigo: 'ABANDONO' });
+        expect(res.body.faltan).toEqual([expect.stringMatching(/causal de la carta/)]);
+        expect(fs.writeFileSync).not.toHaveBeenCalled();
+    });
+
+    test('desvinculado: la fecha de término es la de la baja aunque se mande otra', async () => {
+        db.query
+            .mockResolvedValueOnce([[TRAB_BAJA]])
+            .mockResolvedValueOnce([[DESV('VENCIMIENTO_PLAZO')]])
+            .mockResolvedValueOnce([TIPO])
+            .mockResolvedValueOnce([RUTS])
+            .mockResolvedValueOnce([{ insertId: 613, affectedRows: 1 }]);
+        const res = await post(tokenMatias, { fecha_termino: '2027-01-31' });
+        expect(res.status).toBe(201);
+        const html = fs.writeFileSync.mock.calls[0][1].toString('utf8');
+        expect(html).toContain('con fecha <b>26 de octubre de 2026</b>');
+        expect(html).not.toContain('2027');
+    });
+
+    test('el finiquito sigue pidiendo al trabajador desvinculado', async () => {
+        db.query.mockResolvedValueOnce([[{ ...ACTIVO }]]);
+        const res = await request(app).post(`${BASE}/emitir/5`).set('Authorization', `Bearer ${tokenMatias}`).send({ codigo: 'FINIQUITO' });
         expect(res.status).toBe(409);
         expect(res.body.code).toBe('TRABAJADOR_ACTIVO');
-        expect(res.body.error).toMatch(/la carta de aviso/);
     });
 
     test('409 si la baja tiene otra causal legal (abandono): solo las tres causales', async () => {
@@ -176,6 +229,10 @@ describe('emitir la carta', () => {
         expect(res.body.data.nombre_archivo).toMatch(/^Carta_aviso_Perez_Juan_Andres_\d{8}-\d{6}\.doc$/);
         const html = fs.writeFileSync.mock.calls[0][1].toString('utf8');
         expect(html).toContain('REF.: AVISO DE TÉRMINO DE CONTRATO DE TRABAJO');
+        // Término adelante; el vínculo desde la fecha de ingreso, no «a contar del» término (Marcos 2026-12-01).
+        expect(html).toContain('con fecha <b>26 de octubre de 2026</b>');
+        expect(html).toContain('que nos vincula desde el <b>02 de marzo de 2026</b>');
+        expect(html).not.toContain('a contar del');
         expect(html).toContain('Artículo 160, N° 3 del Código del Trabajo');
         expect(html).toContain('No concurrencia del trabajador a sus labores sin causa justificada');
         expect(html).toContain('los días 19, 20, 21, 22, 23 y 24 de octubre de 2026, lo que suma 6 días');
@@ -190,7 +247,7 @@ describe('plantilla', () => {
     const ctx = (codigo, datos = {}) => ({
         hoy: '2026-11-26',
         empresa: { id: 1, razon_social: 'LOLS Ltda.', rut: '1-9', representante_nombre: 'Rep' },
-        trabajador: { id: 5, nombre: 'Juan', rut: '2-7', direccion: 'Calle 1', comuna: 'Maipú', nombres: 'Juan', apellido_paterno: 'P' },
+        trabajador: { id: 5, nombre: 'Juan', rut: '2-7', direccion: 'Calle 1', comuna: 'Maipú', nombres: 'Juan', apellido_paterno: 'P', fecha_ingreso: '2026-01-12' },
         desvinculacion: { id: 1, fecha_desvinculacion: '2026-11-30', causal_codigo: codigo, causal: getCausal(codigo) },
         datos,
     });
@@ -208,6 +265,32 @@ describe('plantilla', () => {
         expect(html).toContain('Artículo 161, N° 1 del Código del Trabajo');
         expect(html).toContain('termina la obra gruesa.');
         for (const palabra of ['$', 'monto', 'indemnizaci', 'treinta días']) expect(html.toLowerCase()).not.toContain(palabra);
+    });
+
+    test('«nos vincula desde» la fecha de ingreso: la del período de la baja manda sobre la de la ficha; sin ninguna, se pide', () => {
+        const c = ctx('VENCIMIENTO_PLAZO');
+        expect(carta.build(c)).toContain('que nos vincula desde el <b>12 de enero de 2026</b>');
+        c.desvinculacion.fecha_ingreso_periodo = '2026-05-04';
+        expect(carta.build(c)).toContain('que nos vincula desde el <b>04 de mayo de 2026</b>');
+        expect(carta.metadata(c).carta.fecha_ingreso).toBe('2026-05-04');
+        delete c.desvinculacion.fecha_ingreso_periodo;
+        delete c.trabajador.fecha_ingreso;
+        expect(carta.requiere(c)).toEqual([expect.stringMatching(/fecha de ingreso/)]);
+    });
+
+    test('activo (sin baja): causal y término de quien emite; metadata sin desvinculación', () => {
+        const c = { ...ctx('VENCIMIENTO_PLAZO'), desvinculacion: undefined, datos: { causal_codigo: 'INASISTENCIA', fecha_termino: '2026-12-15', dias_inasistencia: ['2026-12-01'] } };
+        c.trabajador = { ...c.trabajador, activo: true };
+        expect(carta.requiere(c)).toEqual([]);
+        const html = carta.build(c);
+        expect(html).toContain('con fecha <b>15 de diciembre de 2026</b>');
+        expect(html).toContain('que nos vincula desde el <b>12 de enero de 2026</b>');
+        const m = carta.metadata(c);
+        expect(m.desvinculacion).toBeNull();
+        expect(m.carta).toMatchObject({ trabajador_activo: true, fecha_termino: '2026-12-15', causal_impresa: { codigo: 'INASISTENCIA' } });
+        // Desvinculado sin baja vigente: sigue sin emitirse.
+        c.trabajador.activo = false;
+        expect(carta.requiere(c)).toEqual([expect.stringMatching(/baja vigente/)]);
     });
 
     test('días de varios meses se agrupan por mes', () => {
