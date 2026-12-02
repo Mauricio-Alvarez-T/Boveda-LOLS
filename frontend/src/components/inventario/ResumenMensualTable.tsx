@@ -87,6 +87,48 @@ const SortableColHeader: React.FC<{
     );
 };
 
+/** Colores de la cantidad en el celular: obra en azul, bodega en ámbar (las de 0 en gris). */
+const TONO_CANTIDAD = {
+    obra: "bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900",
+    bodega: "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900",
+};
+
+/** Cantidad de un ítem en una obra o bodega, en el celular: botón que abre la edición en línea (antes dos copias). */
+const CantidadMovil: React.FC<{
+    edicion: ReturnType<typeof useInlineEdit>; cellKey: string; qty: number; canEdit: boolean;
+    tono: keyof typeof TONO_CANTIDAD; onGuardar: () => void;
+}> = ({ edicion, cellKey, qty, canEdit, tono, onGuardar }) => (
+    edicion.editingCell === cellKey ? (
+        <div className="flex items-center gap-1">
+            <input
+                type="number" min={0}
+                value={edicion.editValue}
+                onChange={e => edicion.setEditValue(e.target.value)}
+                onKeyDown={e => {
+                    if (e.key === 'Enter') onGuardar();
+                    if (e.key === 'Escape') edicion.cancelEdit();
+                }}
+                className="w-16 px-2 py-1.5 text-xs border-2 border-brand-primary rounded-xl text-center font-bold focus:ring-2 focus:ring-brand-primary/20 outline-none"
+                autoFocus
+            />
+            <IconButton onClick={onGuardar} icon={<Check className="h-3.5 w-3.5" />} variant="ghost" size="sm" aria-label="Guardar cantidad" />
+            <IconButton onClick={edicion.cancelEdit} icon={<X className="h-3.5 w-3.5" />} variant="danger" size="sm" aria-label="Cancelar edición" />
+        </div>
+    ) : (
+        // eslint-disable-next-line no-restricted-syntax -- control de cantidad
+        <button
+            onClick={() => canEdit && edicion.startEdit(cellKey, qty)}
+            className={cn(
+                "min-w-[3rem] px-3 py-1.5 rounded-xl text-xs font-bold text-center",
+                qty > 0 ? TONO_CANTIDAD[tono] : "bg-muted text-muted-foreground border border-border",
+                canEdit && "active:scale-95 transition-transform"
+            )}
+        >
+            {qty}
+        </button>
+    )
+);
+
 const ResumenMensualTable: React.FC<Props> = ({ data, canEdit, onUpdateStock, onRefresh }) => {
     const { obras, bodegas, categorias } = data;
 
@@ -444,35 +486,7 @@ const ResumenMensualTable: React.FC<Props> = ({ data, canEdit, onUpdateStock, on
                                                                         </div>
                                                                         <div className="flex items-center gap-3 shrink-0">
                                                                             {/* Editable qty */}
-                                                                            {mobileEdit.editingCell === cellKey ? (
-                                                                                <div className="flex items-center gap-1">
-                                                                                    <input
-                                                                                        type="number" min={0}
-                                                                                        value={mobileEdit.editValue}
-                                                                                        onChange={e => mobileEdit.setEditValue(e.target.value)}
-                                                                                        onKeyDown={e => {
-                                                                                            if (e.key === 'Enter') mobileEdit.saveEdit(item.id, o.id, null);
-                                                                                            if (e.key === 'Escape') mobileEdit.cancelEdit();
-                                                                                        }}
-                                                                                        className="w-16 px-2 py-1.5 text-xs border-2 border-brand-primary rounded-xl text-center font-bold focus:ring-2 focus:ring-brand-primary/20 outline-none"
-                                                                                        autoFocus
-                                                                                    />
-                                                                                    <IconButton onClick={() => mobileEdit.saveEdit(item.id, o.id, null)} icon={<Check className="h-3.5 w-3.5" />} variant="ghost" size="sm" aria-label="Guardar cantidad" />
-                                                                                    <IconButton onClick={mobileEdit.cancelEdit} icon={<X className="h-3.5 w-3.5" />} variant="danger" size="sm" aria-label="Cancelar edición" />
-                                                                                </div>
-                                                                            ) : (
-                                                                                // eslint-disable-next-line no-restricted-syntax -- control de cantidad
-                                                                                <button
-                                                                                    onClick={() => canEdit && mobileEdit.startEdit(cellKey, qty)}
-                                                                                    className={cn(
-                                                                                        "min-w-[3rem] px-3 py-1.5 rounded-xl text-xs font-bold text-center",
-                                                                                        qty > 0 ? "bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900" : "bg-muted text-muted-foreground border border-border",
-                                                                                        canEdit && "active:scale-95 transition-transform"
-                                                                                    )}
-                                                                                >
-                                                                                    {qty}
-                                                                                </button>
-                                                                            )}
+                                                                            <CantidadMovil edicion={mobileEdit} cellKey={cellKey} qty={qty} canEdit={canEdit} tono="obra" onGuardar={() => mobileEdit.saveEdit(item.id, o.id, null)} />
                                                                             {verValores && total > 0 && mobileEdit.editingCell !== cellKey && (
                                                                                 <span className="text-caption font-semibold text-foreground w-20 text-right">{fmtMoney(total)}</span>
                                                                             )}
@@ -496,35 +510,7 @@ const ResumenMensualTable: React.FC<Props> = ({ data, canEdit, onUpdateStock, on
                                                                             <span className="text-xs font-medium text-brand-dark truncate" title={formatBodegaConResponsable(b)}>{formatBodegaConResponsable(b)}</span>
                                                                         </div>
                                                                         <div className="flex items-center gap-3 shrink-0">
-                                                                            {mobileEdit.editingCell === cellKey ? (
-                                                                                <div className="flex items-center gap-1">
-                                                                                    <input
-                                                                                        type="number" min={0}
-                                                                                        value={mobileEdit.editValue}
-                                                                                        onChange={e => mobileEdit.setEditValue(e.target.value)}
-                                                                                        onKeyDown={e => {
-                                                                                            if (e.key === 'Enter') mobileEdit.saveEdit(item.id, null, b.id);
-                                                                                            if (e.key === 'Escape') mobileEdit.cancelEdit();
-                                                                                        }}
-                                                                                        className="w-16 px-2 py-1.5 text-xs border-2 border-brand-primary rounded-xl text-center font-bold focus:ring-2 focus:ring-brand-primary/20 outline-none"
-                                                                                        autoFocus
-                                                                                    />
-                                                                                    <IconButton onClick={() => mobileEdit.saveEdit(item.id, null, b.id)} icon={<Check className="h-3.5 w-3.5" />} variant="ghost" size="sm" aria-label="Guardar cantidad" />
-                                                                                    <IconButton onClick={mobileEdit.cancelEdit} icon={<X className="h-3.5 w-3.5" />} variant="danger" size="sm" aria-label="Cancelar edición" />
-                                                                                </div>
-                                                                            ) : (
-                                                                                // eslint-disable-next-line no-restricted-syntax -- control de cantidad
-                                                                                <button
-                                                                                    onClick={() => canEdit && mobileEdit.startEdit(cellKey, qty)}
-                                                                                    className={cn(
-                                                                                        "min-w-[3rem] px-3 py-1.5 rounded-xl text-xs font-bold text-center",
-                                                                                        qty > 0 ? "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-900" : "bg-muted text-muted-foreground border border-border",
-                                                                                        canEdit && "active:scale-95 transition-transform"
-                                                                                    )}
-                                                                                >
-                                                                                    {qty}
-                                                                                </button>
-                                                                            )}
+                                                                            <CantidadMovil edicion={mobileEdit} cellKey={cellKey} qty={qty} canEdit={canEdit} tono="bodega" onGuardar={() => mobileEdit.saveEdit(item.id, null, b.id)} />
                                                                         </div>
                                                                     </div>
                                                                 );

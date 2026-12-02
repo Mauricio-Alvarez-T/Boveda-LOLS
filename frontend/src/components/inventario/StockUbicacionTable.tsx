@@ -3,6 +3,7 @@ import { cn } from '../../utils/cn';
 import { Pencil, Check, X, ChevronDown, ChevronRight, MapPin, Package } from 'lucide-react';
 import type { StockObraData } from '../../hooks/inventario/useInventarioData';
 import { useItemDetail } from '../../hooks/inventario/useItemDetail';
+import { useEdicionStockObra } from '../../hooks/inventario/useEdicionStockObra';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
@@ -32,9 +33,18 @@ const StockUbicacionTable: React.FC<Props> = ({ data, canEdit, isBodega = false,
     // ── Item detail modal ──
     const itemDetail = useItemDetail();
 
-    // ── Desktop edit state (unchanged) ──
-    const [editingCell, setEditingCell] = useState<string | null>(null);
-    const [editValue, setEditValue] = useState('');
+    // ── Edición en línea: una celda a la vez, por separado en escritorio y celular (useEdicionStockObra).
+    // En el celular tocar una celda pide `canEdit`, también la del descuento (que además pide su permiso);
+    // en el escritorio, el descuento pide solo su permiso. Se conserva tal cual.
+    const edicionOpts = { obraId: data.obra.id, onUpdateStock, onUpdateDescuento, onRefresh };
+    const {
+        celda: editingCell, valor: editValue, setValor: setEditValue,
+        empezar: startEdit, cancelar: cancelEdit, guardar: saveEdit, guardarDescuento: handleDescuentoSave,
+    } = useEdicionStockObra(edicionOpts);
+    const {
+        celda: mobileEditCell, valor: mobileEditValue, setValor: setMobileEditValue,
+        empezar: mobileStartEdit, cancelar: mobileCancelEdit, guardar: mobileSaveEdit, guardarDescuento: mobileSaveDescuento,
+    } = useEdicionStockObra({ ...edicionOpts, puedeEmpezar: canEdit });
 
     // ── Desktop collapse state — default all expanded ──
     const [collapsedCatsDesktop, setCollapsedCatsDesktop] = useState<Set<number>>(new Set());
@@ -44,37 +54,6 @@ const StockUbicacionTable: React.FC<Props> = ({ data, canEdit, isBodega = false,
             next.has(id) ? next.delete(id) : next.add(id);
             return next;
         });
-    };
-
-    const startEdit = (key: string, currentValue: number) => {
-        setEditingCell(key);
-        setEditValue(String(currentValue));
-    };
-
-    const cancelEdit = () => {
-        setEditingCell(null);
-        setEditValue('');
-    };
-
-    const saveEdit = async (itemId: number, field: 'cantidad' | 'valor_arriendo') => {
-        const num = parseFloat(editValue);
-        if (isNaN(num) || num < 0) { cancelEdit(); return; }
-
-        const payload = field === 'cantidad'
-            ? { cantidad: Math.round(num) }
-            : { valor_arriendo_override: num };
-
-        const ok = await onUpdateStock(itemId, data.obra.id, payload);
-        if (ok) onRefresh();
-        cancelEdit();
-    };
-
-    const handleDescuentoSave = async () => {
-        const num = parseFloat(editValue);
-        if (isNaN(num) || num < 0 || num > 100) { cancelEdit(); return; }
-        const ok = await onUpdateDescuento(data.obra.id, num);
-        if (ok) onRefresh();
-        cancelEdit();
     };
 
     const renderCell = (key: string, value: number, itemId: number, field: 'cantidad' | 'valor_arriendo') => {
@@ -117,8 +96,6 @@ const StockUbicacionTable: React.FC<Props> = ({ data, canEdit, isBodega = false,
     // ── Mobile state ──
     const [expandedCats, setExpandedCats] = useState<Set<number>>(() => new Set(data.categorias.map(c => c.id)));
     const [expandedItems, setExpandedItems] = useState<Set<number>>(new Set());
-    const [mobileEditCell, setMobileEditCell] = useState<string | null>(null);
-    const [mobileEditValue, setMobileEditValue] = useState('');
 
     const toggleCat = (id: number) => {
         setExpandedCats(prev => {
@@ -134,30 +111,6 @@ const StockUbicacionTable: React.FC<Props> = ({ data, canEdit, isBodega = false,
             next.has(id) ? next.delete(id) : next.add(id);
             return next;
         });
-    };
-
-    const mobileStartEdit = (key: string, current: number) => {
-        if (!canEdit) return;
-        setMobileEditCell(key);
-        setMobileEditValue(String(current ?? ''));
-    };
-    const mobileCancelEdit = () => { setMobileEditCell(null); setMobileEditValue(''); };
-    const mobileSaveEdit = async (itemId: number, field: 'cantidad' | 'valor_arriendo') => {
-        const num = parseFloat(mobileEditValue);
-        if (isNaN(num) || num < 0) { mobileCancelEdit(); return; }
-        const payload = field === 'cantidad'
-            ? { cantidad: Math.round(num) }
-            : { valor_arriendo_override: num };
-        const ok = await onUpdateStock(itemId, data.obra.id, payload);
-        if (ok) onRefresh();
-        mobileCancelEdit();
-    };
-    const mobileSaveDescuento = async () => {
-        const num = parseFloat(mobileEditValue);
-        if (isNaN(num) || num < 0 || num > 100) { mobileCancelEdit(); return; }
-        const ok = await onUpdateDescuento(data.obra.id, num);
-        if (ok) onRefresh();
-        mobileCancelEdit();
     };
 
     // Filtro "Ocultar vacías" (prop desde el header de Inventario): esconde items
