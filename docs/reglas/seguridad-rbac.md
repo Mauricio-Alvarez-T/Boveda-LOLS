@@ -529,8 +529,19 @@ tocarlo se abre Bóveda en ese tema.
     `FalloActivar` dice el paso); si falla, la franja muestra el motivo y un «Detalle para soporte».
   · La **X la cierra hasta el día siguiente** en ese equipo (`localStorage`, por persona, día de Chile); **vuelve cada
     día hasta que los active**. Sin almacenamiento (incógnito), vuelve a salir al abrir Bóveda.
-  · Si dijo que no o los apagó: la misma franja con los pasos para permitirlos. iPhone sin Bóveda en la pantalla de
-    inicio: los pasos para agregarla. También se cierran con la X hasta mañana.
+  · Si dijo que no o los apagó (o es un iPhone sin Bóveda en la pantalla de inicio): la franja lo dice en una línea con
+    **«Ver los pasos»**, que abre la **guía de SU equipo** (`GuiaAvisosModal` + `services/guiaAvisos.ts`, 2026-12-02,
+    Marcos: «iPhone y Android, Mac y Windows, Safari y Chrome… una guía paso a paso por si esto vuelve a suceder»).
+    Caso de origen: Daphne con Bóveda instalada como app de Chrome en el Mac; la franja le pedía el candado de la
+    dirección, que en la ventana de la app no existe. `detectarEquipo` (navegador, toques, instalada) → 10 guías:
+    iPhone (ícono en inicio / en el navegador), Android (ícono propio / Chrome), Mac (Chrome, app de Chrome, Safari,
+    app en el Dock) y Windows (Chrome, app de Chrome); Edge usa la de Chrome con su nombre y otro navegador, una general.
+    Con la app instalada los pasos van por el navegador normal (comparte el permiso). Todas terminan en «recargar →
+    Activar avisos» (desbloquear deja el permiso sin suscripción) y traen «Si aún no le llegan»: el permiso del
+    sistema (Ajustes / Configuración del Sistema / Windows) y «No molestar». Abajo, «¿Es otro equipo?» muestra
+    cualquiera de las otras. También en Soporte («Ver los pasos» en el recuadro de avisos). Los nombres de los menús
+    llevan su alternativa («Configuración (o Ajustes)»); no se probaron en cada equipo real. Se cierra con la X hasta
+    mañana, igual que antes.
   · La app sigue funcionando (no se traba el trabajo en terreno). Con «ver como», nada. Si el equipo tiene el permiso
     pero el servidor no la suscripción, se vuelve a mandar sola. En test también le sale al Super Administrador, para
     practicarla.

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { BellOff, BellRing, Bug, Send, Smartphone, Stethoscope } from 'lucide-react';
+import { BellOff, BellRing, Bug, ListChecks, Send, Smartphone, Stethoscope } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { Cargando, Skeleton } from '../ui/Skeleton';
 import {
@@ -8,6 +8,7 @@ import {
     type CelularServidor, type EstadoAvisos,
 } from '../../services/avisosCelular';
 import { textoIngreso } from './fichaUsuario';
+import { GuiaAvisosModal } from '../layout/GuiaAvisosModal';
 
 /** «Simular un error» solo en test: en producción un error de prueba ensuciaría la bandeja de verdad. */
 const SIMULAR_ERROR = import.meta.env.VITE_ENTORNO === 'staging';
@@ -40,6 +41,7 @@ export const AvisosCelular: React.FC = () => {
     const [estado, setEstado] = useState<EstadoAvisos | null>(null);
     const [servidor, setServidor] = useState<CelularServidor[] | null>(null);
     const [ocupado, setOcupado] = useState<'activar' | 'probar' | 'desactivar' | 'local' | 'simular' | null>(null);
+    const [guia, setGuia] = useState(false);
 
     const leerServidor = useCallback(async () => {
         try { setServidor((await estadoServidor()).lista); } catch { setServidor(null); }
@@ -121,6 +123,9 @@ export const AvisosCelular: React.FC = () => {
                 {activo && servidor !== null && <p className="mt-0.5 text-xs text-foreground">{textoServidor(servidor)}</p>}
             </div>
             <div className="flex flex-wrap gap-2">
+                {(estado === 'bloqueado' || estado === 'iphone_instalar') && (
+                    <Button size="sm" variant="outline" onClick={() => setGuia(true)} leftIcon={<ListChecks className="h-4 w-4" />}>Ver los pasos</Button>
+                )}
                 {estado === 'inactivo' && (
                     <Button size="sm" onClick={() => hacer('activar')} isLoading={ocupado === 'activar'} leftIcon={<BellRing className="h-4 w-4" />}>Activar avisos</Button>
                 )}
@@ -135,6 +140,7 @@ export const AvisosCelular: React.FC = () => {
                     <Button size="sm" variant="ghost" onClick={() => hacer('simular')} isLoading={ocupado === 'simular'} leftIcon={<Bug className="h-4 w-4" />}>Simular un error</Button>
                 )}
             </div>
+            <GuiaAvisosModal isOpen={guia} onClose={() => setGuia(false)} />
         </section>
     );
 };
