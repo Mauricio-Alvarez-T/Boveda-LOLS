@@ -190,6 +190,8 @@ const MAESTRO_PERMISOS = [
     ['sitio_web.ver',      'Sitio web', 'Ver sitio web',              'Sitio web: ver las obras de lols.cl, sus fotos, la vista previa y el estado de cada publicación', 1],
     ['sitio_web.editar',   'Sitio web', 'Editar obras del sitio web', 'Sitio web: crear y editar las obras (borradores), ordenarlas, incluirlas o quitarlas del sitio y subir sus fotos confirmando que no se reconoce a nadie', 2],
     ['sitio_web.publicar', 'Sitio web', '⚠️ Publicar en lols.cl',     'Sitio web: aprobar y rechazar fotos y publicar en el sitio público lols.cl (lo publicado queda en el historial público del sitio)', 3],
+    // mig 166 (Etapa B): los campos que el sitio marca `x-permiso: "administrar"` (datos legales y de contacto).
+    ['sitio_web.administrar', 'Sitio web', 'Datos legales y de contacto del sitio', 'Sitio web: cambiar razón social, RUT, dirección, teléfono y correo de lols.cl (los campos que el sitio marca como de administración)', 4],
 
     // INICIO (mig 134): el tablero de gerencia arriba del Inicio. Cada tema pide además el permiso de su módulo.
     ['inicio.gerencia',  'Inicio', 'Inicio de gerencia', 'Inicio → tablero «N temas esperan una decisión» arriba de las tarjetas: faltas reiteradas, papeles de vehículos, pérdidas en Inventario, documentos de trabajadores, papeles laborales atrasados y solicitudes trabadas. Cada tema se ve solo con el permiso de su módulo. Los montos de Inventario, solo con "Ver Costos de Inventario" o "Ver Valores en Resumen Ejecutivo".', 1],

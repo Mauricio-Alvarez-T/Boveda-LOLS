@@ -263,6 +263,7 @@ export const PERMISO_HIERARCHY: Record<string, HierarchyEntry> = {
     'sitio_web.ver':                           { seccion: 'configuracion', subseccion: 'Sitio web', verbo: 'ver' },
     'sitio_web.editar':                        { seccion: 'configuracion', subseccion: 'Sitio web', verbo: 'editar' },
     'sitio_web.publicar':                      { seccion: 'configuracion', subseccion: 'Sitio web', verbo: 'aprobar', sensible: 'critico' },
+    'sitio_web.administrar':                   { seccion: 'configuracion', subseccion: 'Sitio web', verbo: 'editar', sensible: 'critico' },
 };
 
 /** Etiqueta para claves no mapeadas (fallback safety). */
