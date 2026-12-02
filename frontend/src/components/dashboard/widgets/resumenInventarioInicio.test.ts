@@ -1,6 +1,6 @@
 import { detalleAntiguedad, resumenInventarioInicio, type ResumenInventarioApi } from './resumenInventarioInicio';
 
-const nada: ResumenInventarioApi = { por_aprobar: null, discrepancias: null, por_despachar: null, por_recibir: null, mis_solicitudes: null };
+const nada: ResumenInventarioApi = { por_aprobar: null, discrepancias: null, por_recibir: null, mis_solicitudes: null };
 
 describe('resumenInventarioInicio', () => {
     test('aprobador: suma por aprobar + diferencias; rojo si hay diferencias; filas en orden', () => {
@@ -19,10 +19,19 @@ describe('resumenInventarioInicio', () => {
         expect(m.filas[0].detalle).toBe('La más antigua: hace 6 días');
     });
 
-    test('bodeguero: despachar y recibir, sin diferencias → ámbar', () => {
-        const m = resumenInventarioInicio({ ...nada, por_despachar: { total: 1, dias: 2 }, por_recibir: { total: 0, dias: null } });
+    // «Despachar» se retiró (2026-12-02): las aprobadas cuentan en «Por recibir», una sola fila.
+    test('bodeguero: una sola fila «Por recibir» → ámbar', () => {
+        const m = resumenInventarioInicio({ ...nada, por_recibir: { total: 1, dias: 2 } });
         expect(m).toMatchObject({ tono: 'ambar', cifra: 1 });
-        expect(m.filas[1]).toMatchObject({ texto: 'En tránsito, por recibir', total: 0, tono: 'neutro', detalle: '' });
+        expect(m.filas).toEqual([
+            { clave: 'por_recibir', texto: 'Por recibir', total: 1, estado: 'todas', tono: 'ambar', detalle: 'La más antigua: hace 2 días' },
+        ]);
+    });
+
+    test('bodeguero sin nada por recibir → verde, fila en neutro', () => {
+        const m = resumenInventarioInicio({ ...nada, por_recibir: { total: 0, dias: null } });
+        expect(m).toMatchObject({ tono: 'verde', cifra: 0 });
+        expect(m.filas[0]).toMatchObject({ texto: 'Por recibir', total: 0, tono: 'neutro', detalle: '' });
     });
 
     test('todo en cero → verde', () => {

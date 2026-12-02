@@ -608,12 +608,10 @@ export interface Transferencia {
     destino_bodega_responsable_nombre?: string | null;
     aprobador_nombre?: string | null;
     receptor_nombre?: string | null;
-    transportista_nombre?: string | null;
     observaciones_rechazo?: string | null;
     solicitante_id: number;
     solicitante_nombre?: string;
     aprobador_id: number | null;
-    transportista_id: number | null;
     receptor_id: number | null;
     // Audit trail (migración 039). Pueden ser null si la transferencia
     // es anterior a la migración o si la transición aún no ocurrió.
@@ -937,8 +935,6 @@ export interface TransferenciaConDiscrepancias {
     solicitante_nombre: string | null;
     aprobador_id: number | null;
     aprobador_nombre: string | null;
-    transportista_id: number | null;
-    transportista_nombre: string | null;
     receptor_id: number | null;
     receptor_nombre: string | null;
     /**

@@ -29,7 +29,7 @@ interface Props {
 const RespaldoInventario: React.FC<Props> = ({ Tarjeta, modelo, cargado, onFila, alertas, onNavigate }) => (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Tarjeta>
-            <EncabezadoTarjeta icon={Package} tono={modelo.tono} titulo="Solicitudes" subtitulo="Según tu perfil: aprobar, despachar, recibir y las tuyas" />
+            <EncabezadoTarjeta icon={Package} tono={modelo.tono} titulo="Solicitudes" subtitulo="Según tu perfil: aprobar, recibir y las tuyas" />
             {modelo.filas.length > 0
                 ? <div>{modelo.filas.map(f => <FilaInventarioInicio key={f.clave} f={f} onClick={() => onFila(f)} />)}</div>
                 : cargado

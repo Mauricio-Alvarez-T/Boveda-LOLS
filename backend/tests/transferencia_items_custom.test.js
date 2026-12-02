@@ -218,7 +218,7 @@ describe('recibir() — solicitud de materiales en múltiples viajes', () => {
         const conn = makeConn();
         conn.query
             // SELECT * FROM transferencias ... FOR UPDATE
-            .mockResolvedValueOnce([[{ id: 1, estado, transportista_id: null, aprobador_id: null, stock_reconciliado: 1 }]])
+            .mockResolvedValueOnce([[{ id: 1, estado, aprobador_id: null, stock_reconciliado: 1 }]])
             // SELECT ... FROM transferencia_items (sin catálogo)
             .mockResolvedValueOnce([[]])
             // SELECT COUNT(*) FROM transferencia_items_custom

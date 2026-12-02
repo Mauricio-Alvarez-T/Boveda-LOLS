@@ -47,7 +47,6 @@ describe('recibir() — modo parcial', () => {
             id: 100, estado: 'en_transito', stock_reconciliado: 1,
             destino_obra_id: 9, destino_bodega_id: null,
             origen_obra_id: null, origen_bodega_id: 2,
-            transportista_id: 50,
         };
 
         conn.query
@@ -103,7 +102,6 @@ describe('recibir() — modo parcial', () => {
             id: 100, estado: 'en_transito', stock_reconciliado: 1,
             destino_obra_id: 9, destino_bodega_id: null,
             origen_obra_id: null, origen_bodega_id: 2,
-            transportista_id: 50,
         };
 
         conn.query
@@ -156,7 +154,6 @@ describe('recibir() — modo parcial', () => {
             id: 100, estado: 'en_transito', stock_reconciliado: 1,
             destino_obra_id: 9, destino_bodega_id: null,
             origen_obra_id: null, origen_bodega_id: 2,
-            transportista_id: 50,
         };
 
         // PARCIAL 1: enviada 10 (split A=6, split B=4), trae 7 → consume A=6 entero + B=1
@@ -212,7 +209,6 @@ describe('recibir() — modo parcial', () => {
             id: 100, estado: 'recepcion_parcial', stock_reconciliado: 1,
             destino_obra_id: 9, destino_bodega_id: null,
             origen_obra_id: null, origen_bodega_id: 2,
-            transportista_id: 50,
         };
 
         conn.query
@@ -244,7 +240,6 @@ describe('recibir() — modo parcial', () => {
             id: 100, estado: 'recepcion_parcial', stock_reconciliado: 1,
             destino_obra_id: 9, destino_bodega_id: null,
             origen_obra_id: null, origen_bodega_id: 2,
-            transportista_id: 50,
         };
 
         conn.query
@@ -303,32 +298,6 @@ describe('recibir() — modo parcial', () => {
         expect(updateTrf[0]).toMatch(/recibido_por\s*=\s*\?/);
     });
 
-    test('6) SoD: receptor === transportista bloquea aunque sea recepcion_parcial', async () => {
-        const conn = makeConn();
-        db.getConnection.mockResolvedValue(conn);
-
-        const trfRow = {
-            id: 100, estado: 'recepcion_parcial', stock_reconciliado: 1,
-            destino_obra_id: 9, destino_bodega_id: null,
-            transportista_id: 99,
-            aprobador_id: 50,
-        };
-        conn.query.mockResolvedValueOnce([[trfRow]]);
-
-        await expect(
-            transferenciaService.recibir(
-                100,
-                99, // receptorId === transportista_id
-                [{ item_id: 5, cantidad_recibida: 1 }],
-                ['inventario.transferencias.recibir'],
-                'parcial'
-            )
-        ).rejects.toMatchObject({
-            statusCode: 403,
-            message: expect.stringMatching(/SoD violation/i),
-        });
-    });
-
     test('7) Estado origen recepcion_parcial → permite seguir recibiendo parcial', async () => {
         const conn = makeConn();
         db.getConnection.mockResolvedValue(conn);
@@ -337,7 +306,6 @@ describe('recibir() — modo parcial', () => {
             id: 100, estado: 'recepcion_parcial', stock_reconciliado: 1,
             destino_obra_id: 9, destino_bodega_id: null,
             origen_obra_id: null, origen_bodega_id: 2,
-            transportista_id: 50,
         };
 
         conn.query
@@ -381,7 +349,6 @@ describe('recibir() — modo parcial', () => {
             id: 100, estado: 'recepcion_parcial', stock_reconciliado: 1,
             destino_obra_id: 9, destino_bodega_id: null,
             origen_obra_id: null, origen_bodega_id: 2,
-            transportista_id: 50,
         };
 
         conn.query
@@ -421,7 +388,6 @@ describe('recibir() — modo parcial', () => {
             id: 100, estado: 'en_transito', stock_reconciliado: 1,
             destino_obra_id: 9, destino_bodega_id: null,
             origen_obra_id: null, origen_bodega_id: 2,
-            transportista_id: 50,
         };
 
         conn.query

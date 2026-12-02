@@ -237,7 +237,7 @@ describe('intraBodega() — con aprobación (decisión jefatura mayo 2026)', () 
 
     // Cambio semántico: intra-bodega ya NO es instantáneo. Delega en crear()
     // con tipo_flujo='intra_bodega' → nace 'pendiente', NO mueve stock (eso
-    // ocurre recién al recibir, vía el flujo normal aprobar→despachar→recibir).
+    // ocurre recién al recibir, vía el flujo normal aprobar→recibir).
     test('7) crea transferencia PENDIENTE, origen=bodega, destino=bodega, SIN mover stock', async () => {
         const conn = makeConn();
         db.getConnection.mockResolvedValue(conn);
@@ -425,7 +425,7 @@ describe('ordenGerencia() — Fase 2', () => {
         expect(db.getConnection).not.toHaveBeenCalled();
     });
 
-    test('11b) con motivo → crea en_transito con tipo_flujo=orden_gerencia, aprobador=transportista=userId', async () => {
+    test('11b) con motivo → crea en_transito con tipo_flujo=orden_gerencia, aprobador=userId', async () => {
         const conn = makeConn();
         db.getConnection.mockResolvedValue(conn);
         db.query.mockResolvedValueOnce([[]]);

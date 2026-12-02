@@ -45,7 +45,7 @@ export const ActivityLog: React.FC<{ t: Transferencia }> = ({ t }) => {
         events.push({ key: 'aprobada', label: 'Aprobada', icon: CheckCircle2, actor: t.aprobador_nombre, fecha: t.fecha_aprobacion, tone: 'default' });
     }
     if (t.fecha_despacho) {
-        events.push({ key: 'despachada', label: 'Despachada', icon: Truck, actor: t.transportista_nombre, fecha: t.fecha_despacho, tone: 'default' });
+        events.push({ key: 'despachada', label: 'Despachada', icon: Truck, fecha: t.fecha_despacho, tone: 'default' });
     }
     if (t.estado === 'recibida' && t.fecha_recepcion) {
         events.push({ key: 'recibida', label: 'Recibida', icon: PackageCheck, actor: t.receptor_nombre, fecha: t.fecha_recepcion, tone: 'default' });

@@ -240,7 +240,7 @@ router.post('/push-directo', auth, checkPermission('inventario.transferencias.pu
 });
 
 // POST /api/transferencias/intra-bodega — bodega → bodega CON aprobación.
-// Nace 'pendiente'; sigue el flujo normal (aprobar → despachar → recibir).
+// Nace 'pendiente'; sigue el flujo normal (aprobar → recibir).
 // El stock se mueve recién en la recepción (decisión jefatura mayo 2026).
 router.post('/intra-bodega', auth, checkPermission('inventario.transferencias.intra_bodega'), validateBody(intraBodega), async (req, res, next) => {
     try {
@@ -282,15 +282,7 @@ router.put('/:id/aprobar', auth, checkPermission('inventario.transferencias.apro
     } catch (err) { next(err); }
 });
 
-// PUT /api/transferencias/:id/despachar — SoD: el transportista no puede ser el aprobador
-router.put('/:id/despachar', auth, checkPermission('inventario.transferencias.despachar'), async (req, res, next) => {
-    try {
-        const result = await transferenciaService.despachar(req.params.id, req.user.id, req.user.p);
-        res.json({ data: result });
-    } catch (err) { next(err); }
-});
-
-// PUT /api/transferencias/:id/recibir — SoD: el receptor no puede ser el transportista
+// PUT /api/transferencias/:id/recibir — SoD: quien aprobó no puede recibir una aprobada
 // Body acepta `tipo: 'parcial' | 'total'` (default 'total' por back-compat).
 // En modo parcial: deja la TRF en estado 'recepcion_parcial' para múltiples viajes.
 // En modo total: cierra la TRF (estado 'recibida') y genera discrepancias por gaps.

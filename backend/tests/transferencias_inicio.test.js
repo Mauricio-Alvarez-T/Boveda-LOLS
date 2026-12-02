@@ -18,9 +18,8 @@ describe('transferenciaService.resumenInicio', () => {
         db.query.mockImplementation(async (sql) => {
             if (sql.includes('transferencia_discrepancias')) return [[{ n: 2, dias: 4 }]];
             if (sql.includes("t.estado = 'pendiente'")) return [[{ n: 3, dias: 6 }]];
-            if (sql.includes("t.estado = 'aprobada'")) return [[{ n: 1, dias: 2 }]];
             if (sql.includes('t.solicitante_id = ?') && sql.includes("'pendiente', 'aprobada'")) return [[{ n: 5, dias: 9 }]];
-            if (sql.includes("IN ('en_transito', 'recepcion_parcial')")) return [[{ n: 4, dias: 1 }]];
+            if (sql.includes("IN ('aprobada', 'en_transito', 'recepcion_parcial')")) return [[{ n: 4, dias: 1 }]];
             return [[{ n: 0, dias: null }]];
         });
     });
@@ -31,22 +30,24 @@ describe('transferenciaService.resumenInicio', () => {
         });
         expect(r.por_aprobar).toEqual({ total: 3, dias: 6 });
         expect(r.discrepancias).toEqual({ total: 2, dias: 4 });
-        expect(r.por_despachar).toBeNull();
         expect(r.por_recibir).toBeNull();
         expect(r.mis_solicitudes).toEqual({ total: 5, dias: 9 });
         // Las pruebas y obras finalizadas no cuentan.
         db.query.mock.calls.forEach(([sql]) => expect(sql).toMatch(/es_prueba = 1 OR finalizada = 1/));
     });
 
-    test('bodeguero sin ver_todas: despachar y recibir con el alcance del listado (propias + su bodega)', async () => {
+    // «Despachar» se retiró (2026-12-02): una sola fila «Por recibir» con aprobadas, en tránsito y parciales.
+    test('bodeguero sin ver_todas: por recibir (aprobadas + en tránsito + parciales) con el alcance del listado', async () => {
         const r = await transferenciaService.resumenInicio({
-            id: 9, bodega_id: 2, p: ['inventario.ver', 'inventario.transferencias.despachar', 'inventario.transferencias.recibir'],
+            id: 9, bodega_id: 2, p: ['inventario.ver', 'inventario.transferencias.recibir'],
         });
         expect(r.por_aprobar).toBeNull();
         expect(r.discrepancias).toBeNull();
-        expect(r.por_despachar).toEqual({ total: 1, dias: 2 });
+        expect(r).not.toHaveProperty('por_despachar');
         expect(r.por_recibir).toEqual({ total: 4, dias: 1 });
-        const recibir = db.query.mock.calls.find(([sql]) => sql.includes("IN ('en_transito', 'recepcion_parcial')") && !sql.includes("'pendiente'"));
+        const recibir = db.query.mock.calls.find(([sql]) => sql.includes("IN ('aprobada', 'en_transito', 'recepcion_parcial')") && !sql.includes("'pendiente'"));
+        // Las aprobadas no tienen fecha de despacho: la antigüedad cae a la de aprobación.
+        expect(recibir[0]).toMatch(/COALESCE\(t\.fecha_despacho, t\.fecha_aprobacion\)/);
         expect(recibir[0]).toMatch(/t\.solicitante_id = \? OR t\.destino_bodega_id = \?/);
         expect(recibir[1]).toEqual([9, 2]);
     });
@@ -56,7 +57,7 @@ describe('transferenciaService.resumenInicio', () => {
         const r = await transferenciaService.resumenInicio({
             id: 14, p: ['inventario.ver', 'inventario.transferencias.diferencias_ver'],
         });
-        expect(r).toEqual({ por_aprobar: null, discrepancias: { total: 2, dias: 4 }, por_despachar: null, por_recibir: null, mis_solicitudes: { total: 5, dias: 9 } });
+        expect(r).toEqual({ por_aprobar: null, discrepancias: { total: 2, dias: 4 }, por_recibir: null, mis_solicitudes: { total: 5, dias: 9 } });
         const sqlVer = db.query.mock.calls.find(([sql]) => sql.includes('transferencia_discrepancias'))[0];
         db.query.mockClear();
         await transferenciaService.resumenInicio({ id: 7, p: ['inventario.transferencias.aprobar'] });
@@ -65,7 +66,7 @@ describe('transferenciaService.resumenInicio', () => {
 
     test('solo solicitante: únicamente sus solicitudes en curso', async () => {
         const r = await transferenciaService.resumenInicio({ id: 11, p: ['inventario.ver', 'inventario.transferencias.solicitar'] });
-        expect(r).toEqual({ por_aprobar: null, discrepancias: null, por_despachar: null, por_recibir: null, mis_solicitudes: { total: 5, dias: 9 } });
+        expect(r).toEqual({ por_aprobar: null, discrepancias: null, por_recibir: null, mis_solicitudes: { total: 5, dias: 9 } });
     });
 
     test('sin filas: ceros y días null', async () => {

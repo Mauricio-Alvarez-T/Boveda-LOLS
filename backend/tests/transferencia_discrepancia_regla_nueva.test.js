@@ -75,7 +75,7 @@ function setup(o = {}) {
         trf: {
             id: TRF, codigo: 'TRF-202610-0001', estado: 'en_transito', stock_reconciliado: true,
             origen_obra_id: null, origen_bodega_id: BODEGA_ORIGEN, destino_obra_id: OBRA_DESTINO, destino_bodega_id: null,
-            transportista_id: 50, aprobador_id: 40, fecha_recepcion: null, ...(o.trf || {}),
+            aprobador_id: 40, fecha_recepcion: null, ...(o.trf || {}),
         },
         items: o.itemRow === false ? [] : [{
             id: 200, item_id: ITEM, cantidad_enviada: enviada, cantidad_recibida: o.recibidaPrev ?? null,
@@ -1723,6 +1723,6 @@ describe('activityLogger global: excluye rehacer/resolver de diferencias', () =>
     });
 
     test('control: otra ruta de transferencias sí se loguea (el arnés funciona)', async () => {
-        expect(await logsInsertados('PUT', '/api/transferencias/22/despachar')).toHaveLength(1);
+        expect(await logsInsertados('PUT', '/api/transferencias/22/aprobar')).toHaveLength(1);
     });
 });

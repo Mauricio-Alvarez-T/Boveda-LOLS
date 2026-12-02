@@ -37,14 +37,13 @@ export function useTransferenciaDetail({
     t, items, userId, userBodegaId = null, hasPermission, onFetchStock, onFetchRecepciones, onRechazarRecepcion,
 }: UseTransferenciaDetailParams) {
     // ── Action permissions + SoD identity checks ──
-    // SoD: solicitante ≠ aprobador ≠ transportista ≠ receptor. UI oculta el
+    // SoD: solicitante ≠ aprobador ≠ receptor de una aprobada. UI oculta el
     // botón cuando el usuario actual tiene rol previo en la TRF. Backend valida
     // igual con 403 (defensa en profundidad). El permiso `sod_bypass` permite
     // acciones consecutivas (obras unipersonales, emergencias) — queda en audit log.
     const hasBypass = hasPermission('inventario.transferencias.sod_bypass');
     const isSolicitante = t.solicitante_id === userId;
     const isAprobador = (t as any).aprobador_id === userId;
-    const isTransportista = (t as any).transportista_id === userId;
 
     const canAprobar =
         t.estado === 'pendiente' &&
@@ -58,8 +57,8 @@ export function useTransferenciaDetail({
         (t.estado === 'en_transito' || t.estado === 'aprobada' || t.estado === 'recepcion_parcial') &&
         hasPermission('inventario.transferencias.recibir') &&
         !esOtraBodega &&
-        // si estado aprobada (sin paso por despacho), bloquea si soy el aprobador
-        (t.estado === 'aprobada' ? (!isAprobador || hasBypass) : (!isTransportista || hasBypass));
+        // si estado aprobada, bloquea si soy el aprobador («Despachar» se retiró el 2026-12-02)
+        (t.estado !== 'aprobada' || !isAprobador || hasBypass);
     // Rechazo de recepción: solo en en_transito (antes de recibir nada). Una vez
     // en recepcion_parcial el receptor ya movió stock → rechazar dejaría inventario
     // inconsistente. Para "abortar" desde parcial, usar "Recepción Total" con
@@ -68,7 +67,6 @@ export function useTransferenciaDetail({
         t.estado === 'en_transito' &&
         hasPermission('inventario.transferencias.recibir') &&
         !esOtraBodega &&
-        (!isTransportista || hasBypass) &&
         !!onRechazarRecepcion;
     // Cancelar: el solicitante siempre puede cancelar su propia TRF pendiente/aprobada.
     // Para TRF ajena se requiere permiso. Despachada (en_transito) solo con el
@@ -85,9 +83,6 @@ export function useTransferenciaDetail({
         hasPermission('inventario.transferencias.aprobar') && !hasBypass;
     const showSodBannerAprobador =
         isAprobador && t.estado === 'aprobada' &&
-        hasPermission('inventario.transferencias.despachar') && !hasBypass;
-    const showSodBannerTransportista =
-        isTransportista && (t.estado === 'en_transito' || t.estado === 'recepcion_parcial') &&
         hasPermission('inventario.transferencias.recibir') && !hasBypass;
     // Respaldo disponible en TODO el ciclo, incl. estados terminales (rechazada/
     // cancelada) — el mensaje incluye el motivo + quién, dejando evidencia de la transición.
@@ -195,7 +190,7 @@ export function useTransferenciaDetail({
         // permisos / SoD
         canAprobar, canRechazar, canRecibir, canRechazarRecepcion, canCancelar,
         canCompartirWhatsApp,
-        showSodBannerSolicitante, showSodBannerAprobador, showSodBannerTransportista,
+        showSodBannerSolicitante, showSodBannerAprobador,
         // helpers puros
         pendientePorItem,
     };
