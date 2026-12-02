@@ -81,6 +81,11 @@ cd backend && npm test          # 373+ tests, mocks de DB
 - mysql2 **con typeCast** (Fase 1 v2): BOOLEAN/TINYINT(1) llegan como **boolean real**; TINYINT
   "plano" (ej. `periodicidad_anios`) sigue numérico. Frontend usa helpers dual-aware
   `flagOn()`/`flagOff()` (`utils/flags.ts`); query params de filtro siguen siendo `=1`.
+- Pool mysql2 (2026-12-02, «write ECONNRESET» en prod): cierra él las conexiones quietas de más de 20 s
+  (`maxIdle` < límite) y `query`/`execute` reintentan **solo lo seguro** (consulta que no alcanzó a salir → cualquier
+  SQL; cortada después de enviarla → solo SELECT/SHOW); `getConnection` hace `ping` antes de entregar. Si igual falla
+  → 500 «Se cortó un momento la conexión con la base de datos». Todo script que use `config/db` termina con
+  `process.exit` o `pool.end()`. Detalle: `docs/RUNBOOK.md` § 6 y `backend/src/config/dbLineaCortada.js`.
 - Proxy cPanel: `/api/*` → Node; resto → estáticos. Uploads con prefijo `/api/uploads/...`.
 - Logs: `logs/app_YYYY-MM-DD.log` JSON por línea, rotación 5MB; logger estructurado
   (`src/utils/logger-structured.js`), no console.log.
