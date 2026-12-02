@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { BellOff, BellRing, Check, Clock, Smartphone, X } from 'lucide-react';
+import { BellOff, BellRing, Check, Clock, ListChecks, Smartphone, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { cn } from '../../utils/cn';
+import { GuiaAvisosModal } from './GuiaAvisosModal';
 import {
     FalloActivar, activarAvisos, actualizarArchivoAvisos, cerrarFranjaHoy, estadoServidor, franjaCerradaHoy, leerEstado,
     motivoFalloActivar, pedidoAvisos, HORA_POR_DEFECTO, type PedidoAvisos,
@@ -22,7 +23,8 @@ import {
  *   · En el celular, a todo el horario. En el computador, solo a quien trabaja casi siempre ahí (Paula, Matías,
  *     Daphne, Héctor Herrera y don Luis); a los demás, en el computador, si aún no los tienen en ningún celular, una
  *     franja les recuerda activarlos en el celular.
- *   · Si dijo que no (bloqueados) o es un iPhone sin Bóveda en la pantalla de inicio, la franja dice los pasos.
+ *   · Si dijo que no (bloqueados) o es un iPhone sin Bóveda en la pantalla de inicio, «Ver los pasos» abre la guía de
+ *     SU equipo (GuiaAvisosModal: iPhone/Android/Mac/Windows, Safari/Chrome, app o pestaña; Marcos 2026-12-02).
  * Nada traba el trabajo. Con «ver como», nada. En test también le sale al Super Administrador, para practicarla.
  */
 
@@ -49,6 +51,7 @@ export const ActivarAvisos: React.FC = () => {
     const [listo, setListo] = useState(false);
     const [activando, setActivando] = useState(false);
     const [falla, setFalla] = useState<{ texto: string; detalle?: string } | null>(null);
+    const [guia, setGuia] = useState(false);
     const [celular] = useState(esCelular);
     const relojes = useRef<number[]>([]);
     const equipo = celular ? 'celular' : 'computador';
@@ -193,26 +196,35 @@ export const ActivarAvisos: React.FC = () => {
                 <BotonCerrar onClick={cerrar} className="top-1.5 md:top-1/2 md:-translate-y-1/2" />
             </section>
         );
-    } else {
+    } else if (pedido === 'bloqueado' || pedido === 'iphone') {
+        // Los pasos dependen del equipo (iPhone/Android/Mac/Windows, Safari/Chrome, app o pestaña): van en la guía
+        // (Marcos 2026-12-02, tras el caso de Daphne: la app instalada en el Mac no tiene el candado de la dirección).
         const Icono = pedido === 'bloqueado' ? BellOff : Smartphone;
         contenido = (
+            <section aria-label="Avisos de Bóveda" className="relative bg-amber-500 text-amber-950">
+                <div className="flex flex-col gap-2.5 py-3 pl-4 pr-4 md:flex-row md:items-center md:gap-3.5 md:pr-16">
+                    <div className="flex items-start gap-2.5 pr-10 md:flex-1 md:items-center md:pr-0">
+                        <Icono aria-hidden className="mt-0.5 h-5 w-5 shrink-0 md:mt-0" />
+                        <p className="text-sm">
+                            {pedido === 'iphone'
+                                ? <><strong>Para recibir los avisos de Bóveda en el iPhone,</strong> hay que agregarla a la pantalla de inicio.</>
+                                : <><strong>Los avisos de Bóveda están {celular ? 'desactivados en este celular' : 'bloqueados en este computador'}.</strong>{' '}
+                                    Se permiten en los ajustes de su {celular ? 'celular' : 'navegador'}; le mostramos cómo, paso a paso.</>}
+                        </p>
+                    </div>
+                    <Button onClick={() => setGuia(true)} leftIcon={<ListChecks aria-hidden className="h-4 w-4" />}
+                        className="h-11 w-full shrink-0 text-sm font-bold md:h-9 md:w-auto">
+                        Ver los pasos
+                    </Button>
+                </div>
+                <BotonCerrar onClick={cerrar} className="top-1.5 md:top-1/2 md:-translate-y-1/2" />
+            </section>
+        );
+    } else {
+        contenido = (
             <div role="status" className="relative flex items-start gap-2.5 bg-amber-500 py-2.5 pl-4 pr-14 text-xs text-amber-950 md:items-center md:text-sm">
-                <Icono aria-hidden className="mt-0.5 h-4 w-4 shrink-0 md:mt-0" />
+                <Smartphone aria-hidden className="mt-0.5 h-4 w-4 shrink-0 md:mt-0" />
                 <p>
-                    {pedido === 'bloqueado' && celular && (
-                        <><strong>Los avisos de Bóveda están desactivados en este celular.</strong> Para activarlos: mantenga presionado el
-                            ícono de Bóveda → «Información de la app» → Notificaciones → Permitir. Si usa Bóveda en Chrome: ⋮ →
-                            Configuración → Configuración de sitios → Notificaciones → permitir este sitio.</>
-                    )}
-                    {pedido === 'bloqueado' && !celular && (
-                        <><strong>Los avisos de Bóveda están bloqueados en este computador.</strong> Para permitirlos: haga clic en el ícono
-                            que está a la izquierda de la dirección {window.location.host} (el candado o los ajustes) → Notificaciones →
-                            Permitir, y vuelva a cargar la página.</>
-                    )}
-                    {pedido === 'iphone' && (
-                        <><strong>Para recibir los avisos de Bóveda en el iPhone,</strong> agréguela a la pantalla de inicio (botón Compartir →
-                            «Agregar a inicio») y ábrala desde ese ícono.</>
-                    )}
                     {pedido === 'falta_celular' && (
                         <><strong>Falta activar los avisos en su celular:</strong> los recordatorios de pendientes le llegan siempre al
                             celular. Abra {window.location.host} en su celular, entre con su usuario y toque «Activar avisos».</>
@@ -228,6 +240,7 @@ export const ActivarAvisos: React.FC = () => {
         <div className={cn('grid shrink-0 transition-[grid-template-rows] duration-500 ease-out motion-reduce:transition-none',
             abierta ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}>
             <div className="min-h-0 overflow-hidden">{contenido}</div>
+            <GuiaAvisosModal isOpen={guia} onClose={() => setGuia(false)} />
         </div>
     );
 };
