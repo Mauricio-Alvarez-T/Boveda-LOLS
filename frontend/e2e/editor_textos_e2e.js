@@ -90,7 +90,7 @@ async function main() {
         await sitio.locator('[data-ed-doc="empresa"][data-ed-campo="/lema"][contenteditable]').first().waitFor({ timeout: 5000 });
         log('El lema quedó editable (iniciar con textos: true).');
         await lema.click();
-        await lema.press('End');
+        await lema.press('Control+End');   // «End» va al final de la línea visual (el lema ocupa dos)
         await lema.pressSequentially(' siempre', { delay: 30 });
         await lema.press('Tab');
         await page.getByRole('button', { name: /^Guardar \(1\)$/ }).waitFor({ timeout: 5000 });

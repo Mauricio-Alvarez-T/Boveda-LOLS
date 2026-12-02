@@ -273,6 +273,7 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
                 if (!r) return;
                 setRuta(r);
                 setRecarga(n => n + 1);
+                setSelTexto(null);
                 return;
             }
             case 'atajo':
@@ -306,7 +307,7 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
         setMarco(s);
     }, []);
 
-    const irARuta = (r: string) => { setRuta(r); setRecarga(n => n + 1); setSeleccion(null); setHoja(false); };
+    const irARuta = (r: string) => { setRuta(r); setRecarga(n => n + 1); setSeleccion(null); setSelTexto(null); setHoja(false); };
     const mostrar = (id: number) => {
         const o = estado ? obraPorId(estado, id) : undefined;
         if (!o) return;
