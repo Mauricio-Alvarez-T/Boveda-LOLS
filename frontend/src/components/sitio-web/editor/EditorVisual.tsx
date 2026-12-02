@@ -22,6 +22,8 @@ import { BarraEditor, BarraEditorAbajo, BarraEditorArriba, type PropsBarra } fro
 import { GuardarModal } from './GuardarModal';
 import { MarcoSitio, type AnchoMarco, type Enviar, type EstadoMarco } from './MarcoSitio';
 import { PanelSeleccion, type LugarObra } from './PanelSeleccion';
+import { PanelTexto } from './PanelTexto';
+import { useTextosEditor } from './useTextosEditor';
 import {
     REGLA_PRINCIPAL, avisosDeLugar, cambiarEstado, cambioEstructura, camposTocados, contarCambios, crearNueva, descartarNueva, diferencias,
     erroresGuardar, esCampoTexto, estadoDe, faltantesDe, formActual, fueraDelSitio, idsDeLista, incluirDe, incluirEnSitio, mover, moverPaso,
@@ -30,13 +32,13 @@ import {
 } from './borradorSitio';
 import { useBorradorSitio, type ResultadoEstructura, type Transicion } from './useBorradorSitio';
 import {
-    ESTADO_DE_REGLA, esCampoEnLugar, msgBorrador, msgCampo, msgFoto, msgModo, msgMostrar, rutaInterna, slugDeItem, validarCambio, validarMover,
+    ESTADO_DE_REGLA, esCampoEnLugar, msgBorrador, msgCampo, msgFoto, msgModo, msgMostrar, msgTextos, rutaInterna, slugDeItem, validarCambio, validarMover,
     type MensajeBoveda, type MensajePuente, type MsgHola, type Regla,
 } from './protocolo';
 
 interface Props {
     config: ConfigSitio;
-    permisos: { editar: boolean; publicar: boolean; verComo: boolean };
+    permisos: { editar: boolean; publicar: boolean; verComo: boolean; administrar?: boolean };
     /** La Lista (con la obra abierta, si viene): adonde ir si el sitio no responde al editor. */
     destinoLista: (id?: number) => string;
     /** Terminó una publicación: la portada vuelve a pedir obras, publicaciones y el número del menú. */
@@ -89,6 +91,12 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
     const [publicando, setPublicando] = useState(false);
     const [vigilada, setVigilada] = useState<number | null>(null);
     const [salida, setSalida] = useState<{ destino: string } | null>(null);
+    // Etapa B: los textos del sitio (documentos). Un texto tocado en el sitio abre su panel (y cierra el de la obra).
+    const t = useTextosEditor({ editar: puedeEditar, administrar: puedeEditar && !!permisos.administrar });
+    const tRef = useRef(t);
+    useLayoutEffect(() => { tRef.current = t; });
+    const [selTexto, setSelTexto] = useState<{ doc: string; campo: string } | null>(null);
+    useEffect(() => { if (seleccion !== null) setSelTexto(null); }, [seleccion]);
 
     // ── Hablarle al puente ──
     const enviarRef = useRef<Enviar | null>(null);
@@ -106,6 +114,11 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
                 .then(bytes => enviar(msgFoto(o.json.slug, bytes), [bytes]))
                 .catch(() => { /* sin la vista previa de la foto: el sitio muestra la publicada */ });
         }
+    }, [enviar]);
+
+    /** Los textos del borrador al puente (al saludar, al cargarlos y tras un cambio del panel). */
+    const mandarTextos = useCallback(() => {
+        if (tRef.current.listo) enviar(msgTextos(tRef.current.paraElPuente()));
     }, [enviar]);
 
     const timerBorrador = useRef<number | null>(null);
@@ -146,6 +159,9 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
     useEffect(() => {
         if (conexion) enviar(msgModo(mirar ? 'mirar' : 'editar'));
     }, [conexion, mirar, enviar]);
+    useEffect(() => {
+        if (conexion && t.listo) mandarTextos();
+    }, [conexion, t.listo, t.version, mandarTextos]);
 
     // ── Acciones ──
     const cambiarDesdePanel = useCallback((id: number, parcial: CambiosObra, grupo: string | null) => {
@@ -155,8 +171,20 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
     const hacerDeshacer = useCallback(() => sincronizar(atras()), [sincronizar, atras]);
     const hacerRehacer = useCallback(() => sincronizar(adelante()), [sincronizar, adelante]);
 
-    const pendientes = estado ? contarCambios(estado) : 0;
-    const abrirGuardar = useCallback(() => { if (puedeEditar && estadoRef.current && contarCambios(estadoRef.current) > 0) setGuardando(true); }, [puedeEditar]);
+    const pendientesObras = estado ? contarCambios(estado) : 0;
+    const pendientes = pendientesObras + t.pendientes;
+    /** Guarda los textos cambiados (PUT por documento) y avisa. */
+    const guardarTextos = useCallback(async () => {
+        const errores = await tRef.current.guardar();
+        if (errores.length) toast.error(errores.join(' '), { duration: 12000 });
+        else toast.success('Textos guardados. El sitio no cambia hasta que se publiquen.');
+        recargarPendientesSitioWeb();
+    }, []);
+    const abrirGuardar = useCallback(() => {
+        if (!puedeEditar) return;
+        if (estadoRef.current && contarCambios(estadoRef.current) > 0) setGuardando(true);
+        else if (tRef.current.pendientes > 0) void guardarTextos();
+    }, [puedeEditar, guardarTextos]);
 
     // ── Estructura (A2) ──
     const holaRef = useRef<MsgHola | null>(null);
@@ -202,6 +230,24 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
     const alMensaje = useCallback((m: MensajePuente) => {
         const e = estadoRef.current;
         switch (m.tipo) {
+            case 'seleccionTexto': {
+                if (!tRef.current.campos[m.doc]) return;
+                setSeleccion(null);
+                setSelTexto({ doc: m.doc, campo: m.campo });
+                // Teléfono: un texto que se escribe en el sitio no abre la hoja (la taparía); un derivado, sí.
+                const c = tRef.current.campos[m.doc].find(x => x.puntero === m.campo);
+                if (!c || c.tipo !== 'texto') setHoja(true);
+                return;
+            }
+            case 'cambioTexto': {
+                if (!puedeEditar || mirar) return;
+                // Solo campos de TEXTO que el contrato declara (y que esta persona puede cambiar): lo demás es una propuesta inválida.
+                const c = tRef.current.campos[m.doc]?.find(x => x.puntero === m.campo);
+                if (!c || c.tipo !== 'texto') return;
+                tRef.current.cambiar(m.doc, m.campo, m.valor);   // no se le devuelve al sitio: ya está ahí
+                setSelTexto(s => s ?? { doc: m.doc, campo: m.campo });
+                return;
+            }
             case 'seleccion': {
                 const slug = slugDeItem(m.item);
                 const o = e && slug ? obraPorSlug(e, slug) : undefined;
@@ -313,6 +359,7 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
         setSalida(null);
         protegerRef.current = false;
         b.descartarTodo();
+        t.descartar();
         if (destino) navigate(destino);
     };
 
@@ -331,6 +378,7 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
         mandarBorrador(r.despues);
         recargarPendientesSitioWeb();
         toast.success('Cambios guardados. El sitio no cambia hasta que se publiquen.');
+        if (tRef.current.pendientes > 0) await guardarTextos();
         return { ok: true as const };
     };
     const recargarTrasChoque = async (ids: number[]) => {
@@ -418,6 +466,11 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
 
     const obraSel = estado && seleccion !== null ? obraPorId(estado, seleccion) : undefined;
     const formSel = estado && obraSel ? formActual(estado, obraSel.meta.id) : null;
+    const panelTexto = !obraSel && selTexto ? (
+        <PanelTexto key={`${selTexto.doc}:${selTexto.campo}`} t={t} doc={selTexto.doc} campo={selTexto.campo}
+            puedeEditar={puedeEditar && !mirar} puedeAdministrar={puedeEditar && !!permisos.administrar}
+            onCambio={() => window.setTimeout(mandarTextos, 0)} onCerrar={() => (escritorio ? setSelTexto(null) : setHoja(false))} />
+    ) : null;
     const panel = obraSel && formSel ? (
         <PanelSeleccion key={obraSel.meta.id} obra={obraSel} form={formSel} faltantes={faltantesDe(estado!, obraSel.meta.id)}
             puedeEditar={puedeEditar} puedePublicar={puedePublicar}
@@ -432,7 +485,7 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
             onIncluir={() => incluir(obraSel.meta.id)}
             onBorrar={() => borrarObra(obraSel)}
             onFotoCambiada={fotoCambiada} onCerrar={() => (escritorio ? setSeleccion(null) : setHoja(false))} />
-    ) : null;
+    ) : panelTexto;
 
     const fuera = estado ? fueraDelSitio(estado).map(o => ({
         id: o.meta.id, nombre: formActual(estado, o.meta.id)?.nombre.trim() || o.json.nombre, estado: estadoDe(estado, o),

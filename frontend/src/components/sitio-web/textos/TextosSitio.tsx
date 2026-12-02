@@ -167,7 +167,7 @@ const FormDocumento: React.FC<{ doc: Documento; esquema: EsquemaJson | undefined
     );
 };
 
-const Campo: React.FC<{ campo: CampoTexto; valor: Valor | undefined; bloqueado: boolean; onChange: (v: Valor) => void }> = ({ campo: c, valor, bloqueado, onChange }) => {
+export const Campo: React.FC<{ campo: CampoTexto; valor: Valor | undefined; bloqueado: boolean; onChange: (v: Valor) => void }> = ({ campo: c, valor, bloqueado, onChange }) => {
     const problema = problemaDe(c, valor);
     const etiqueta = c.admin ? `${c.titulo} 🔒` : c.titulo;
     const ayuda = c.admin && bloqueado ? 'Lo cambia quien tiene «Datos legales y de contacto del sitio».' : c.ayuda;

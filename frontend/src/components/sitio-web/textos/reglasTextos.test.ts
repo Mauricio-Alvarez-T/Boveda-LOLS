@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { camposDe, cambiosEntre, escribir, leer, problemaDe, type EsquemaJson } from './reglasTextos';
+import { camposDe, cambiosEntre, escribir, leer, paraPuente, problemaDe, type EsquemaJson } from './reglasTextos';
 
 // El contrato y los documentos reales de lols.cl (src/esquemas/sitio.schema.json, src/content/sitio/*.json).
 const fix = (f: string) => JSON.parse(fs.readFileSync(path.join(__dirname, '__fixtures__', f), 'utf8'));
@@ -62,5 +62,18 @@ describe('problemaDe — avisos al escribir', () => {
         expect(problemaDe(c('/fundacion'), 1995)).toBeNull();
         expect(problemaDe(c('/fundacion'), 1800)).toMatch(/Mínimo/);
         expect(problemaDe(c('/fundacion'), 19.5)).toMatch(/entero/);
+    });
+});
+
+describe('paraPuente — lo que el sitio necesita para editar en el lugar', () => {
+    test('solo campos de texto, con su largo; los de administración bloqueados sin el permiso', () => {
+        const campos = camposDe(contrato.documentos.empresa);
+        const sin = paraPuente(campos, empresa, { editar: true, administrar: false });
+        expect(Object.keys(sin.max)).not.toContain('/fundacion');
+        expect(Object.keys(sin.max)).not.toContain('/soloWhatsapp');
+        expect(sin.max['/lema']).toBe(80);
+        expect(sin.bloqueados).toEqual(['/razonSocial', '/rut', '/direccion', '/telefono', '/correo']);
+        expect(paraPuente(campos, empresa, { editar: true, administrar: true }).bloqueados).toEqual([]);
+        expect(paraPuente(campos, empresa, { editar: false, administrar: true }).bloqueados).toHaveLength(Object.keys(sin.max).length);
     });
 });
