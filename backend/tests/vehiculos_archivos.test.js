@@ -86,3 +86,57 @@ describe('ruta nueva de archivo de documento', () => {
         expect(db.query).not.toHaveBeenCalled();
     });
 });
+
+/**
+ * La ruta interna del archivo (carpeta del servidor) no sale en el JSON al crear ni al editar una revisión o una
+ * mantención (2026-12-02). El listado ya la ocultaba con `sinRuta`; crear y editar devolvían la fila entera.
+ */
+describe('vehiculos.service — revisión y mantención no exponen la ruta del archivo', () => {
+    // Las columnas se cachean por tabla (utils/schema.js): sin vaciar el caché, un test anterior que las vio vacías
+    // dejaría a buildUpdate sin nada que escribir.
+    beforeEach(() => { jest.clearAllMocks(); require('../src/utils/schema').resetSchemaCache(); });
+    const fila = { id: 70, vehiculo_id: 2, tipo: 'tecnica', nombre_archivo: 'rt-2027.pdf', ruta_archivo: 'vehiculos/rt.pdf' };
+    // Columnas que «existen» (buildInsert/buildUpdate solo escriben las que hay; schema.js las cachea por tabla).
+    const COLUMNAS = ['vehiculo_id', 'tipo', 'fecha', 'fecha_vencimiento', 'resultado', 'planta', 'direccion', 'observaciones',
+        'km_al_realizar', 'descripcion', 'costo', 'taller', 'fecha_proxima', 'compania'].map(c => ({ COLUMN_NAME: c }));
+
+    test.each([
+        ['createRevision', () => svc.createRevision(2, { tipo: 'tecnica', fecha: '2026-12-01', fecha_vencimiento: '2027-12-01' })],
+        ['createMantencion', () => svc.createMantencion(2, { tipo: 'aceite', fecha: '2026-12-01', km_al_realizar: 1000 })],
+    ])('%s devuelve la fila sin ruta_archivo', async (_n, crear) => {
+        db.query.mockImplementation(async (sql) => {
+            if (/^\s*INSERT/i.test(sql)) return [{ insertId: 70 }];
+            if (/^\s*SELECT \* FROM/i.test(sql)) return [[fila]];
+            if (/INFORMATION_SCHEMA/i.test(sql)) return [COLUMNAS];
+            return [{ affectedRows: 1 }];
+        });
+        const r = await crear();
+        expect(r.ruta_archivo).toBeUndefined();
+        expect(r.nombre_archivo).toBe('rt-2027.pdf');
+        expect(r.id).toBe(70);
+    });
+
+    test.each([
+        ['updateRevision', () => svc.updateRevision(70, { observaciones: 'ok' })],
+        ['updateMantencion', () => svc.updateMantencion(70, { taller: 'Taller Uno' })],
+    ])('%s devuelve la fila sin ruta_archivo', async (_n, editar) => {
+        db.query.mockImplementation(async (sql) => {
+            if (/^\s*SELECT \* FROM/i.test(sql)) return [[fila]];
+            if (/INFORMATION_SCHEMA/i.test(sql)) return [COLUMNAS];
+            return [{ affectedRows: 1 }];
+        });
+        const r = await editar();
+        expect(r.ruta_archivo).toBeUndefined();
+        expect(r.nombre_archivo).toBe('rt-2027.pdf');
+    });
+
+    test('seguros y permisos (sin archivo) siguen devolviendo la fila tal cual', async () => {
+        const seguro = { id: 71, vehiculo_id: 2, compania: 'X' };
+        db.query.mockImplementation(async (sql) => {
+            if (/^\s*SELECT \* FROM/i.test(sql)) return [[seguro]];
+            if (/INFORMATION_SCHEMA/i.test(sql)) return [COLUMNAS];
+            return [{ affectedRows: 1 }];
+        });
+        expect(await svc.updateSeguro(71, { compania: 'X' })).toEqual(seguro);
+    });
+});
