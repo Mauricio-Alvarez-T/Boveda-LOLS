@@ -359,12 +359,14 @@ function leerObra(data, { parcial = false } = {}) {
 
 /* ──────────────────────── BD ──────────────────────── */
 
-async function registrar(conn, { sitio_obra_id = null, entidad, entidad_id = null, accion, resumen, detalle = null, usuario_id = null }) {
+async function registrar(conn, { sitio_obra_id = null, documento = null, entidad, entidad_id = null, accion, resumen, detalle = null, usuario_id = null }) {
     try {
+        // `documento` (mig 166, Etapa B): la clave cuando la entidad es un documento del sitio.
+        const [extraCol, extraVal] = documento ? [', documento', [documento]] : ['', []];
         await (conn || db).query(
-            `INSERT INTO sitio_web_historial (sitio_obra_id, entidad, entidad_id, accion, resumen, detalle, usuario_id)
-             VALUES (?, ?, ?, ?, ?, ?, ?)`,
-            [sitio_obra_id, entidad, entidad_id, accion, String(resumen).slice(0, 500), detalle ? JSON.stringify(detalle) : null, usuario_id]
+            `INSERT INTO sitio_web_historial (sitio_obra_id, entidad, entidad_id, accion, resumen, detalle, usuario_id${extraCol})
+             VALUES (?, ?, ?, ?, ?, ?, ?${documento ? ', ?' : ''})`,
+            [sitio_obra_id, entidad, entidad_id, accion, String(resumen).slice(0, 500), detalle ? JSON.stringify(detalle) : null, usuario_id, ...extraVal]
         );
     } catch (e) {
         // El historial no puede tumbar una operación ya hecha, pero tiene que quedar a la vista en el log.

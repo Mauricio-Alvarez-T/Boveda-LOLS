@@ -15,7 +15,7 @@
  */
 const { BD_PRODUCCION } = require('./saneoStaging.service');
 const {
-    REPO_PUBLICO, CARPETAS_COMPARTIDAS, RUTA_JSON_RE, RUTA_PORTADA_RE, RUTA_HEREDADA_RE, LARGOS,
+    REPO_PUBLICO, CARPETAS_COMPARTIDAS, RUTA_JSON_RE, RUTA_PORTADA_RE, RUTA_HEREDADA_RE, LARGOS, RUTA_DOC_RE, MAX_CLAVE_DOCUMENTO,
 } = require('../config/sitioWeb.config');
 
 const REPO_RE = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
@@ -100,18 +100,23 @@ function esRutaDuena(ruta) {
     if (ruta.includes('..') || ruta.includes('\\') || ruta.includes('//') || ruta.startsWith('/') || /[\0-\x1f\x7f]/.test(ruta)) return false;
     const slugDe = (m) => (m && m[1].length <= LARGOS.slug ? m[1] : null);
     if (slugDe(ruta.match(RUTA_JSON_RE)) || slugDe(ruta.match(RUTA_PORTADA_RE))) return true;
+    const doc = ruta.match(RUTA_DOC_RE);
+    if (doc) return doc[1].length <= MAX_CLAVE_DOCUMENTO;
     const heredada = slugDe(ruta.match(RUTA_HEREDADA_RE));
     return !!heredada && !CARPETAS_COMPARTIDAS.includes(heredada);
 }
 
 /**
  * ¿La Bóveda puede `accion` ('escribir' | 'borrar') esa ruta del repo? El 1.jpg heredado solo se BORRA (cuando
- * se aprueba una portada nueva o se retira la obra); la Bóveda nunca lo escribe ni lo reemplaza.
+ * se aprueba una portada nueva o se retira la obra); la Bóveda nunca lo escribe ni lo reemplaza. Un documento
+ * del sitio solo se ESCRIBE.
  */
 function rutaPermitida(ruta, { accion = 'escribir' } = {}) {
     if (accion !== 'escribir' && accion !== 'borrar') return false;
     if (!esRutaDuena(ruta)) return false;
     if (accion === 'escribir' && RUTA_HEREDADA_RE.test(ruta)) return false;
+    // Un documento del sitio (Etapa B) se reescribe, nunca se borra: el build de lols.cl lo necesita.
+    if (accion === 'borrar' && RUTA_DOC_RE.test(ruta)) return false;
     return true;
 }
 

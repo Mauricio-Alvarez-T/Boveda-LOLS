@@ -133,13 +133,22 @@ const CARPETAS_COMPARTIDAS = Object.freeze([
  *   - las portadas que sube la Bóveda (el hash cambia con los bytes: la caché nunca tapa una foto nueva);
  *   - el 1.jpg heredado de una obra importada del sitio (solo para BORRARLO al aprobarse una portada nueva o
  *     al retirar la obra), salvo en las CARPETAS_COMPARTIDAS.
- * `.gitkeep` de src/content/obras/ no calza con ninguna: nunca se toca.
+ *   - el JSON de cada documento del sitio (Etapa B: src/content/sitio/<clave>.json). Solo se ESCRIBE, nunca se
+ *     borra, y es de la Bóveda solo después de importarlo (está en el manifiesto base).
+ * `.gitkeep` de src/content/obras/ no calza con ninguna: nunca se toca. El contrato src/esquemas/sitio.schema.json
+ * se LEE (importar, resincronizar) pero no es de la Bóveda.
  */
 const SLUG_EN_RUTA = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const RUTA_JSON_RE = new RegExp(`^src/content/obras/(${SLUG_EN_RUTA})\\.json$`);
 const RUTA_PORTADA_RE = new RegExp(`^public/proyectos/(${SLUG_EN_RUTA})/portada\\.[0-9a-f]{8}-(?:800|1600)\\.webp$`);
 const RUTA_HEREDADA_RE = new RegExp(`^public/proyectos/(${SLUG_EN_RUTA})/1\\.jpg$`);
-const RUTAS_DUENAS = Object.freeze([RUTA_JSON_RE, RUTA_PORTADA_RE, RUTA_HEREDADA_RE]);
+const CLAVE_DOCUMENTO_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+const MAX_CLAVE_DOCUMENTO = 40;
+const RUTA_DOC_RE = /^src\/content\/sitio\/([a-z][a-z0-9]*(?:-[a-z0-9]+)*)\.json$/;
+const RUTA_ESQUEMA_SITIO = 'src/esquemas/sitio.schema.json';
+/** Versiones del contrato (campo `version` de sitio.schema.json) que esta Bóveda sabe validar. */
+const VERSIONES_ESQUEMA = Object.freeze([1]);
+const RUTAS_DUENAS = Object.freeze([RUTA_JSON_RE, RUTA_PORTADA_RE, RUTA_HEREDADA_RE, RUTA_DOC_RE]);
 
 module.exports = {
     ESTADOS, ESTADO_SITIO, ESTADO_DESDE_SITIO, ETIQUETA_ESTADO,
@@ -150,4 +159,5 @@ module.exports = {
     CALIDAD_MAESTRA, CALIDAD_WEBP, ARCHIVOS_FOTO,
     REPO_PUBLICO, URL_SITIO, CARPETAS_COMPARTIDAS,
     RUTA_JSON_RE, RUTA_PORTADA_RE, RUTA_HEREDADA_RE, RUTAS_DUENAS,
+    CLAVE_DOCUMENTO_RE, MAX_CLAVE_DOCUMENTO, RUTA_DOC_RE, RUTA_ESQUEMA_SITIO, VERSIONES_ESQUEMA,
 };
