@@ -7,6 +7,7 @@ import { cn } from '../../../../utils/cn';
 import ResumenAccionModal from '../../../inventario/transferencia-detail/ResumenAccionModal';
 import { Pildora } from '../FichaInicio';
 import { CIFRA, PILDORA, ROTULO_FICHAS } from '../fichasInicio';
+import { CircuitoTres } from './CircuitoTres';
 import type { TonoTarjeta } from '../tarjetaActiva';
 import { TARJETA } from './formato';
 import {
@@ -119,48 +120,19 @@ const PieEnlace: React.FC<{ onClick: () => void; children: React.ReactNode }> = 
 
 // ─────────────── Franja del circuito ───────────────
 
-const ANILLO: Record<TonoTarjeta, string> = {
-    rojo: 'ring-red-500', ambar: 'ring-amber-500', azul: 'ring-blue-500', verde: 'ring-green-600', neutro: 'ring-border',
-};
-
-/**
- * El circuito en UNA línea (≈ 80 px): tres círculos unidos con su conteo (Pedida → Aprobada → Recibida, sin «Despachada»:
- * don Luis 2026-10-23); la etapa del perfil, más grande, en su color y con anillo. Desde 640 px, bajo cada etapa en
- * curso, «hasta N días». Ancho tope de 672 px para que en el computador se lea como un camino. Cada etapa abre Inventario → Solicitudes con su lista (qué lista, en su `title`).
- */
+/** El circuito (CircuitoTres): la etapa del perfil resaltada; cada etapa abre Inventario → Solicitudes con su lista (qué lista, en su `title`). */
 const Circuito: React.FC<{
     pasos: PasoCircuito[]; marcas: Partial<Record<PasoCircuito['key'], MarcaPaso>>; etiqueta: string; onIr: (ruta: string) => void;
     className?: string;
 }> = ({ pasos, marcas, etiqueta, onIr, className }) => (
-    <ol aria-label={etiqueta} className={cn('grid w-full max-w-2xl grid-cols-3', className)}>
-        {pasos.map((p, i) => {
-            const r = marcas[p.key];
-            const bajada = r?.bajada ?? p.bajada;
-            return (
-                <li key={p.key} className="relative min-w-0">
-                    {/* La línea va de centro a centro de los círculos (columnas parejas). */}
-                    {i > 0 && <span className="absolute right-1/2 top-[21px] z-0 h-0.5 w-full bg-border" aria-hidden />}
-                    {/* eslint-disable-next-line no-restricted-syntax -- etapa del circuito: abre Inventario con su lista */}
-                    <button type="button" onClick={() => onIr(p.ruta)} aria-label={etiquetaPaso(p, r)} title={p.abre}
-                        className={cn('relative z-10 flex min-h-11 w-full min-w-0 flex-col items-center gap-0.5 rounded-xl px-0.5 pb-1 text-center transition-colors duration-200 hover:bg-muted/50', FOCO)}>
-                        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-card">
-                            <span className={cn('flex items-center justify-center rounded-full font-bold tabular-nums',
-                                r ? cn('h-11 w-11 text-base ring-2', PILDORA[r.tono], ANILLO[r.tono]) : 'h-9 w-9 bg-muted text-sm text-foreground')}>
-                                {p.total}
-                            </span>
-                        </span>
-                        <span className={cn('mt-0.5 text-xs leading-tight', r ? 'font-bold text-foreground' : 'font-medium text-zinc-700 dark:text-zinc-300')}>{p.texto}</span>
-                        <span className={cn('leading-tight', r ? cn('text-xs font-semibold', CIFRA[r.tono]) : 'text-label text-muted-foreground')}>
-                            {bajada}
-                        </span>
-                        {p.hasta !== null && (
-                            <span className="text-label leading-tight text-muted-foreground max-sm:hidden">{textoHasta(p.hasta)}</span>
-                        )}
-                    </button>
-                </li>
-            );
-        })}
-    </ol>
+    <CircuitoTres etiqueta={etiqueta} className={className} pasos={pasos.map(p => {
+        const r = marcas[p.key];
+        return {
+            key: p.key, total: p.total, texto: p.texto, tono: r ? r.tono : null, bajada: r?.bajada ?? p.bajada,
+            hasta: p.hasta !== null ? textoHasta(p.hasta) : null,
+            aria: etiquetaPaso(p, r), title: p.abre, onClick: () => onIr(p.ruta),
+        };
+    })} />
 );
 
 /**

@@ -4,6 +4,7 @@ import { ArrowRight, Ban, Check, ChevronRight, PackageCheck, PackageX, Plus, Tru
 import { cn } from '../../../../utils/cn';
 import { Pildora } from '../FichaInicio';
 import { CIFRA, PILDORA, ROTULO_FICHAS } from '../fichasInicio';
+import { CircuitoTres } from './CircuitoTres';
 import type { TonoTarjeta } from '../tarjetaActiva';
 import { RUTA_PEDIR, TARJETA, fechaCorta, plural, rutaLista, rutaSolicitud, textoDias } from './formato';
 import {
@@ -124,47 +125,21 @@ const PieTope: React.FC<{ pie: PieLista | null; onAbrir: (ruta: string) => void 
 
 // ─────────────── Franja del circuito ───────────────
 
-const ANILLO: Record<TonoTarjeta, string> = {
-    rojo: 'ring-red-500', ambar: 'ring-amber-500', azul: 'ring-blue-500', verde: 'ring-green-600', neutro: 'ring-border',
-};
-
-/**
- * El circuito en UNA línea (≈ 80 px): tres círculos unidos con su conteo (Pedida → Aprobada → Recibida, sin «Despachada»:
- * don Luis 2026-10-23); las etapas marcadas, más grandes, en su color y con anillo. Desde 640 px, bajo cada etapa en curso, «hasta N días». Ancho tope de 672 px para que en el
- * computador se lea como un camino. Cada etapa abre Inventario → Solicitudes con su filtro.
- */
+/** El circuito (CircuitoTres): las etapas marcadas resaltadas; cada etapa abre Inventario → Solicitudes con su filtro. */
 const Circuito: React.FC<{
     datos: DatosCircuito; hoy: string; marcas: Partial<Record<Paso, MarcaCircuito>>; etiqueta: string; onAbrir: (ruta: string) => void;
 }> = ({ datos, hoy, marcas, etiqueta, onAbrir }) => (
-    <ol aria-label={etiqueta} className="grid w-full max-w-2xl grid-cols-3">
-        {pasosCircuito(hoy, datos.enTransito).map((p, i) => {
-            const m = marcas[p.key];
-            const n = datos.conteos[p.key];
-            const hasta = datos.hasta[p.key];
-            const bajada = m?.bajada ?? p.bajada;
-            return (
-                <li key={p.key} className="relative min-w-0">
-                    {/* La línea va de centro a centro de los círculos (columnas parejas). */}
-                    {i > 0 && <span className="absolute right-1/2 top-[21px] z-0 h-0.5 w-full bg-border" aria-hidden />}
-                    {/* eslint-disable-next-line no-restricted-syntax -- etapa del circuito: abre Inventario con su lista */}
-                    <button type="button" onClick={() => onAbrir(rutaLista(p.filtro))} aria-label={`${p.texto}: ${n}, ${bajada}`}
-                        className={cn('relative z-10 flex min-h-11 w-full min-w-0 flex-col items-center gap-0.5 rounded-xl px-0.5 pb-1 text-center transition-colors duration-200 hover:bg-muted/50', FOCO)}>
-                        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-card">
-                            <span className={cn('flex items-center justify-center rounded-full font-bold tabular-nums',
-                                m ? cn('h-11 w-11 text-base ring-2', PILDORA[m.tono], ANILLO[m.tono]) : 'h-9 w-9 bg-muted text-sm text-foreground')}>
-                                {n}
-                            </span>
-                        </span>
-                        <span className={cn('mt-0.5 text-xs leading-tight', m ? 'font-bold text-foreground' : 'font-medium text-zinc-700 dark:text-zinc-300')}>{p.texto}</span>
-                        <span className={cn('leading-tight', m ? cn('text-xs font-semibold', CIFRA[m.tono]) : 'text-label text-muted-foreground')}>{bajada}</span>
-                        {hasta !== undefined && n > 0 && (
-                            <span className="text-label leading-tight text-muted-foreground max-sm:hidden">hasta {textoDias(hasta)}</span>
-                        )}
-                    </button>
-                </li>
-            );
-        })}
-    </ol>
+    <CircuitoTres etiqueta={etiqueta} pasos={pasosCircuito(hoy, datos.enTransito).map(p => {
+        const m = marcas[p.key];
+        const n = datos.conteos[p.key];
+        const hasta = datos.hasta[p.key];
+        const bajada = m?.bajada ?? p.bajada;
+        return {
+            key: p.key, total: n, texto: p.texto, tono: m ? m.tono : null, bajada,
+            hasta: hasta !== undefined && n > 0 ? `hasta ${textoDias(hasta)}` : null,
+            aria: `${p.texto}: ${n}, ${bajada}`, onClick: () => onAbrir(rutaLista(p.filtro)),
+        };
+    })} />
 );
 
 /**

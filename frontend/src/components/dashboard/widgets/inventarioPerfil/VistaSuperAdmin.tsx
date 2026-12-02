@@ -6,6 +6,7 @@ import {
 import { useObra } from '../../../../context/ObraContext';
 import { cn } from '../../../../utils/cn';
 import { CIFRA, PILDORA } from '../fichasInicio';
+import { CircuitoTres } from './CircuitoTres';
 import type { TonoTarjeta } from '../tarjetaActiva';
 import { TARJETA, rutaLista } from './formato';
 import type { PropsVistaInventario } from './perfil';
@@ -42,44 +43,19 @@ const FOCO_GRANDE = cn(FOCO, 'focus-visible:ring-offset-2 focus-visible:ring-off
 
 // ─────────────── Franja del circuito ───────────────
 
-const ANILLO: Record<TonoTarjeta, string> = {
-    rojo: 'ring-red-500', ambar: 'ring-amber-500', azul: 'ring-blue-500', verde: 'ring-green-600', neutro: 'ring-border',
-};
-
 /**
- * El circuito en UNA línea (≈ 80 px): tres círculos unidos con su conteo; las etapas en curso con alguna, más
- * grandes, en su color y con anillo. Desde 640 px, bajo cada una, «hasta N días». Compacto: bajo 640 px los nombres
- * en `text-label` y la bajada corta, para que no se peguen a 360 px. Cada etapa baja a su pestaña de la secuencia.
+ * El circuito (CircuitoTres, compacto): las etapas en curso con alguna, resaltadas; bajo 640 px la bajada corta. Cada
+ * etapa baja a su pestaña de la secuencia.
  */
 const Circuito: React.FC<{ pasos: PasoCircuitoSA[]; etiqueta: string; onIr: (d: Destino) => void; className?: string }> = ({
     pasos, etiqueta, onIr, className,
 }) => (
-    <ol aria-label={etiqueta} className={cn('grid w-full max-w-2xl grid-cols-3', className)}>
-        {pasos.map((p, i) => (
-            <li key={p.key} className="relative min-w-0">
-                {/* La línea va de centro a centro de los círculos (columnas parejas). */}
-                {i > 0 && <span className="absolute right-1/2 top-[21px] z-0 h-0.5 w-full bg-border" aria-hidden />}
-                {/* eslint-disable-next-line no-restricted-syntax -- etapa del circuito: baja a su pestaña de la secuencia (misma vista) */}
-                <button type="button" onClick={() => onIr(p.ir)} aria-label={etiquetaPaso(p)}
-                    className={cn('relative z-10 flex min-h-11 w-full min-w-0 flex-col items-center gap-0.5 rounded-xl px-0.5 pb-1 text-center transition-colors duration-200 hover:bg-muted/50', FOCO)}>
-                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-card">
-                        <span className={cn('flex items-center justify-center rounded-full font-bold tabular-nums',
-                            p.resaltar ? cn('h-11 w-11 text-base ring-2', PILDORA[p.tono], ANILLO[p.tono]) : 'h-9 w-9 bg-muted text-sm text-foreground')}>
-                            {p.total}
-                        </span>
-                    </span>
-                    <span className={cn('mt-0.5 text-xs leading-tight max-sm:text-label', p.resaltar ? 'font-bold text-foreground' : 'font-medium text-zinc-700 dark:text-zinc-300')}>{p.texto}</span>
-                    <span className={cn('leading-tight', p.resaltar ? cn('text-xs font-semibold', CIFRA[p.tono]) : 'text-label text-muted-foreground')}>
-                        <span className="sm:hidden">{p.bajadaCorta}</span><span className="max-sm:hidden">{p.bajada}</span>
-                    </span>
-                    {p.hasta !== null && (
-                        <span className="text-label leading-tight text-muted-foreground max-sm:hidden">{textoHasta(p.hasta)}</span>
-                    )}
-                    {p.nota && <span className="text-label leading-tight text-muted-foreground">{p.nota}</span>}
-                </button>
-            </li>
-        ))}
-    </ol>
+    <CircuitoTres etiqueta={etiqueta} className={className} compacto pasos={pasos.map(p => ({
+        key: p.key, total: p.total, texto: p.texto, tono: p.resaltar ? p.tono : null,
+        bajada: <><span className="sm:hidden">{p.bajadaCorta}</span><span className="max-sm:hidden">{p.bajada}</span></>,
+        hasta: p.hasta !== null ? textoHasta(p.hasta) : null, nota: p.nota,
+        aria: etiquetaPaso(p), onClick: () => onIr(p.ir),
+    }))} />
 );
 
 /** Las diferencias, APARTE del circuito: una fila roja tocable con cuántas hay y la más antigua; baja a «Recibidas». */
