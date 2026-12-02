@@ -1,5 +1,8 @@
 const mysql = require('mysql2/promise');
 const logger = require('../utils/logger-structured');
+const { envolverPool } = require('./dbLineaCortada');
+
+const LIMITE = Number(process.env.DB_POOL_LIMIT) || 10;
 
 const pool = mysql.createPool({
     host: process.env.DB_HOST || 'localhost',
@@ -14,8 +17,15 @@ const pool = mysql.createPool({
     // 'max_user_connections' active connections" (dejando el dashboard en $0).
     // Afinable por entorno con DB_POOL_LIMIT (p.ej. staging=5, prod=10);
     // waitForConnections:true ENCOLA en vez de abrir de más / rechazar.
-    connectionLimit: Number(process.env.DB_POOL_LIMIT) || 10,
+    connectionLimit: LIMITE,
     queueLimit: 50,
+    // Conexiones quietas (2026-12-02, «write ECONNRESET» en prod — ver dbLineaCortada.js): con maxIdle igual al
+    // límite (el default) mysql2 no cierra NUNCA una conexión quieta y el hosting la corta por su cuenta. Con
+    // maxIdle < límite corre su limpieza (cada 1 s) y cierra las que llevan más de idleTimeout sin uso; abrir
+    // una nueva cuesta milisegundos. Los scripts que usan el pool deben terminar con process.exit o pool.end()
+    // (ese reloj mantiene vivo el proceso); los de cron ya lo hacen.
+    maxIdle: Math.max(0, LIMITE - 1),
+    idleTimeout: 20000,
     charset: 'utf8mb4',
     // Fase 1 plan v2: BOOLEAN/TINYINT(1) → boolean real en todo el API (antes
     // llegaban como 0/1 y obligaban a workarounds !!flag / flagOff en frontend).
@@ -29,6 +39,9 @@ const pool = mysql.createPool({
         return next();
     }
 });
+
+// Reintento seguro cuando la conexión ya estaba cortada (y el error marcado si igual falla).
+envolverPool(pool, logger);
 
 // Test connection on startup
 pool.getConnection()

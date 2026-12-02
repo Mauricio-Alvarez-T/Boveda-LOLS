@@ -47,6 +47,13 @@ const errorHandler = (err, req, res, next) => {
         return res.status(400).json({ error: `Error al procesar archivo: ${err.message}` });
     }
 
+    // Conexión a MySQL cortada aunque se reintentó (dbLineaCortada.js). Sigue siendo 500 (falla, para que Soporte la
+    // vea; un 503 la mandaría a «Señal y lentitud»), pero dicha en castellano y con el código para buscarla.
+    if (err.lineaCortada) {
+        const codigo = err.code || 'conexión cerrada';
+        return res.status(500).json({ error: `Se cortó un momento la conexión con la base de datos (${codigo}). Intente de nuevo.` });
+    }
+
     // MySQL duplicate entry
     if (err.code === 'ER_DUP_ENTRY') {
         return res.status(409).json({ error: 'El registro ya existe (dato duplicado)' });
