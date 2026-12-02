@@ -9,6 +9,7 @@ const sitio = require('./sitioWeb.service');
 const fotosSvc = require('./sitioWebFotos.service');
 const github = require('./sitioWebGithub.service');
 const enLinea = require('./sitioWebEnLinea');
+const docs = require('./sitioWebDocumentos.service');
 
 /**
  * Sitio web — publicar en lols.cl (mig 147, plan 4.7, 4.11 y 7.2, docs/reglas/sitio-web.md).
@@ -302,6 +303,8 @@ async function armarFoto(base) {
             }
         }
     }
+    // Etapa B: los documentos del sitio ya importados (siempre van: el borrador completo o lo último publicado).
+    await docs.agregarAFoto(foto, base);
     foto.manifiesto = Object.fromEntries([...foto.archivos].sort(([a], [b]) => (a < b ? -1 : 1)).map(([r, a]) => [r, a.sha]));
     return foto;
 }
@@ -336,7 +339,7 @@ function clasificar(foto, base) {
     const retiradas = Object.keys(base).map(r => (r.match(cfg.RUTA_JSON_RE) || [])[1]).filter(s => s && !enFoto.has(s)).sort()
         .map(s => { const f = porSlug.get(s); return { id: f ? f.id : null, slug: s, nombre: f ? f.nombre : null }; });
     const excluidas = foto.excluidas.map(x => ({ ...item(x), motivo: x.motivo, faltantes: x.faltantes }));
-    return { nuevas, cambiadas, retiradas, mantienen, excluidas, iguales };
+    return { nuevas, cambiadas, retiradas, mantienen, excluidas, iguales, documentos: docs.clasificar(foto, base) };
 }
 
 function resumir(c, escribir, borrar) {
@@ -348,7 +351,9 @@ function resumir(c, escribir, borrar) {
     if (c.mantienen.length) partes.push(`${c.mantienen.length} con la versión publicada`);
     if (c.excluidas.length) partes.push(`${c.excluidas.length} fuera por datos o foto`);
     const archivos = escribir.length + borrar.length;
-    return `${partes.length ? `Obras: ${partes.join(', ')}` : 'Obras sin cambios'} · ${n(archivos, 'archivo', 'archivos')}`.slice(0, 500);
+    const textos = (c.documentos && c.documentos.cambiados) || [];
+    const deTextos = textos.length ? ` · Textos: ${textos.map(d => d.clave).join(', ')}` : '';
+    return `${partes.length ? `Obras: ${partes.join(', ')}` : 'Obras sin cambios'}${deTextos} · ${n(archivos, 'archivo', 'archivos')}`.slice(0, 500);
 }
 
 /* ──────────────────────── después del commit ──────────────────────── */
@@ -455,7 +460,7 @@ async function convertirHeredadas(conn, filas, { pubId, userId }) {
  * el commit YA está en el sitio: el error sale con `trasCommit` (la fila queda en_curso y la próxima publicación
  * la concilia).
  */
-async function aplicarPublicacion(conn, { pubId, textos, manifiesto, borradas, commitSha, parentSha, resumen, detalle, userId }) {
+async function aplicarPublicacion(conn, { pubId, textos, documentos = new Map(), manifiesto, borradas, commitSha, parentSha, resumen, detalle, userId }) {
     const ahora = new Date();
     let heredadas = { maestras: [], convertir: [] };
     let sync;
@@ -465,10 +470,12 @@ async function aplicarPublicacion(conn, { pubId, textos, manifiesto, borradas, c
             const obrasJson = Object.fromEntries([...textos].map(([id, t]) => [String(id), sitio.hashTexto(t)]));
             await conn.query(
                 `UPDATE sitio_publicaciones SET estado = 'ok', commit_sha = ?, parent_sha = ?, manifiesto = ?, manifiesto_previsto = ?,
-                        obras_json = ?, obras_incluidas = ?, resumen = ?, error_codigo = NULL, error_mensaje = NULL, finalizado_at = ? WHERE id = ?`,
-                [commitSha, parentSha, JSON.stringify(manifiesto), JSON.stringify(manifiesto), JSON.stringify(obrasJson), textos.size, resumen, ahora, pubId]
+                        obras_json = ?, documentos_json = ?, obras_incluidas = ?, resumen = ?, error_codigo = NULL, error_mensaje = NULL, finalizado_at = ? WHERE id = ?`,
+                [commitSha, parentSha, JSON.stringify(manifiesto), JSON.stringify(manifiesto), JSON.stringify(obrasJson),
+                    JSON.stringify(Object.fromEntries([...documentos].map(([k, t]) => [k, docs._h.sha256(t)]))), textos.size, resumen, ahora, pubId]
             );
             sync = await sincronizarPublicado(conn, { textos, pubId, userId, ahora });
+            await docs.sincronizarPublicado(conn, { textos: documentos, pubId, userId, ahora });
             heredadas = await quitarHeredadasBorradas(conn, { borradas, manifiesto, pubId, userId });
             await registrar(conn, { entidad: 'publicacion', entidad_id: pubId, accion: 'publicar',
                 resumen: `Publicó en el sitio (pub #${pubId}, commit ${corto(commitSha)}): ${resumen}`, detalle, usuario_id: userId });
@@ -525,7 +532,7 @@ async function textosDelCommit(conn, gh, { manifiesto, obras, anterior }) {
  */
 async function conciliar(conn, { gh, userId }) {
     const [huerfanas] = await conn.query(
-        `SELECT id, modo, commit_sha, parent_sha, manifiesto_previsto, obras_json FROM sitio_publicaciones
+        `SELECT id, modo, commit_sha, parent_sha, manifiesto_previsto, obras_json, documentos_json FROM sitio_publicaciones
           WHERE estado = 'en_curso' ORDER BY id ASC`
     );
     const hechas = [];
@@ -552,10 +559,11 @@ async function conciliar(conn, { gh, userId }) {
         }
         const manifiestoAnterior = anterior ? baseDuena(anterior.manifiesto) : {};
         const textos = await textosDelCommit(conn, gh, { manifiesto, obras, anterior: manifiestoAnterior });
+        const documentos = await docs.textosDelCommit(conn, gh, { manifiesto, hashes: leer(p.documentos_json) || {} });
         const borradas = Object.keys(manifiestoAnterior).filter(r => !hasOwn(manifiesto, r));
         try {
             await aplicarPublicacion(conn, {
-                pubId: p.id, textos, manifiesto, borradas, commitSha: p.commit_sha, parentSha: p.parent_sha,
+                pubId: p.id, textos, documentos, manifiesto, borradas, commitSha: p.commit_sha, parentSha: p.parent_sha,
                 resumen: 'Confirmada al volver a publicar: el commit ya estaba en el sitio', detalle: { conciliada: true }, userId,
             });
         } catch (e) { delete e.trasCommit; throw e; }
@@ -616,7 +624,7 @@ async function armarPaquete(pubId, { foto, borrar, resumen }) {
 /* ──────────────────────── publicar ──────────────────────── */
 
 function vacioCambios() {
-    return { nuevas: [], cambiadas: [], retiradas: [], mantienen: [], excluidas: [], iguales: 0 };
+    return { nuevas: [], cambiadas: [], retiradas: [], mantienen: [], excluidas: [], iguales: 0, documentos: { cambiados: [], mantienen: [] } };
 }
 
 function resultado({ pubId, modo, estado, repo, commitSha = null, foto = null, cambios = null, escribir = [], borrar = [], paquete = false,
@@ -628,6 +636,7 @@ function resultado({ pubId, modo, estado, repo, commitSha = null, foto = null, c
         commit_sha: commitSha,
         url_commit: commitSha ? `https://github.com/${repo}/commit/${commitSha}` : null,
         obras_incluidas: foto ? foto.obras.length : 0,
+        documentos_incluidos: foto && foto.documentos ? foto.documentos.length : 0,
         cambios: cambios || vacioCambios(),
         archivos: { escribir: escribir.length, borrar: borrar.length },
         avisos: foto ? foto.avisos : [],
@@ -641,6 +650,7 @@ function resultado({ pubId, modo, estado, repo, commitSha = null, foto = null, c
 const detalleDe = (c, escribir, borrar) => ({
     nuevas: c.nuevas, cambiadas: c.cambiadas, retiradas: c.retiradas,
     mantienen: c.mantienen.map(({ faltantes: _f, ...x }) => x), excluidas: c.excluidas.map(({ faltantes: _f, ...x }) => x),
+    ...(c.documentos && c.documentos.cambiados.length ? { documentos: c.documentos.cambiados.map(d => d.clave) } : {}),
     escribir, borrar,
 });
 
@@ -649,20 +659,21 @@ async function simular(conn, { pubId, foto, base, cambios, userId, repo }) {
     const { escribir, borrar } = calcularCambios(foto.archivos, remotas);
     validarRutas(foto, borrar);
     const obrasJson = JSON.stringify(Object.fromEntries(foto.obras.map(o => [String(o.id), o.hash])));
+    const docsJson = JSON.stringify(docs.hashesDe(foto));
     const resumen = resumir(cambios, escribir, borrar);
     const ahora = new Date();
     if (!escribir.length && !borrar.length) {
         await conn.query(
-            `UPDATE sitio_publicaciones SET estado = 'sin_cambios', obras_json = ?, obras_incluidas = ?, resumen = ?, finalizado_at = ? WHERE id = ?`,
-            [obrasJson, foto.obras.length, `Simulación: ${resumen}`, ahora, pubId]
+            `UPDATE sitio_publicaciones SET estado = 'sin_cambios', obras_json = ?, documentos_json = ?, obras_incluidas = ?, resumen = ?, finalizado_at = ? WHERE id = ?`,
+            [obrasJson, docsJson, foto.obras.length, `Simulación: ${resumen}`, ahora, pubId]
         );
         return resultado({ pubId, modo: 'simulacion', estado: 'sin_cambios', repo, foto, cambios });
     }
     await armarPaquete(pubId, { foto, borrar, resumen });
     await conn.query(
-        `UPDATE sitio_publicaciones SET estado = 'simulada', manifiesto = ?, manifiesto_previsto = ?, obras_json = ?, obras_incluidas = ?,
+        `UPDATE sitio_publicaciones SET estado = 'simulada', manifiesto = ?, manifiesto_previsto = ?, obras_json = ?, documentos_json = ?, obras_incluidas = ?,
                 resumen = ?, finalizado_at = ? WHERE id = ?`,
-        [JSON.stringify(foto.manifiesto), JSON.stringify(foto.manifiesto), obrasJson, foto.obras.length, `Simulación: ${resumen}`, ahora, pubId]
+        [JSON.stringify(foto.manifiesto), JSON.stringify(foto.manifiesto), obrasJson, docsJson, foto.obras.length, `Simulación: ${resumen}`, ahora, pubId]
     );
     await registrar(conn, { entidad: 'publicacion', entidad_id: pubId, accion: 'simular',
         resumen: `Simuló una publicación del sitio (pub #${pubId}, no se publicó nada): ${resumen}`,
@@ -684,6 +695,7 @@ async function enviarAGithub(conn, { pubId, gh, foto, base, env, esperar }) {
     const manifiestoBase = base ? base.manifiesto : {};
     const esperado = baseDuena(manifiestoBase);
     const obrasJson = JSON.stringify(Object.fromEntries(foto.obras.map(o => [String(o.id), o.hash])));
+    const docsJson = JSON.stringify(docs.hashesDe(foto));
     const autor = autorCommit(env);
     const subidos = new Set();
     const marcas = [];   // cuándo se hizo cada llamada que crea contenido (ventana de 60 s)
@@ -727,11 +739,14 @@ async function enviarAGithub(conn, { pubId, gh, foto, base, env, esperar }) {
         await antesDeCrear();
         const arbolNuevo = await gh.crearArbol(commit.arbol, { escribir: escribir.map(r => ({ ruta: r, sha: foto.archivos.get(r).sha })), borrar });
         await antesDeCrear();
-        const sha = await gh.crearCommit({ mensaje: `sitio: publicar obras (pub #${pubId})`, arbol: arbolNuevo, padre: head, autor });
+        const conTextos = escribir.some(r => cfg.RUTA_DOC_RE.test(r));
+        const conObras = escribir.some(r => !cfg.RUTA_DOC_RE.test(r)) || borrar.length > 0;
+        const que = conTextos && !conObras ? 'textos' : conTextos ? 'obras y textos' : 'obras';
+        const sha = await gh.crearCommit({ mensaje: `sitio: publicar ${que} (pub #${pubId})`, arbol: arbolNuevo, padre: head, autor });
         // ANTES del PATCH: si el proceso muere después, la próxima publicación lo concilia con esto.
         await conn.query(
-            'UPDATE sitio_publicaciones SET commit_sha = ?, parent_sha = ?, manifiesto_previsto = ?, obras_json = ? WHERE id = ?',
-            [sha, head, JSON.stringify(foto.manifiesto), obrasJson, pubId]
+            'UPDATE sitio_publicaciones SET commit_sha = ?, parent_sha = ?, manifiesto_previsto = ?, obras_json = ?, documentos_json = ? WHERE id = ?',
+            [sha, head, JSON.stringify(foto.manifiesto), obrasJson, docsJson, pubId]
         );
         try {
             await antesDeCrear();
@@ -817,21 +832,23 @@ async function publicar({ userId, ...opciones } = {}) {
 
             const r = await enviarAGithub(conn, { pubId, gh, foto, base, env, esperar });
             const textos = new Map(foto.obras.map(o => [o.id, o.texto]));
+            const documentos = new Map((foto.documentos || []).map(d => [d.clave, d.texto]));
             if (r.sinCambios) {
                 // El repo ya es la foto completa: solo se ponen al día las filas (si alguna quedó atrás).
                 const ahora = new Date();
                 await sincronizarPublicado(conn, { textos, pubId, userId, ahora });
+                await docs.sincronizarPublicado(conn, { textos: documentos, pubId, userId, ahora });
                 await conn.query(
-                    `UPDATE sitio_publicaciones SET estado = 'sin_cambios', commit_sha = NULL, parent_sha = ?, obras_json = ?, obras_incluidas = ?, resumen = ?,
+                    `UPDATE sitio_publicaciones SET estado = 'sin_cambios', commit_sha = NULL, parent_sha = ?, obras_json = ?, documentos_json = ?, obras_incluidas = ?, resumen = ?,
                             finalizado_at = ? WHERE id = ?`,
-                    [r.head, JSON.stringify(Object.fromEntries(foto.obras.map(o => [String(o.id), o.hash]))), foto.obras.length,
+                    [r.head, JSON.stringify(Object.fromEntries(foto.obras.map(o => [String(o.id), o.hash]))), JSON.stringify(docs.hashesDe(foto)), foto.obras.length,
                         resumir(cambios, [], []), ahora, pubId]
                 );
                 return resultado({ pubId, modo, estado: 'sin_cambios', repo, foto, cambios, conciliadas });
             }
             const resumen = resumir(cambios, r.escribir, r.borrar);
             await aplicarPublicacion(conn, {
-                pubId, textos, manifiesto: foto.manifiesto, borradas: r.borrar, commitSha: r.sha, parentSha: r.head,
+                pubId, textos, documentos, manifiesto: foto.manifiesto, borradas: r.borrar, commitSha: r.sha, parentSha: r.head,
                 resumen, detalle: detalleDe(cambios, r.escribir, r.borrar), userId,
             });
             return resultado({ pubId, modo, estado: 'ok', repo, commitSha: r.sha, foto, cambios, escribir: r.escribir, borrar: r.borrar, conciliadas });
@@ -895,11 +912,15 @@ async function fuenteGithub(gh) {
 function rutaEnRepo(nombre) {
     const n = String(nombre || '').replace(/\\/g, '/');
     if (n.split('/').some(s => s === '..')) return null;
-    const m = n.match(/(?:^|\/)((?:src\/content\/obras|public\/proyectos)\/.+)$/);
+    const m = n.match(/(?:^|\/)((?:src\/content\/obras|src\/content\/sitio|src\/esquemas|public\/proyectos)\/.+)$/);
     if (!m) return null;
     const r = m[1];
+    if (r === cfg.RUTA_ESQUEMA_SITIO || cfg.RUTA_DOC_RE.test(r)) return r;   // Etapa B: textos del sitio y su contrato
     return cfg.RUTA_JSON_RE.test(r) || /^public\/proyectos\/[a-z0-9]+(?:-[a-z0-9]+)*\/[^/]+$/.test(r) ? r : null;
 }
+
+/** JSON del sitio que se leen completos del ZIP (con tope de 64 KB): obras, textos y el contrato de los textos. */
+const esJsonDelZip = (r) => cfg.RUTA_JSON_RE.test(r) || cfg.RUTA_DOC_RE.test(r) || r === cfg.RUTA_ESQUEMA_SITIO;
 
 /** CRC-32 (el del ZIP), por partes: se calcula mientras se descomprime. */
 const TABLA_CRC = (() => {
@@ -957,7 +978,7 @@ function descomprimir(f, tope) {
  * Los JSON con CRLF (un clon de Windows con core.autocrlf=true) pasan a LF, que es lo que git guarda en el repo con
  * `* text=auto` (así el hash y el manifiesto son los del repo y publicar sin tocar nada no reescribe 27 archivos).
  */
-async function fuenteZip(rutaArchivo) {
+async function fuenteZip(rutaArchivo, { exigirObras = true } = {}) {
     cargarDeps();
     const invalido = (m = 'El archivo no es un ZIP del repo lols.cl.') => err(400, m, { code: 'SITIO_WEB_PAQUETE_INVALIDO', seguro: true });
     const buf = await fs.promises.readFile(rutaArchivo);
@@ -976,7 +997,7 @@ async function fuenteZip(rutaArchivo) {
     const bytes = new Map();
     let total = 0;
     const leerEntrada = async (r) => {
-        const maximo = cfg.RUTA_JSON_RE.test(r) ? MAX_JSON_BYTES : cfg.MAX_BYTES;
+        const maximo = esJsonDelZip(r) ? MAX_JSON_BYTES : cfg.MAX_BYTES;
         const f = entradas.get(r);
         // Lo que el ZIP DICE que mide, antes de descomprimir (y después, el tope que corta en el camino).
         const declarado = Number(f._data && f._data.uncompressedSize);
@@ -992,15 +1013,17 @@ async function fuenteZip(rutaArchivo) {
         bytes.set(r, b);
     };
     // 1. Los JSON (con su salto de línea como lo guarda git).
-    for (const r of [...entradas.keys()].filter(x => cfg.RUTA_JSON_RE.test(x)).sort()) {
+    for (const r of [...entradas.keys()].filter(esJsonDelZip).sort()) {
         await leerEntrada(r);
         const b = bytes.get(r);
         if (b.includes(0x0d)) bytes.set(r, Buffer.from(b.toString('utf8').replace(/\r\n/g, '\n'), 'utf8'));
     }
-    if (!bytes.size) throw invalido('El ZIP no trae src/content/obras/*.json de lols.cl.');
+    if (exigirObras && ![...bytes.keys()].some(r => cfg.RUTA_JSON_RE.test(r))) throw invalido('El ZIP no trae src/content/obras/*.json de lols.cl.');
+    if (!bytes.size) throw invalido('El ZIP no trae src/content/sitio/*.json de lols.cl.');
     // 2. Solo las fotos que esos JSON nombran y las portadas de la Bóveda: el resto ni se descomprime.
     const nombradas = new Set();
-    for (const b of bytes.values()) {
+    for (const [r, b] of bytes) {
+        if (!cfg.RUTA_JSON_RE.test(r)) continue;
         let j = null;
         try { j = JSON.parse(b.toString('utf8')); } catch { j = null; }   // un JSON roto lo informa leerJsonDelSitio
         for (const foto of (j && Array.isArray(j.fotos) ? j.fotos : [])) for (const u of urlsDeFoto(foto)) nombradas.add(`public${u}`);
@@ -1206,7 +1229,9 @@ async function importarDesde(conn, fuente, { userId, modo, repo, rama }) {
     if (base) {
         const deNuevas = new Set(nuevas.flatMap(e => sitio.rutasDeJson(e.json)).filter(r => hasOwn(delRepo, r)));
         const previo = baseDuena(base.manifiesto);
-        const distintas = rutasDistintas(Object.fromEntries(Object.entries(delRepo).filter(([r]) => !deNuevas.has(r))), previo);
+        // Los documentos del sitio (Etapa B) no son de esta importación: se comparan y se conservan aparte.
+        const previoObras = Object.fromEntries(Object.entries(previo).filter(([r]) => !cfg.RUTA_DOC_RE.test(r)));
+        const distintas = rutasDistintas(Object.fromEntries(Object.entries(delRepo).filter(([r]) => !deNuevas.has(r))), previoObras);
         if (distintas.length && modo === 'publicar') throw errRepoModificado(distintas);
         if (distintas.length) {
             avisos.push(`El ZIP no coincide con lo importado antes en ${distintas.length} archivo(s) de obras que ya estaban (${distintas.slice(0, 3).join(', ')}${distintas.length > 3 ? '…' : ''}): se mantiene lo importado antes y solo se suman las obras nuevas.`);
@@ -1279,6 +1304,71 @@ async function importar({ userId, archivo = null, ...opciones } = {}) {
             }
             const fuente = zip || await fuenteGithub(gh);
             return importarDesde(conn, fuente, { userId, modo, repo: guarda.repoSitio(env), rama: guarda.ramaSitio(env) });
+        });
+    } finally {
+        if (archivo && archivo.path) await fs.promises.unlink(archivo.path).catch(() => { /* ya no estaba */ });
+    }
+}
+
+/* ──────────────────────── importar textos (Etapa B) ──────────────────────── */
+
+/**
+ * POST /documentos/importar (`sitio_web.publicar`): los textos del sitio (src/content/sitio/*.json) y su contrato
+ * pasan a la Bóveda. Una vez por documento (los que ya están no se tocan) y SÍ después de publicar: a diferencia de
+ * las obras, un texto que todavía no es de la Bóveda no está en la base, así que importarlo no tapa nada. Necesita
+ * una base (primero las obras): la importación de obras compara contra ella y un manifiesto solo de textos la
+ * confundiría. Publicar → desde main por la API; simulación → desde un ZIP del repo.
+ */
+async function importarTextos({ userId, archivo = null, ...opciones } = {}) {
+    const env = opciones.env || process.env;
+    try {
+        const { modo } = modoDe(opciones);
+        let zip = null;
+        if (modo === 'publicar') {
+            if (archivo) throw err(400, 'Con el sitio real conectado, los textos se importan directo del repo (sin ZIP).', { code: 'SITIO_WEB_PAQUETE_NO_VA' });
+        } else {
+            if (!archivo || !archivo.path) {
+                throw err(400, 'En simulación los textos se importan desde un ZIP del repo lols.cl (con src/content/sitio y src/esquemas).', { code: 'SITIO_WEB_SIN_PAQUETE' });
+            }
+            zip = await fuenteZip(archivo.path, { exigirObras: false });
+        }
+        return await conLock(async (conn) => {
+            const gh = modo === 'publicar' ? clienteDe(opciones) : null;
+            await conciliar(conn, { gh, userId });
+            const base = await ultimaOk(conn);
+            if (!base) {
+                throw err(409, 'Primero «Importar obras del sitio»: los textos se suman a esa base.', { code: 'SITIO_WEB_SIN_BASE' });
+            }
+            const fuente = zip || await fuenteGithub(gh);
+            const lectura = await docs.leerDelSitio(conn, fuente);
+            const ahora = new Date();
+            await conn.beginTransaction();
+            try {
+                await docs.guardarImportados(conn, { lectura, origen: 'importacion', commit: fuente.commit, userId, ahora });
+                let publicacionId = null;
+                if (lectura.nuevos.length) {
+                    const manifiesto = ordenarManifiesto({ ...base.manifiesto, ...Object.fromEntries(lectura.nuevos.map(d => [d.ruta, d.sha])) });
+                    const [todos] = await conn.query('SELECT clave, publicado_hash FROM sitio_documentos WHERE publicado_hash IS NOT NULL');
+                    const resumen = `Importación de textos del sitio${fuente.commit ? ` (main ${corto(fuente.commit)})` : ' (ZIP)'}: ${lectura.nuevos.map(d => d.clave).join(', ')}`;
+                    const [rp] = await conn.query(
+                        `INSERT INTO sitio_publicaciones (usuario_id, modo, repo, rama, estado, commit_sha, manifiesto, manifiesto_previsto, obras_json,
+                                                          documentos_json, obras_incluidas, resumen, en_linea_at, finalizado_at)
+                         VALUES (?, 'importacion', ?, ?, 'ok', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                        [userId, String(guarda.repoSitio(env)).slice(0, 120), String(guarda.ramaSitio(env)).slice(0, 100), fuente.commit,
+                            JSON.stringify(manifiesto), JSON.stringify(manifiesto), JSON.stringify(base.obras),
+                            JSON.stringify(Object.fromEntries(todos.map(d => [d.clave, d.publicado_hash]))), Object.keys(base.obras).length,
+                            resumen.slice(0, 500), ahora, ahora]
+                    );
+                    publicacionId = rp.insertId;
+                    await registrar(conn, { entidad: 'publicacion', entidad_id: rp.insertId, accion: 'importar',
+                        resumen: `${resumen} (modo ${modo})`, detalle: { textos: lectura.nuevos.map(d => d.clave) }, usuario_id: userId });
+                }
+                await conn.commit();
+                return { publicacion_id: publicacionId, importados: lectura.nuevos.map(d => d.clave), ya_estaban: lectura.ya, avisos: lectura.avisos, commit_sha: fuente.commit };
+            } catch (e) {
+                await conn.rollback().catch(() => {});
+                throw e;
+            }
         });
     } finally {
         if (archivo && archivo.path) await fs.promises.unlink(archivo.path).catch(() => { /* ya no estaba */ });
@@ -1367,9 +1457,12 @@ async function resincronizar({ userId, ...opciones } = {}) {
             }
             importadas = await insertarNuevas(conn, sinFila, { userId, ahora, carpetas, como: 'Resincronizar: importó' });
             for (const x of importadas) avisos.push(`«${x.nombre}» estaba en el sitio y no en la Bóveda (la agregaron a mano): quedó importada. Revísala.`);
-            const manifiesto = manifiestoDelRepo(fuente, entradas);
+            // Etapa B: los textos del sitio ya importados siguen siendo de la Bóveda (con lo que el repo tiene).
+            const textos = await docs.resincronizar(conn, fuente, { userId, ahora });
+            avisos.push(...textos.avisos);
+            const manifiesto = ordenarManifiesto({ ...manifiestoDelRepo(fuente, entradas), ...textos.manifiesto });
             const [pubs] = await conn.query('SELECT id, publicado_hash FROM sitio_obras WHERE publicado_hash IS NOT NULL');
-            const resumen = `Resincronizada con el repo (main ${corto(fuente.commit)}): ${actualizadas.length} obra(s) al día, ${importadas.length} importadas, ${quitadas.length} quitadas, ${rechazadas.length} foto(s) rechazadas`;
+            const resumen = `Resincronizada con el repo (main ${corto(fuente.commit)}): ${actualizadas.length} obra(s) al día, ${importadas.length} importadas, ${quitadas.length} quitadas, ${rechazadas.length} foto(s) rechazadas${textos.actualizados.length ? `, textos al día: ${textos.actualizados.join(', ')}` : ''}`;
             const [rp] = await conn.query(
                 `INSERT INTO sitio_publicaciones (usuario_id, modo, repo, rama, estado, commit_sha, manifiesto, manifiesto_previsto, obras_json,
                                                   obras_incluidas, resumen, en_linea_at, finalizado_at)
@@ -1380,7 +1473,7 @@ async function resincronizar({ userId, ...opciones } = {}) {
             await registrar(conn, { entidad: 'publicacion', entidad_id: rp.insertId, accion: 'resincronizar', resumen,
                 detalle: { actualizadas, importadas, quitadas, rechazadas }, usuario_id: userId });
             await conn.commit();
-            return { publicacion_id: rp.insertId, commit_sha: fuente.commit, actualizadas, importadas, quitadas, fotos_rechazadas: rechazadas, avisos, conciliadas };
+            return { publicacion_id: rp.insertId, commit_sha: fuente.commit, actualizadas, importadas, quitadas, fotos_rechazadas: rechazadas, textos_actualizados: textos.actualizados, avisos, conciliadas };
         } catch (e) {
             await conn.rollback().catch(() => {});
             for (const c of carpetas) fs.rmSync(c, { recursive: true, force: true });
@@ -1569,7 +1662,7 @@ async function paquete(id) {
     return { rel: `${id}.zip`, root: DIR_PAQUETES, nombre: `lols-cl-simulacion-${id}.zip` };
 }
 
-const api = { publicar, previa, importar, resincronizar, pendientes, listarPublicaciones, detallePublicacion, paquete };
+const api = { publicar, previa, importar, importarTextos, resincronizar, pendientes, listarPublicaciones, detallePublicacion, paquete };
 const envuelto = { ...Object.fromEntries(Object.entries(api).map(([k, fn]) => [k, conTablas(fn)])), refrescarCompilacion };
 
 module.exports = {

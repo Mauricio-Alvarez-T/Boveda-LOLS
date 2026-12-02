@@ -123,6 +123,8 @@ const DEFAULTS = {
         finalizado_at: null,
     }),
     sitio_web_historial: () => ({ sitio_obra_id: null, entidad_id: null, detalle: null, usuario_id: null, created_at: new Date() }),
+    sitio_documentos: () => ({ faltantes_json: null, esquema_sha: null, publicado_hash: null, publicado_json: null, publicado_at: null, actualizado_por: null, created_at: new Date(), updated_at: new Date() }),
+    sitio_web_esquema: () => ({ commit_sha: null, usuario_id: null, created_at: new Date() }),
     usuarios: () => ({}),
 };
 
@@ -135,8 +137,8 @@ function crearBd({ usuarios = [{ id: 5, nombre: 'Ana Pérez' }], idInicial = 990
     const sentencias = [];
 
     function reiniciar() {
-        tablas = { sitio_obras: [], sitio_obra_fotos: [], sitio_publicaciones: [], sitio_web_historial: [], usuarios: usuarios.map(u => ({ ...u })) };
-        seq = { sitio_obras: idInicial, sitio_obra_fotos: idInicial, sitio_publicaciones: idInicial, sitio_web_historial: 0, usuarios: 1000 };
+        tablas = { sitio_obras: [], sitio_obra_fotos: [], sitio_publicaciones: [], sitio_web_historial: [], sitio_documentos: [], sitio_web_esquema: [], usuarios: usuarios.map(u => ({ ...u })) };
+        seq = { sitio_obras: idInicial, sitio_obra_fotos: idInicial, sitio_publicaciones: idInicial, sitio_web_historial: 0, sitio_documentos: 0, sitio_web_esquema: 0, usuarios: 1000 };
         lockOcupado = false;
         fallas = [];
         copia = null;
