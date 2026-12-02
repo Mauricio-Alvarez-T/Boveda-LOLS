@@ -42,13 +42,6 @@ describe('Race conditions: SELECT FOR UPDATE en transiciones de estado', () => {
         expect(body).toMatch(/SELECT\s+estado[\s\w,]*FROM\s+transferencias\s+WHERE\s+id\s*=\s*\?\s*FOR\s+UPDATE/i);
     });
 
-    test('despachar() usa FOR UPDATE en el SELECT inicial', () => {
-        const body = getMethodBody('despachar');
-        expect(body).toBeTruthy();
-        // Acepta SELECT estado, ... FROM (SoD añadió aprobador_id al SELECT).
-        expect(body).toMatch(/SELECT\s+estado[\s\w,]*FROM\s+transferencias\s+WHERE\s+id\s*=\s*\?\s*FOR\s+UPDATE/i);
-    });
-
     test('recibir() usa FOR UPDATE en el SELECT inicial', () => {
         const body = getMethodBody('recibir');
         expect(body).toBeTruthy();
@@ -72,11 +65,6 @@ describe('Audit trail: columnas creado_por, aprobado_por, despachado_por, recibi
     test('aprobar() UPDATE setea aprobado_por', () => {
         const body = getMethodBody('aprobar');
         expect(body).toMatch(/UPDATE transferencias[\s\S]*?aprobado_por\s*=\s*\?/);
-    });
-
-    test('despachar() UPDATE setea despachado_por', () => {
-        const body = getMethodBody('despachar');
-        expect(body).toMatch(/UPDATE transferencias[\s\S]*?despachado_por\s*=\s*\?/);
     });
 
     test('recibir() UPDATE setea recibido_por', () => {

@@ -11,11 +11,10 @@ import { cn } from '../../../utils/cn';
 export const SodBanner: React.FC<{
     solicitante: boolean;
     aprobador: boolean;
-    transportista: boolean;
     /** Clases extra del wrapper (ej. "shrink-0 mb-3" en el layout de catálogo). */
     className?: string;
-}> = ({ solicitante, aprobador, transportista, className }) => {
-    if (!solicitante && !aprobador && !transportista) return null;
+}> = ({ solicitante, aprobador, className }) => {
+    if (!solicitante && !aprobador) return null;
     return (
         <div className={cn("bg-amber-50 border border-amber-200 dark:bg-amber-950/40 dark:border-amber-900 rounded-xl p-3 flex items-start gap-2.5 text-sm", className)}>
             <Info className="h-4 w-4 text-amber-700 dark:text-amber-300 mt-0.5 shrink-0" />
@@ -23,8 +22,7 @@ export const SodBanner: React.FC<{
                 <strong className="text-amber-900 dark:text-amber-300">SoD activo:</strong>
                 <span className="text-amber-800 dark:text-amber-300">
                     {solicitante && ' tú creaste esta solicitud — otro usuario con permiso "Aprobar Transferencia" debe revisarla. '}
-                    {aprobador && ' tú aprobaste esta transferencia — otro usuario debe despacharla o recibirla. '}
-                    {transportista && ' tú despachaste esta transferencia — otro usuario debe confirmar la recepción. '}
+                    {aprobador && ' tú aprobaste esta transferencia — otro usuario debe recibirla. '}
                     Si no hay otra persona disponible, contacta al admin para que conceda el permiso "Bypass SoD".
                 </span>
             </div>

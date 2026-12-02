@@ -14,7 +14,6 @@ export interface GrupoInventario {
 export interface ResumenInventarioApi {
     por_aprobar: GrupoInventario | null;
     discrepancias: GrupoInventario | null;
-    por_despachar: GrupoInventario | null;
     por_recibir: GrupoInventario | null;
     mis_solicitudes: GrupoInventario | null;
 }
@@ -43,8 +42,8 @@ export interface ModeloInventarioInicio {
 const FILAS: { clave: keyof ResumenInventarioApi; texto: string; estado: string; tono: TonoInventario; accion: boolean }[] = [
     { clave: 'por_aprobar', texto: 'Por aprobar', estado: 'pendiente', tono: 'ambar', accion: true },
     { clave: 'discrepancias', texto: 'Diferencias por resolver', estado: 'discrepancias', tono: 'rojo', accion: true },
-    { clave: 'por_despachar', texto: 'Por despachar', estado: 'aprobada', tono: 'ambar', accion: true },
-    { clave: 'por_recibir', texto: 'En tránsito, por recibir', estado: 'todas', tono: 'ambar', accion: true },
+    // Aprobadas, en tránsito y con recepción parcial: una sola fila desde que se retiró «Despachar» (2026-12-02).
+    { clave: 'por_recibir', texto: 'Por recibir', estado: 'todas', tono: 'ambar', accion: true },
     { clave: 'mis_solicitudes', texto: 'Tus solicitudes en curso', estado: 'todas', tono: 'neutro', accion: false },
 ];
 
@@ -71,7 +70,7 @@ export function resumenInventarioInicio(r: ResumenInventarioApi | null): ModeloI
         });
 
     const deAccion = FILAS.filter(f => f.accion && r[f.clave] != null);
-    // Perfil sin nada que aprobar, despachar ni recibir (solo pide): la cifra son sus solicitudes en curso.
+    // Perfil sin nada que aprobar ni recibir (solo pide): la cifra son sus solicitudes en curso.
     if (deAccion.length === 0) {
         const mias = r.mis_solicitudes?.total ?? 0;
         return { tono: mias > 0 ? 'neutro' : 'verde', cifra: mias, etiqueta: plural(mias, 'solicitud tuya en curso', 'solicitudes tuyas en curso'), filas };

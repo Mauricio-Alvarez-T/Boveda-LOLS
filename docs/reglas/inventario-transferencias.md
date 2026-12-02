@@ -66,7 +66,13 @@ Implementación: `backend/src/services/transferencia.service.js`.
 
 ## Segregación de funciones (SoD)
 
-- Regla: **solicitante ≠ aprobador ≠ transportista ≠ receptor** (flujos normales).
+- Regla: **solicitante ≠ aprobador**, y **quien aprobó no recibe una aprobada** (flujos normales).
+- **«Despachar» retirado (dueño 2026-12-02, mig 167):** el botón ya no estaba en la interfaz desde el
+  2026-04-14 y el ciclo es Pedida → Aprobada → Recibida (don Luis 2026-10-23). Se quitaron la ruta
+  `PUT /:id/despachar`, `despachar()`, el permiso `inventario.transferencias.despachar`, la regla SoD del
+  transportista y la fila «Por despachar» del Inicio (las aprobadas cuentan en «Por recibir»). El estado
+  `en_transito` y `despachado_por`/`fecha_despacho` siguen: los llenan push directo y orden de gerencia.
+  La columna `transportista_id` (siempre vacía en prod) se borra en una migración aparte (mig 168).
 - Backend devuelve 403 si un usuario intenta dos roles consecutivos; UI oculta el botón
   (defensa en profundidad). `transferencia.service.js`.
 - **`inventario.transferencias.sod_bypass`** permite consolidar roles (obras unipersonales,
@@ -97,7 +103,8 @@ Implementación: `backend/src/services/transferencia.service.js`.
   recibir, queda pendiente hasta que se apruebe o rechace (§ Discrepancias).
 - Over-receive en parcial bloqueado (400, el tope suma las entradas repetidas de un mismo ítem);
   sobrantes solo vía recepción total.
-- SoD por evento de recepción (receptor ≠ transportista).
+- SoD por evento de recepción: en una `aprobada`, quien aprobó no recibe. En tránsito o parcial no hay
+  control de identidad (push directo y orden de gerencia consolidan roles por diseño).
 - En `solicitud_materiales` la recepción es simple: confirmar con observación de sobrantes
   (`MaterialesRecepcionPanel`), cierra con tipo 'total'.
 
@@ -172,8 +179,8 @@ necesitan las tres vistas. Solo usa columnas y reglas que ya están en producci�
   (SQL con `CURDATE()`), `del_mes` e ítems.
   - `tipo`: `materiales` = `solicitud_materiales` (o solo ítems personalizados: materiales de construcción, se compran);
     `herramientas` = lleva ítems del catálogo (equipos y herramientas).
-  - Personas con los respaldos de la mig 039: despachó = `transportista_id ?? despachado_por` (push directo y orden de
-    gerencia llenan solo `*_por`); recibió = `receptor_id ?? recibido_por`. La interfaz no tiene «Despachar»: muchas
+  - Personas con los respaldos de la mig 039: despachó = `despachado_por` (solo lo llenan push directo y orden de
+    gerencia); recibió = `receptor_id ?? recibido_por`. «Despachar» se retiró (2026-12-02): casi todas las
     recibidas no tienen despacho (`despacho: null`).
   - **Rechazadas**: `rechazar()` pisa `aprobador_id` y `fecha_aprobacion` con quien rechazó y cuándo. Por eso el rechazo
     sale de `rechazado_por` + `fecha_aprobacion`, y la aprobación previa solo de `aprobado_por`, sin fecha.
@@ -464,9 +471,10 @@ el perfil no puede hacer viene `null` y la tarjeta no lo muestra. Cada grupo tra
   pestaña «Diferencias» (transferencias con diferencias `pendiente` y `diferencia <> 0`). `discrepancias`
   también viene con **`transferencias.diferencias_ver`** (mig 131, § Ver diferencias sin resolverlas): la misma
   consulta, sin `por_aprobar`.
-- `por_despachar` (`despachar`, estado `aprobada`) y `por_recibir` (`recibir`, `en_transito` o
-  `recepcion_parcial`): con el alcance del listado — sin `ver_todas`, las propias + las destinadas a su
-  bodega (mig 097).
+- `por_recibir` (`recibir`): `aprobada`, `en_transito` o `recepcion_parcial` — una sola fila «Por recibir»
+  desde que se retiró «Despachar» (2026-12-02); antes las aprobadas iban en «Por despachar» —, con el
+  alcance del listado — sin `ver_todas`, las propias + las destinadas a su bodega (mig 097). `dias` desde
+  `COALESCE(fecha_despacho, fecha_aprobacion)`.
 - `mis_solicitudes`: las propias en curso (pendiente, aprobada, en tránsito).
 La ruta va ANTES de `/:id`. Cada fila abre Inventario → Solicitudes con su filtro:
 `/inventario?tab=transferencias&estado=pendiente|aprobada|discrepancias|todas` (Inventario lee `tab`,

@@ -1034,7 +1034,6 @@ Cuando hagas merge a `main` por primera vez con este sprint:
 |---|---|---|
 | `inventario.transferencias.solicitar` | POST `/transferencias`, `/devolucion`, `/intra-obra`, `/:id/crear-faltante` | — |
 | `inventario.transferencias.aprobar` | PUT `/:id/aprobar`, `/:id/rechazar`, GET `/pendientes`, GET/PUT `/discrepancias*` | — |
-| `inventario.transferencias.despachar` | PUT `/:id/despachar` | — |
 | `inventario.transferencias.recibir` | PUT `/:id/recibir`, `/:id/rechazar-recepcion` | — |
 | `inventario.transferencias.cancelar` | PUT `/:id/cancelar` (terceros). Solicitante puede cancelar propia sin permiso. | — |
 | `inventario.transferencias.push_directo` | POST `/push-directo` (bodega → obra sin aprobación, consolida 3 roles) | ⚠️ Crítico |
@@ -1047,8 +1046,8 @@ Cuando hagas merge a `main` por primera vez con este sprint:
 Backend rechaza con **403** si la misma identidad intenta dos roles consecutivos sobre la misma transferencia:
 
 - `aprobar()` rechaza si `solicitante_id === aprobadorId`
-- `despachar()` rechaza si `aprobador_id === transportistaId`
-- `recibir()` rechaza si `transportista_id === receptorId` (o `aprobador_id === receptorId` si se salta despacho)
+- `recibir()` rechaza si la transferencia está `aprobada` y `aprobador_id === receptorId`
+- (`despachar` y la regla del transportista se retiraron el 2026-12-02, mig 167/168)
 
 Override: el permiso `inventario.transferencias.sod_bypass` desactiva las validaciones SoD para ese usuario. **Auditoría obligatoria:** cada uso queda en `logs_actividad` con actor + timestamp.
 
@@ -1071,7 +1070,7 @@ Por decisión de jefatura, los roles existentes NO heredan automáticamente los 
 | Rol legacy | Permisos nuevos recomendados |
 |---|---|
 | En Terreno | `transferencias.solicitar`, `transferencias.recibir` |
-| Bodeguero | `transferencias.despachar`, `transferencias.recibir`, `transferencias.cancelar`, `transferencias.intra_bodega` |
+| Bodeguero | `transferencias.recibir`, `transferencias.cancelar`, `transferencias.intra_bodega` |
 | Jefe Obra | `transferencias.solicitar`, `transferencias.aprobar`, `transferencias.cancelar` |
 | Gerencia / PM | `transferencias.aprobar`, `transferencias.orden_gerencia`, `transferencias.sod_bypass` (sólo si crítico) |
 | Operaciones | todos los `transferencias.*` salvo `sod_bypass` |
@@ -1133,7 +1132,7 @@ Migración 048 introduce:
 ### 17.4 Validaciones
 
 - **Over-receive en parcial**: `cantidad_recibida_acumulada + este_viaje > cantidad_enviada` → 400. El receptor debe usar "Recepción Total" si quiere recibir excedente (que se loguea como sobrante).
-- **SoD**: validado en CADA evento de recepción (receptor ≠ transportista; si aprobada directa también ≠ aprobador). Bypass via `inventario.transferencias.sod_bypass`.
+- **SoD**: validado en CADA evento de recepción (si está aprobada, receptor ≠ aprobador). Bypass via `inventario.transferencias.sod_bypass`.
 - **Rechazar Recepción** solo permitido en `en_transito` (no en `recepcion_parcial`). Si el receptor ya movió stock parcial y quiere "abortar", debe cerrar con "Recepción Total" con cantidad=0 en los pendientes — eso genera discrepancia por lo no llegado.
 
 ### 17.5 Header `receptor_id` / `recibido_por` / `fecha_recepcion`
@@ -1158,8 +1157,8 @@ Solo se setea en la recepción TOTAL (el cierre). En parciales sucesivos cada ev
 ### 17.8 Smoke test producción
 
 1. Crear TRF Obra A → Obra B con 3 items (10/10/10 unidades).
-2. Aprobar (user distinto al solicitante). Despachar (user distinto al aprobador).
-3. **Recepción 1 (parcial):** receptor (≠ transportista) marca 5/5/0. Click "Recepción Parcial".
+2. Aprobar (user distinto al solicitante).
+3. **Recepción 1 (parcial):** receptor (≠ aprobador) marca 5/5/0. Click "Recepción Parcial".
 4. Verificar: estado `recepcion_parcial`, stock A=-5/-5/0, stock B=+5/+5/0, `transferencia_items.cantidad_recibida`=5/5/0, 1 fila en `transferencia_recepciones`, 0 discrepancias.
 5. **Recepción 2 (parcial):** receptor marca 5/0/5. Verificar acumulado=10/5/5, sigue en `recepcion_parcial`.
 6. **Intentar over-receive en parcial:** intentar recibir 5 del item 1 (ya tiene 10/10). Backend retorna 400.

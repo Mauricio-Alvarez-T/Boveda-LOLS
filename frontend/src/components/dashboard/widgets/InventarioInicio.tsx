@@ -44,7 +44,7 @@ const MAX_FILAS = 3;
 
 /**
  * Tarjeta «Inventario» del Inicio (dueño 2026-10-20): lo que le toca a quien mira según su perfil —por
- * aprobar y diferencias por resolver (aprobador), por despachar o por recibir (bodega), y sus propias
+ * aprobar y diferencias por resolver (aprobador), por recibir (bodega), y sus propias
  * solicitudes en curso—. Rojo si hay diferencias, ámbar si hay algo por hacer. «Ver más» abre el detalle.
  */
 const InventarioInicio: React.FC<Props> = ({ modelo: m, onFila, activo, onVerMas }) => {

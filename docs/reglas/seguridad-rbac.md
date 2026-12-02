@@ -100,8 +100,9 @@
 
 ## SoD transferencias
 
-- 9 permisos granulares: solicitar, aprobar, despachar, recibir, cancelar, push_directo,
-  intra_bodega, orden_gerencia, **sod_bypass**. Detalle en inventario-transferencias.md.
+- 8 permisos granulares: solicitar, aprobar, recibir, cancelar, push_directo,
+  intra_bodega, orden_gerencia, **sod_bypass**. `despachar` se retiró el 2026-12-02 (mig 167).
+  Detalle en inventario-transferencias.md.
 - `aprobar` es solo de Leonardo López (permiso propio) y del Super Administrador desde la mig 133 (abajo, § Roles).
 - Más `diferencias_ver` (mig 131): mirar las diferencias sin resolverlas (no es un paso del flujo, no entra en
   la SoD).

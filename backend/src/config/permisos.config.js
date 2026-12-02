@@ -142,7 +142,7 @@ const MAESTRO_PERMISOS = [
     // ── Permisos granulares del flujo de transferencias (SoD) ──
     // Reemplazan los gates genéricos (`inventario.crear`/`.aprobar`/`.editar`)
     // para separar identidad por rol del flujo: solicitante ≠ aprobador ≠
-    // transportista ≠ receptor. SoD se enforcea en backend
+    // receptor («Despachar» se retiró el 2026-12-02). SoD se enforcea en backend
     // (transferencia.service.js) — un user con `aprobar` no puede aprobar
     // transferencias que él mismo solicitó, salvo que tenga `sod_bypass`.
     ['inventario.transferencias.solicitar',    'Inventario', 'Solicitar Transferencia',     'Crear solicitudes de transferencia normal (bodega central → obra). La devolución, el traslado intra-obra y los flujos especiales (push directo, intra-bodega, orden gerencia) tienen cada uno su propio permiso.', 13],
@@ -152,15 +152,14 @@ const MAESTRO_PERMISOS = [
     // `aprobar` (lista, filtro «Diferencias», detalle en solo lectura y el Inicio); resolver, rehacer y la foto
     // siguen pidiendo `aprobar`.
     ['inventario.transferencias.diferencias_ver', 'Inventario', 'Ver diferencias',         'Inventario → Solicitudes → «Diferencias»: ver la lista y el detalle de las diferencias entre lo enviado y lo que llegó, y verlas contadas en el Inicio, sin poder resolverlas. Para aprobarlas o rechazarlas hace falta "Aprobar Transferencia".', 28],
-    ['inventario.transferencias.despachar',    'Inventario', 'Despachar Transferencia',     'Marcar una transferencia aprobada como en tránsito. SoD: no puede despachar transferencias que él mismo aprobó.', 16],
-    ['inventario.transferencias.recibir',      'Inventario', 'Recibir Transferencia',       'Confirmar recepción física de una transferencia en tránsito. SoD: no puede recibir transferencias que él mismo despachó.', 17],
+    ['inventario.transferencias.recibir',      'Inventario', 'Recibir Transferencia',       'Confirmar recepción física de una transferencia aprobada o en tránsito. SoD: no puede recibir transferencias que él mismo aprobó.', 17],
     ['inventario.transferencias.cancelar',     'Inventario', 'Cancelar Transferencia',      'Cancelar una transferencia en estado pendiente o aprobada. NO permite cancelar despachadas (en tránsito) — eso requiere el permiso especial "Cancelar en Tránsito".', 18],
     ['inventario.transferencias.cancelar_en_transito', 'Inventario', '⚠️ Cancelar en Tránsito', 'Permite cancelar una transferencia YA DESPACHADA (en tránsito), cuyo stock está físicamente viajando. Acción excepcional reservada a jefatura. Sin este permiso, las despachadas solo se pueden rechazar al recibir.', 23],
     ['inventario.transferencias.eliminar',     'Inventario', '⚠️ Eliminar Transferencia',   'Borrado PERMANENTE (hard delete) de una transferencia y sus diferencias — la saca del historial. Irreversible y NO revierte stock. Pensado para purgar datos de prueba. Reservado a administración.', 27],
     ['inventario.transferencias.push_directo', 'Inventario', '⚠️ Push Directo Bodega→Obra',  'Flujo especial: el usuario despacha stock de bodega a obra sin pasar por aprobación. Consolida solicitante + aprobador + transportista en un solo usuario. Para bodegueros con autoridad operacional.', 19],
     ['inventario.transferencias.intra_bodega', 'Inventario', '⚠️ Movimiento Intra-Bodega',   'Flujo especial: mover stock entre bodegas instantáneamente. Consolida los 4 roles. Para gestión de stock interno.', 20],
     ['inventario.transferencias.orden_gerencia','Inventario','⚠️ Orden de Gerencia',          'Flujo especial: PM/dueño ejecuta movimiento bypaseando aprobación normal. Consolida solicitante + aprobador + transportista. Sólo PM o gerencia.', 21],
-    ['inventario.transferencias.sod_bypass',   'Inventario', '⚠️ Bypass SoD',                'Permite ejecutar acciones consecutivas sobre la misma transferencia (solicitar + aprobar + despachar + recibir). Para obras con personal único o emergencias. Audit log obligatorio.', 22],
+    ['inventario.transferencias.sod_bypass',   'Inventario', '⚠️ Bypass SoD',                'Permite ejecutar acciones consecutivas sobre la misma transferencia (solicitar + aprobar + recibir). Para obras con personal único o emergencias. Audit log obligatorio.', 22],
     // ── Flujos con permiso propio (auditoría 2026-06): devolución e intra-obra
     //    dejaron de heredar `solicitar` para control granular por rol. ──
     ['inventario.transferencias.devolucion',   'Inventario', 'Devolución (obra→bodega)',    'Crear devoluciones de stock de obra a bodega. Flujo con aprobación (pendiente → aprobada → en tránsito → recibida).', 24],

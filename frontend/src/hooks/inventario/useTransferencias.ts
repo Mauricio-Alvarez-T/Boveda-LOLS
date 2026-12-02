@@ -317,7 +317,7 @@ export function useTransferencias() {
         try {
             await api.put(`/transferencias/${id}/aprobar`, data);
             toast.success('Transferencia aprobada', {
-                description: 'Siguiente paso: despacharla o avisar al transportista.',
+                description: 'Siguiente paso: avisar al transportista.',
             });
             return true;
         } catch (err) {

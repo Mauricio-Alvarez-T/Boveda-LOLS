@@ -126,7 +126,7 @@ const TransferenciaDetail: React.FC<Props> = ({
         rejectMotivo, setRejectMotivo,
         canAprobar, canRechazar, canRecibir, canRechazarRecepcion, canCancelar,
         canCompartirWhatsApp,
-        showSodBannerSolicitante, showSodBannerAprobador, showSodBannerTransportista,
+        showSodBannerSolicitante, showSodBannerAprobador,
         pendientePorItem,
     } = useTransferenciaDetail({ t, items, userId, userBodegaId: user?.bodega_id ?? null, hasPermission, onFetchStock, onFetchRecepciones, onRechazarRecepcion });
 
@@ -442,7 +442,6 @@ const TransferenciaDetail: React.FC<Props> = ({
                 <SodBanner
                     solicitante={showSodBannerSolicitante}
                     aprobador={showSodBannerAprobador}
-                    transportista={showSodBannerTransportista}
                     className="shrink-0 mb-3"
                 />
             )}
@@ -602,7 +601,6 @@ const TransferenciaDetail: React.FC<Props> = ({
                 <SodBanner
                     solicitante={showSodBannerSolicitante}
                     aprobador={showSodBannerAprobador}
-                    transportista={showSodBannerTransportista}
                 />
 
                 {/* Materiales pedidos (solo lectura) */}

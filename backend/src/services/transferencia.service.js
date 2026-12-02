@@ -20,8 +20,8 @@ const EXCLUIR_OBRAS_PRUEBA =
 
 /**
  * Helper SoD: ¿el usuario tiene el permiso especial para saltarse las reglas
- * de Segregation of Duties (solicitante ≠ aprobador ≠ transportista ≠ receptor)?
- * Usado en flujo normal (aprobar / despachar / recibir). Los flujos especiales
+ * de Segregation of Duties (solicitante ≠ aprobador ≠ receptor)?
+ * Usado en flujo normal (aprobar / recibir). Los flujos especiales
  * (push_directo, intra_bodega, orden_gerencia) NO aplican SoD porque por diseño
  * consolidan roles — su gate de permiso individual ya implica autoridad.
  */
@@ -244,11 +244,11 @@ const PERFIL_ETAPA = Object.freeze({
 const _INICIO_MES = 'DATE_SUB(CURDATE(), INTERVAL DAYOFMONTH(CURDATE()) - 1 DAY)';
 /** Fecha local de la BD → 'YYYY-MM-DD' (o NULL). */
 const _dia = (col) => `DATE_FORMAT(${col}, '%Y-%m-%d')`;
-// Quién hizo cada paso, con los respaldos de la mig 039 (push directo y orden de gerencia llenan *_por y no
-// transportista_id). En una RECHAZADA, rechazar() pisa aprobador_id y fecha_aprobacion con quien rechazó y cuándo:
+// Quién hizo cada paso, con los respaldos de la mig 039 (push directo y orden de gerencia llenan *_por). Quien
+// despacha solo queda en despachado_por: «Despachar» se retiró el 2026-12-02. En una RECHAZADA, rechazar() pisa aprobador_id y fecha_aprobacion con quien rechazó y cuándo:
 // la aprobación previa solo queda en aprobado_por (sin fecha).
 const _APROBADOR = "CASE WHEN t.estado = 'rechazada' THEN t.aprobado_por ELSE COALESCE(t.aprobador_id, t.aprobado_por) END";
-const _DESPACHADOR = 'COALESCE(t.transportista_id, t.despachado_por)';
+const _DESPACHADOR = 't.despachado_por';
 const _RECEPTOR = 'COALESCE(t.receptor_id, t.recibido_por)';
 /** Desde cuándo está en la etapa actual (los «días» de cada solicitud). */
 const _DESDE_ETAPA = `CASE t.estado
@@ -947,37 +947,6 @@ const transferenciaService = {
     },
 
     /**
-     * Cambia el estado a en_transito. No mueve stock (ya se movió al aprobar).
-     */
-    async despachar(id, transportistaId, userPermisos) {
-        const conn = await db.getConnection();
-        try {
-            await conn.beginTransaction();
-
-            const [trf] = await conn.query('SELECT estado, aprobador_id FROM transferencias WHERE id = ? FOR UPDATE', [id]);
-            if (!trf.length || trf[0].estado !== 'aprobada') throw new Error('Transferencia no está aprobada');
-
-            // SoD: el transportista (quien despacha) no puede ser el aprobador.
-            if (trf[0].aprobador_id != null && trf[0].aprobador_id === transportistaId && !_hasBypass(userPermisos)) {
-                throw _sodError('SoD violation: no puedes despachar transferencias que tú mismo aprobaste. Otro usuario con permiso "Despachar Transferencia" debe hacerlo.');
-            }
-
-            await conn.query(
-                "UPDATE transferencias SET estado = 'en_transito', transportista_id = ?, despachado_por = ?, fecha_despacho = NOW() WHERE id = ?",
-                [transportistaId, transportistaId, id]
-            );
-
-            await conn.commit();
-            return { id, estado: 'en_transito' };
-        } catch (err) {
-            await conn.rollback();
-            throw err;
-        } finally {
-            conn.release();
-        }
-    },
-
-    /**
      * Recepción: stock sube al destino y baja del origen (régimen nuevo) SOLO por lo ENVIADO.
      * Soporta DOS modos via parámetro `tipo`:
      *   · 'total'    → cierra la TRF (estado 'recibida'). Gaps acumulados vs
@@ -1006,9 +975,8 @@ const transferenciaService = {
      * eventos. La cifra final = SUM de todos los eventos. transferencia_recepcion_items guarda
      * lo declarado en cada evento.
      *
-     * SoD: el receptor no puede ser el transportista. Caso aprobada→recibida
-     * directa (sin despacho intermedio): tampoco el aprobador. Se valida en
-     * CADA evento.
+     * SoD: quien aprobó no puede recibir una aprobada (el ciclo es Pedida → Aprobada → Recibida;
+     * «Despachar» se retiró el 2026-12-02). Se valida en CADA evento.
      */
     async recibir(id, receptorId, items, userPermisos, tipo = 'total', observacion = null, itemsCustom = [], userBodegaId = null) {
         // items vacío es válido en transferencias de sólo items_custom (ej. solicitud_materiales).
@@ -1035,15 +1003,10 @@ const transferenciaService = {
                 throw Object.assign(new Error('Solo puedes recepcionar transferencias destinadas a tu bodega.'), { statusCode: 403 });
             }
 
-            // SoD: el receptor no puede ser el transportista (quien despachó).
-            // Caso aprobada→recibida directa (sin estado en_tránsito intermedio):
-            // tampoco puede ser el aprobador (transportista_id está null).
-            if (trf.transportista_id != null && trf.transportista_id === receptorId && !_hasBypass(userPermisos)) {
-                throw _sodError('SoD violation: no puedes recibir transferencias que tú mismo despachaste. Otro usuario con permiso "Recibir Transferencia" debe hacerlo.');
-            }
-            if (trf.estado === 'aprobada' && trf.transportista_id == null && trf.aprobador_id != null
+            // SoD: quien aprobó no puede recibir una aprobada.
+            if (trf.estado === 'aprobada' && trf.aprobador_id != null
                 && trf.aprobador_id === receptorId && !_hasBypass(userPermisos)) {
-                throw _sodError('SoD violation: no puedes recibir transferencias que tú mismo aprobaste (sin paso por despacho). Otro usuario debe recibirla.');
+                throw _sodError('SoD violation: no puedes recibir transferencias que tú mismo aprobaste. Otro usuario debe recibirla.');
             }
 
             // Régimen nuevo: decrementar origen según splits. Si la columna es
@@ -2011,7 +1974,7 @@ const transferenciaService = {
                    do2.nombre as destino_obra_nombre, db2.nombre as destino_bodega_nombre,
                    db2.responsable_nombre as destino_bodega_responsable_nombre,
                    us.nombre as solicitante_nombre, ua.nombre as aprobador_nombre,
-                   ut.nombre as transportista_nombre, ur.nombre as receptor_nombre,
+                   ur.nombre as receptor_nombre,
                    urj.nombre as rechazado_por_nombre, uca.nombre as cancelado_por_nombre
             FROM transferencias t
             LEFT JOIN obras oo ON t.origen_obra_id = oo.id
@@ -2020,7 +1983,6 @@ const transferenciaService = {
             LEFT JOIN bodegas db2 ON t.destino_bodega_id = db2.id
             LEFT JOIN usuarios us ON t.solicitante_id = us.id
             LEFT JOIN usuarios ua ON t.aprobador_id = ua.id
-            LEFT JOIN usuarios ut ON t.transportista_id = ut.id
             LEFT JOIN usuarios ur ON t.receptor_id = ur.id
             LEFT JOIN usuarios urj ON t.rechazado_por = urj.id
             LEFT JOIN usuarios uca ON t.cancelado_por = uca.id
@@ -2436,8 +2398,9 @@ const transferenciaService = {
      *   - por_aprobar   (transferencias.aprobar): pendientes de aprobación, todas — igual que GET /pendientes.
      *   - discrepancias (transferencias.aprobar o .diferencias_ver, mig 131): transferencias con diferencias
      *                   pendientes de resolver, igual que la pestaña «Diferencias» (que gatea con los mismos dos).
-     *   - por_despachar (transferencias.despachar) y por_recibir (transferencias.recibir): con el mismo
-     *                   alcance que el listado (sin ver_todas: las propias + las destinadas a su bodega).
+     *   - por_recibir   (transferencias.recibir): aprobadas, en tránsito y con recepción parcial — una sola
+     *                   fila desde que se retiró «Despachar» (2026-12-02) —, con el mismo alcance que el
+     *                   listado (sin ver_todas: las propias + las destinadas a su bodega).
      *   - mis_solicitudes: las propias que siguen en curso (pendiente, aprobada o en tránsito).
      * `dias` = antigüedad de la más vieja de cada grupo (desde solicitud, aprobación o despacho).
      */
@@ -2466,11 +2429,8 @@ const transferenciaService = {
                             FROM transferencias t JOIN transferencia_discrepancias d ON d.transferencia_id = t.id
                             WHERE t.activo = 1${EXCLUIR_OBRAS_PRUEBA} AND d.estado = 'pendiente' AND d.diferencia <> 0`)
                 : null,
-            por_despachar: tiene('inventario.transferencias.despachar')
-                ? db.query(`SELECT COUNT(*) AS n, MAX(DATEDIFF(CURDATE(), t.fecha_aprobacion)) AS dias ${base} AND t.estado = 'aprobada'${alcance}`, alcanceParams)
-                : null,
             por_recibir: tiene('inventario.transferencias.recibir')
-                ? db.query(`SELECT COUNT(*) AS n, MAX(DATEDIFF(CURDATE(), t.fecha_despacho)) AS dias ${base} AND t.estado IN ('en_transito', 'recepcion_parcial')${alcance}`, alcanceParams)
+                ? db.query(`SELECT COUNT(*) AS n, MAX(DATEDIFF(CURDATE(), COALESCE(t.fecha_despacho, t.fecha_aprobacion))) AS dias ${base} AND t.estado IN ('aprobada', 'en_transito', 'recepcion_parcial')${alcance}`, alcanceParams)
                 : null,
             mis_solicitudes: user.id
                 ? db.query(`SELECT COUNT(*) AS n, MAX(DATEDIFF(CURDATE(), t.fecha_solicitud)) AS dias ${base} AND t.estado IN ('pendiente', 'aprobada', 'en_transito', 'recepcion_parcial') AND t.solicitante_id = ?`, [user.id])
@@ -2531,7 +2491,6 @@ const transferenciaService = {
                    db2.responsable_nombre as destino_bodega_responsable_nombre,
                    us.nombre as solicitante_nombre, us.id as solicitante_id,
                    ua.nombre as aprobador_nombre, ua.id as aprobador_id,
-                   ut.nombre as transportista_nombre, ut.id as transportista_id,
                    ur.nombre as receptor_nombre, ur.id as receptor_id
             FROM transferencias t
             INNER JOIN transferencia_discrepancias d ON d.transferencia_id = t.id
@@ -2541,7 +2500,6 @@ const transferenciaService = {
             LEFT JOIN bodegas db2 ON t.destino_bodega_id = db2.id
             LEFT JOIN usuarios us ON t.solicitante_id = us.id
             LEFT JOIN usuarios ua ON t.aprobador_id = ua.id
-            LEFT JOIN usuarios ut ON t.transportista_id = ut.id
             LEFT JOIN usuarios ur ON t.receptor_id = ur.id
             ${where}
             ORDER BY t.fecha_recepcion DESC, t.id DESC

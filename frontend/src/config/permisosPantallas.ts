@@ -184,7 +184,6 @@ const DEFS: PantallaDef[] = [
         i(`${T}.ver_todas`, 'Ver las de todos', 3),
         i(`${T}.aprobar`, 'Aprobar o rechazar', 3),
         i(`${T}.diferencias_ver`, 'Ver diferencias', 3),
-        i(`${T}.despachar`, 'Despachar', 3),
         i(`${T}.cancelar`, 'Cancelar pendientes', 3),
         x(`${T}.cancelar_en_transito`, 'Cancelar en camino'),
         x(`${T}.push_directo`, 'Enviar de bodega a obra sin aprobación'),

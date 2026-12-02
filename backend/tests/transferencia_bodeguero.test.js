@@ -77,7 +77,7 @@ describe('recibir() — enforcement bodega destino', () => {
 
         conn.query.mockResolvedValueOnce([[{
             id: 100, estado: 'en_transito', destino_bodega_id: 9,
-            transportista_id: null, aprobador_id: 2, stock_reconciliado: 1,
+            aprobador_id: 2, stock_reconciliado: 1,
         }]]);
 
         await expect(
@@ -97,7 +97,7 @@ describe('recibir() — enforcement bodega destino', () => {
         conn.query.mockResolvedValue([[]]);
         conn.query.mockResolvedValueOnce([[{
             id: 100, estado: 'en_transito', destino_bodega_id: 3,
-            transportista_id: null, aprobador_id: 2, stock_reconciliado: 1,
+            aprobador_id: 2, stock_reconciliado: 1,
         }]]);
 
         try {
@@ -113,7 +113,7 @@ describe('recibir() — enforcement bodega destino', () => {
         conn.query.mockResolvedValue([[]]);
         conn.query.mockResolvedValueOnce([[{
             id: 100, estado: 'en_transito', destino_bodega_id: 9,
-            transportista_id: null, aprobador_id: 2, stock_reconciliado: 1,
+            aprobador_id: 2, stock_reconciliado: 1,
         }]]);
 
         try {

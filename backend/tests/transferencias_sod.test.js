@@ -1,7 +1,7 @@
 /**
  * Tests SoD (Segregation of Duties) en el flujo de transferencias.
  *
- * Política: solicitante ≠ aprobador ≠ transportista ≠ receptor sobre la misma
+ * Política: solicitante ≠ aprobador ≠ receptor sobre la misma
  * transferencia. Backend bloquea con 403 + statusCode. Bypass sólo con permiso
  * `inventario.transferencias.sod_bypass`.
  *
@@ -107,97 +107,8 @@ describe('SoD — aprobar()', () => {
     });
 });
 
-describe('SoD — despachar()', () => {
-    beforeEach(() => jest.clearAllMocks());
-
-    test('rechaza 403 si transportista === aprobador sin sod_bypass', async () => {
-        const conn = makeConn();
-        db.getConnection.mockResolvedValue(conn);
-
-        conn.query.mockResolvedValueOnce([[{ estado: 'aprobada', aprobador_id: 88 }]]);
-
-        await expect(
-            transferenciaService.despachar(
-                100,
-                88, // transportistaId === aprobador_id
-                ['inventario.transferencias.despachar']
-            )
-        ).rejects.toMatchObject({
-            statusCode: 403,
-            message: expect.stringMatching(/SoD violation/i),
-        });
-
-        expect(conn.commit).not.toHaveBeenCalled();
-    });
-
-    test('permite si transportista ≠ aprobador', async () => {
-        const conn = makeConn();
-        db.getConnection.mockResolvedValue(conn);
-
-        conn.query
-            .mockResolvedValueOnce([[{ estado: 'aprobada', aprobador_id: 50 }]])
-            .mockResolvedValueOnce([{ affectedRows: 1 }]);
-
-        const result = await transferenciaService.despachar(
-            100,
-            88,
-            ['inventario.transferencias.despachar']
-        );
-
-        expect(result).toEqual({ id: 100, estado: 'en_transito' });
-        expect(conn.commit).toHaveBeenCalled();
-    });
-
-    test('permite con sod_bypass aunque transportista === aprobador', async () => {
-        const conn = makeConn();
-        db.getConnection.mockResolvedValue(conn);
-
-        conn.query
-            .mockResolvedValueOnce([[{ estado: 'aprobada', aprobador_id: 88 }]])
-            .mockResolvedValueOnce([{ affectedRows: 1 }]);
-
-        await transferenciaService.despachar(
-            100,
-            88,
-            ['inventario.transferencias.despachar', 'inventario.transferencias.sod_bypass']
-        );
-
-        expect(conn.commit).toHaveBeenCalled();
-    });
-});
-
 describe('SoD — recibir()', () => {
     beforeEach(() => jest.clearAllMocks());
-
-    test('rechaza 403 si receptor === transportista sin sod_bypass', async () => {
-        const conn = makeConn();
-        db.getConnection.mockResolvedValue(conn);
-
-        const trfRow = {
-            id: 100,
-            estado: 'en_transito',
-            stock_reconciliado: 1,
-            transportista_id: 99,
-            aprobador_id: 50,
-            destino_obra_id: null,
-            destino_bodega_id: 5,
-        };
-        conn.query.mockResolvedValueOnce([[trfRow]]);
-
-        await expect(
-            transferenciaService.recibir(
-                100,
-                99, // receptorId === transportista_id
-                [{ item_id: 1, cantidad_recibida: 1 }],
-                ['inventario.transferencias.recibir']
-            )
-        ).rejects.toMatchObject({
-            statusCode: 403,
-            message: expect.stringMatching(/SoD violation/i),
-        });
-
-        expect(conn.commit).not.toHaveBeenCalled();
-    });
 
     test('rechaza 403 si recibe directo desde aprobada y receptor === aprobador', async () => {
         const conn = makeConn();
@@ -207,7 +118,6 @@ describe('SoD — recibir()', () => {
             id: 100,
             estado: 'aprobada',
             stock_reconciliado: 1,
-            transportista_id: null,
             aprobador_id: 88,
             destino_obra_id: 5,
             destino_bodega_id: null,
@@ -217,7 +127,7 @@ describe('SoD — recibir()', () => {
         await expect(
             transferenciaService.recibir(
                 100,
-                88, // receptorId === aprobador_id (sin despacho intermedio)
+                88, // receptorId === aprobador_id
                 [{ item_id: 1, cantidad_recibida: 1 }],
                 ['inventario.transferencias.recibir']
             )
@@ -226,7 +136,9 @@ describe('SoD — recibir()', () => {
         });
     });
 
-    test('permite si receptor ≠ transportista', async () => {
+    // «Despachar» se retiró (2026-12-02): en tránsito no hay control de identidad. Quien despachó por push
+    // directo u orden de gerencia (despachado_por) también puede recibir, como antes.
+    test('en tránsito: recibe aunque sea quien despachó (despachado_por)', async () => {
         const conn = makeConn();
         db.getConnection.mockResolvedValue(conn);
 
@@ -234,7 +146,7 @@ describe('SoD — recibir()', () => {
             id: 100,
             estado: 'en_transito',
             stock_reconciliado: 1,
-            transportista_id: 50,
+            despachado_por: 77,
             aprobador_id: 60,
             destino_obra_id: 9,
             destino_bodega_id: null,
@@ -316,5 +228,23 @@ describe('Helper _hasBypass — comportamiento defensivo', () => {
         );
 
         expect(conn.commit).toHaveBeenCalled();
+    });
+});
+
+// «Despachar» se retiró (dueño 2026-12-02, mig 167): sin ruta, sin método y sin permiso en el catálogo.
+describe('«Despachar» retirado', () => {
+    const fs = require('fs');
+    const path = require('path');
+
+    test('no hay ruta PUT /:id/despachar ni método despachar()', () => {
+        const rutas = fs.readFileSync(path.join(__dirname, '../src/routes/transferencias.routes.js'), 'utf8');
+        expect(rutas).not.toMatch(/\/despachar'/);
+        expect(transferenciaService.despachar).toBeUndefined();
+    });
+
+    test('el permiso salió del catálogo (el sync de arranque no lo re-inserta)', () => {
+        const catalogo = require('../src/config/permisos.config');
+        expect(catalogo.map(p => p[0])).not.toContain('inventario.transferencias.despachar');
+        expect(catalogo.map(p => p[0])).toContain('inventario.transferencias.recibir');
     });
 });

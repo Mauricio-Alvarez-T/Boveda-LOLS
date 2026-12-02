@@ -654,7 +654,7 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
       las tarjetas, el logo LOLS en grande con saludo por hora («Buenos días, Mauricio») y hasta 4 accesos
       directos según permiso (Marcar asistencia · Nuevo ingreso · Nuevo lote · Pedir materiales). Desde 640 px.
     - **Inventario** (`InventarioInicio`, `GET /api/transferencias/inicio`): lo que le toca según el
-      perfil —por aprobar y diferencias (aprobador), por despachar / por recibir (bodega), sus solicitudes
+      perfil —por aprobar y diferencias (aprobador), por recibir (bodega), sus solicitudes
       en curso—; cada fila abre Inventario → Solicitudes con su filtro (`?tab=transferencias&estado=`).
       Detalle **por perfil** (`DetalleInventario`, Marcos 2026-10-22, del lienzo de diseño;
       `GET /api/transferencias/inicio/perfil`, se pide al abrirlo y con «Actualizar»): quien aprueba (Leonardo) →
