@@ -1,17 +1,19 @@
 /**
  * Línea a MySQL cortada (2026-12-02). El 1-12 en producción Mauricio (Soporte) y Matías (Gestiones · trabajadores)
- * vieron «write ECONNRESET» como «falla del servidor»: Bóveda mandó la consulta por una conexión del pool que el
- * hosting ya había cortado. Repetir lo mismo funcionaba.
+ * vieron «write ECONNRESET» como «falla del servidor». Causa PROBABLE: la consulta salió por una conexión del pool
+ * que el hosting había cortado de golpe (sin cierre ordenado). Un cierre ordenado (KILL) mysql2 ya lo aguantaba
+ * (probado contra MySQL real), así que la capa que importa es la 2.
  *
  * Tres capas (`db.js`):
- *   1. El pool cierra él las conexiones quietas (`maxIdle` < `connectionLimit` + `idleTimeout`) antes de que el
- *      hosting las corte. Sin `maxIdle` menor que el límite, mysql2 NUNCA cierra una conexión quieta.
+ *   1. Higiene: el pool cierra él las conexiones quietas (`maxIdle` < `connectionLimit` + `idleTimeout`). Sin
+ *      `maxIdle` menor que el límite, mysql2 NUNCA cierra una conexión quieta (quedan horas expuestas a un corte).
  *   2. `query`/`execute` reintentan solo si es seguro:
  *      - la consulta NO alcanzó a salir («write ECONNRESET», EPIPE, conexión ya cerrada) → cualquier SQL;
  *      - se cortó DESPUÉS de enviarla → solo lecturas (SELECT/SHOW): una escritura pudo quedar hecha.
  *      `getConnection` (transacciones) prueba la conexión con un ping antes de entregarla; dentro de una
  *      transacción no se reintenta nada.
- *   3. Si igual falla, el error sale marcado (`lineaCortada`) y `errorHandler` lo explica en castellano.
+ *   3. Si igual falla, el error sale marcado (`lineaCortada`: 'repetible' | 'quizas_hecha') y `errorHandler` lo
+ *      explica en castellano (a una escritura que pudo quedar hecha no le dice «intente de nuevo» a secas).
  *
  * Ojo: mysql2/promise copia a su propio Error solo message/code/errno/sql… (no `syscall` ni `fatal`), por eso
  * «no alcanzó a salir» se reconoce por el mensaje.
@@ -39,8 +41,12 @@ function sePuedeReintentar(err, query) {
     return !!err && CODIGOS_CORTE.has(err.code) && esLectura(sqlDe(query));
 }
 
-const marcar = (err) => {
-    if (esLineaCortada(err)) err.lineaCortada = true;
+/**
+ * Marca el error que igual falló para que errorHandler lo explique: 'repetible' (no salió, o era una lectura)
+ * o 'quizas_hecha' (una escritura cortada después de enviarla: pudo quedar guardada).
+ */
+const marcar = (err, query) => {
+    if (esLineaCortada(err)) err.lineaCortada = query === undefined || sePuedeReintentar(err, query) ? 'repetible' : 'quizas_hecha';
     return err;
 };
 
@@ -54,7 +60,7 @@ function envolverPool(pool, logger) {
             try {
                 return await original(query, ...resto);
             } catch (err) {
-                if (!sePuedeReintentar(err, query) || intento > REINTENTOS) throw marcar(err);
+                if (!sePuedeReintentar(err, query) || intento > REINTENTOS) throw marcar(err, query);
                 avisar(que, err, intento);
             }
         }

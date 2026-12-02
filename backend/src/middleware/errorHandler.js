@@ -51,7 +51,10 @@ const errorHandler = (err, req, res, next) => {
     // vea; un 503 la mandaría a «Señal y lentitud»), pero dicha en castellano y con el código para buscarla.
     if (err.lineaCortada) {
         const codigo = err.code || 'conexión cerrada';
-        return res.status(500).json({ error: `Se cortó un momento la conexión con la base de datos (${codigo}). Intente de nuevo.` });
+        const error = err.lineaCortada === 'quizas_hecha'
+            ? `Se cortó la conexión con la base de datos justo al guardar (${codigo}). Revise si quedó guardado antes de repetirlo.`
+            : `Se cortó un momento la conexión con la base de datos (${codigo}). Intente de nuevo.`;
+        return res.status(500).json({ error });
     }
 
     // MySQL duplicate entry

@@ -20,12 +20,13 @@ const pool = mysql.createPool({
     connectionLimit: LIMITE,
     queueLimit: 50,
     // Conexiones quietas (2026-12-02, «write ECONNRESET» en prod — ver dbLineaCortada.js): con maxIdle igual al
-    // límite (el default) mysql2 no cierra NUNCA una conexión quieta y el hosting la corta por su cuenta. Con
-    // maxIdle < límite corre su limpieza (cada 1 s) y cierra las que llevan más de idleTimeout sin uso; abrir
-    // una nueva cuesta milisegundos. Los scripts que usan el pool deben terminar con process.exit o pool.end()
-    // (ese reloj mantiene vivo el proceso); los de cron ya lo hacen.
+    // límite (el default) mysql2 no cierra NUNCA una conexión quieta y queda horas expuesta a que el hosting la
+    // corte. Con maxIdle < límite corre su limpieza (cada 1 s) y cierra las que llevan más de idleTimeout sin uso.
+    // 60 s y no menos: cada cierre es una reconexión después, y el hosting compartido puede limitar conexiones por
+    // hora. Los scripts que usan el pool deben terminar con process.exit o pool.end() (ese reloj mantiene vivo el
+    // proceso); los de cron ya lo hacen.
     maxIdle: Math.max(0, LIMITE - 1),
-    idleTimeout: 20000,
+    idleTimeout: 60000,
     charset: 'utf8mb4',
     // Fase 1 plan v2: BOOLEAN/TINYINT(1) → boolean real en todo el API (antes
     // llegaban como 0/1 y obligaban a workarounds !!flag / flagOff en frontend).

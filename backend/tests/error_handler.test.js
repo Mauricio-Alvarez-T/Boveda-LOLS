@@ -45,9 +45,15 @@ describe('errorHandler', () => {
     });
 
     test('conexión a MySQL cortada (marcada por dbLineaCortada) → 500 en castellano, con el código', () => {
-        const r = run(Object.assign(new Error('write ECONNRESET'), { code: 'ECONNRESET', lineaCortada: true }));
+        const r = run(Object.assign(new Error('write ECONNRESET'), { code: 'ECONNRESET', lineaCortada: 'repetible' }));
         expect(r.status).toBe(500);
         expect(r.body).toEqual({ error: 'Se cortó un momento la conexión con la base de datos (ECONNRESET). Intente de nuevo.' });
+    });
+
+    test('escritura cortada después de enviarla → no dice «intente de nuevo» a secas: que revise si quedó guardado', () => {
+        const r = run(Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET', lineaCortada: 'quizas_hecha' }));
+        expect(r.status).toBe(500);
+        expect(r.body.error).toMatch(/justo al guardar \(ECONNRESET\)\. Revise si quedó guardado antes de repetirlo\./);
     });
 
     test('ER_DUP_ENTRY → 409 (sin cambios)', () => {
