@@ -4,20 +4,6 @@
 <head>
   <meta name="google" content="notranslate" />
   <meta charset="UTF-8" />
-  <script>
-    // Anti-FOUC: aplica el tema guardado antes del primer paint.
-    (function () {
-      try {
-        var t = localStorage.getItem('sgdl_theme');
-        var sysDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        // Default = claro. Sólo aplicamos oscuro si el usuario eligió 'dark',
-        // o eligió 'system' y su SO está en oscuro. Sin preferencia → claro.
-        if (t === 'dark' || (t === 'system' && sysDark)) {
-          document.documentElement.classList.add('dark');
-        }
-      } catch (e) { /* noop */ }
-    })();
-  </script>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.json">
@@ -31,15 +17,17 @@
   <!-- Inter (familia UI, con optical sizing para titulares grandes estilo SF Pro)
        + DM Sans 700 SOLO para el wordmark del Logo (Logo.tsx usa DM Sans en su SVG).
        Sin bloquear (2026-10-21, celular lento): como hoja normal de otro dominio, el navegador no corría la
-       app hasta bajarla. Se pide como `preload` y se aplica al llegar; mientras, la letra del sistema
+       app hasta bajarla. Se pide como `preload` y la aplica /arranque.js; mientras, la letra del sistema
        (display=swap ya lo permitía). -->
   <link rel="preload" as="style"
-    href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=DM+Sans:wght@700&display=swap"
-    onload="this.onload=null;this.rel='stylesheet'">
+    href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=DM+Sans:wght@700&display=swap">
   <noscript>
     <link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=DM+Sans:wght@700&display=swap">
   </noscript>
+  <!-- Tema guardado (sin destello en modo oscuro) y tipografía. Archivo propio y no código escrito aquí: la política
+       de seguridad de producción (script-src 'self') bloquea el código escrito dentro del HTML. -->
+  <script src="/arranque.js"></script>
   <title>Bóveda LOLS</title>
 </head>
 
