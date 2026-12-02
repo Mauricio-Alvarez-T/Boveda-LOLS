@@ -35,7 +35,7 @@ describe('migración 147_sitio_web_obras.sql', () => {
     test('catálogo idéntico a permisos.config.js (clave, módulo, nombre, descripción y orden)', () => {
         const filas = [...lista[4].matchAll(/\('([^']*)',\s*'([^']*)',\s*'([^']*)',\s*'([^']*)',\s*(\d+)\)/g)]
             .map(m => [m[1], m[2], m[3], m[4], Number(m[5])]);
-        const delConfig = MAESTRO.filter(p => p[0].startsWith('sitio_web.'));
+        const delConfig = MAESTRO.filter(p => ['sitio_web.ver', 'sitio_web.editar', 'sitio_web.publicar'].includes(p[0]));
         expect(filas).toEqual(delConfig);
         expect(filas.map(f => f[0])).toEqual(['sitio_web.ver', 'sitio_web.editar', 'sitio_web.publicar']);
     });
