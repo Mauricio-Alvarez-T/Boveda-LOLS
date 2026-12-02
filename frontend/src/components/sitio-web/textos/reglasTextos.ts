@@ -116,3 +116,18 @@ export function problemaDe(c: CampoTexto, v: Valor | undefined): string | null {
     }
     return null;
 }
+
+/**
+ * Lo que el puente del sitio necesita de un documento para editarlo en el lugar (editor visual, etapa B): el largo
+ * máximo de cada campo de TEXTO (solo esos se escriben en el sitio) y los que esta persona no puede cambiar.
+ */
+export function paraPuente(campos: CampoTexto[], valores: Record<string, unknown>, { editar, administrar }: { editar: boolean; administrar: boolean }) {
+    const max: Record<string, number> = {};
+    const bloqueados: string[] = [];
+    for (const c of campos) {
+        if (c.tipo !== 'texto') continue;
+        max[c.puntero] = c.max ?? 200;
+        if (!editar || (c.admin && !administrar)) bloqueados.push(c.puntero);
+    }
+    return { valores, max, bloqueados };
+}

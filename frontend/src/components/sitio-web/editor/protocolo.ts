@@ -53,6 +53,8 @@ const hola = z.object({
         items: z.array(z.string().max(100).regex(SLUG_ITEM_RE)).max(500),
     })).max(30),
     limites: z.record(z.string().max(40), z.number().int().nonnegative()),
+    /** Etapa B: los documentos (textos del sitio) que muestra esa página. Un sitio viejo no lo manda. */
+    textos: z.array(z.string().max(40).regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/)).max(30).optional(),
 });
 const seleccion = z.object({ ...cabecera, tipo: z.literal('seleccion'), item, campo: puntero.nullable() });
 const cambio = z.object({ ...cabecera, tipo: z.literal('cambio'), item, campo: z.enum(CAMPOS_EN_LUGAR), valor: z.string().max(MAX_TEXTO) });
@@ -82,7 +84,13 @@ const regla = z.enum(REGLAS);
 const nueva = z.object({ ...cabecera, tipo: z.literal('nueva'), lista: regla });
 const mover = z.object({ ...cabecera, tipo: z.literal('mover'), lista: regla, item, indice: z.number().int().nonnegative().max(10000) });
 
-const mensajePuente = z.discriminatedUnion('tipo', [hola, seleccion, cambio, navegar, atajo, nueva, mover]);
+/* Etapa B: textos del sitio (documentos, mig 166). Solo llegan si `iniciar` dijo `textos: true`. */
+const claveDoc = z.string().max(40).regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/);
+const punteroDoc = z.string().max(120).regex(/^(\/[A-Za-z0-9_-]+)+$/);
+const seleccionTexto = z.object({ ...cabecera, tipo: z.literal('seleccionTexto'), doc: claveDoc, campo: punteroDoc });
+const cambioTexto = z.object({ ...cabecera, tipo: z.literal('cambioTexto'), doc: claveDoc, campo: punteroDoc, valor: z.string().max(5000) });
+
+const mensajePuente = z.discriminatedUnion('tipo', [hola, seleccion, cambio, navegar, atajo, nueva, mover, seleccionTexto, cambioTexto]);
 
 export type MsgHola = z.infer<typeof hola>;
 export type MsgSeleccion = z.infer<typeof seleccion>;
@@ -91,6 +99,8 @@ export type MsgNavegar = z.infer<typeof navegar>;
 export type MsgAtajo = z.infer<typeof atajo>;
 export type MsgNueva = z.infer<typeof nueva>;
 export type MsgMover = z.infer<typeof mover>;
+export type MsgSeleccionTexto = z.infer<typeof seleccionTexto>;
+export type MsgCambioTexto = z.infer<typeof cambioTexto>;
 export type MensajePuente = z.infer<typeof mensajePuente>;
 
 /** Un mensaje del puente con su forma, o null (otro protocolo, otra versión, un campo de más largo, basura). */
@@ -151,7 +161,8 @@ export function urlMarco(urlSitio: string, r: string): string {
 
 export type ModoPuente = 'editar' | 'mirar';
 
-export const msgIniciar = (modo: ModoPuente = 'editar') => ({ p: P, v: V, tipo: 'iniciar' as const, modo });
+/** `textos: true`: esta Bóveda sabe editar los textos del sitio (etapa B); un sitio viejo ignora el campo. */
+export const msgIniciar = (modo: ModoPuente = 'editar') => ({ p: P, v: V, tipo: 'iniciar' as const, modo, textos: true as const });
 export const msgBorrador = (obras: { json: JsonObraSitio; meta: { incluir: boolean; nueva: boolean } }[]) =>
     ({ p: P, v: V, tipo: 'borrador' as const, obras: obras.map(o => ({ json: o.json, meta: { incluir: o.meta.incluir, nueva: o.meta.nueva } })) });
 export const msgCampo = (slug: string, campo: CampoEnLugar, valor: string) => ({ p: P, v: V, tipo: 'campo' as const, item: itemDe(slug), campo, valor });
@@ -160,12 +171,19 @@ export const msgMostrar = (slug: string) => ({ p: P, v: V, tipo: 'mostrar' as co
 /** Los bytes van TRANSFERIDOS (el que envía pierde el ArrayBuffer): `port.postMessage(msg, [bytes])`. */
 export const msgFoto = (slug: string, bytes: ArrayBuffer) => ({ p: P, v: V, tipo: 'foto' as const, item: itemDe(slug), bytes });
 
+/** Etapa B: los textos del borrador, con el largo máximo de cada campo de texto y los que esta persona no puede cambiar. */
+export type TextoParaPuente = { valores: Record<string, unknown>; max: Record<string, number>; bloqueados: string[] };
+export const msgTextos = (documentos: Record<string, TextoParaPuente>) => ({ p: P, v: V, tipo: 'textos' as const, documentos });
+
 export type MensajeBoveda =
     | ReturnType<typeof msgIniciar> | ReturnType<typeof msgBorrador> | ReturnType<typeof msgCampo>
-    | ReturnType<typeof msgModo> | ReturnType<typeof msgMostrar> | ReturnType<typeof msgFoto>;
+    | ReturnType<typeof msgModo> | ReturnType<typeof msgMostrar> | ReturnType<typeof msgFoto> | ReturnType<typeof msgTextos>;
 
 /** Las páginas que se pueden editar en la etapa A1 (selector de la barra). */
 export const PAGINAS: readonly { ruta: string; etiqueta: string }[] = [
     { ruta: '/', etiqueta: 'Inicio' },
     { ruta: '/proyectos/', etiqueta: 'Proyectos' },
+    // Etapa B: páginas con textos del sitio (datos de la empresa).
+    { ruta: '/empresa/', etiqueta: 'Empresa' },
+    { ruta: '/contacto/', etiqueta: 'Contacto' },
 ];

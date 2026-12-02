@@ -1,5 +1,5 @@
 import {
-    CAMPOS_EN_LUGAR, P, V, esHolaDelSitio, itemDe, leerMensaje, msgBorrador, msgCampo, msgFoto, msgIniciar, msgModo, msgMostrar,
+    CAMPOS_EN_LUGAR, P, V, esHolaDelSitio, itemDe, leerMensaje, msgBorrador, msgCampo, msgFoto, msgIniciar, msgModo, msgMostrar, msgTextos,
     rutaInterna, slugDeItem, urlMarco, validarCambio, validarMover, ESTADO_DE_REGLA, REGLAS, type MsgCambio, type MsgMover,
 } from './protocolo';
 import { LARGOS } from '../reglas';
@@ -108,7 +108,7 @@ describe('rutas', () => {
 
 describe('mensajes de la Bóveda', () => {
     test('todos llevan p y v; borrador manda solo incluir y nueva en meta', () => {
-        expect(msgIniciar()).toEqual({ p: P, v: V, tipo: 'iniciar', modo: 'editar' });
+        expect(msgIniciar()).toEqual({ p: P, v: V, tipo: 'iniciar', modo: 'editar', textos: true });
         expect(msgModo('mirar')).toEqual({ p: P, v: V, tipo: 'modo', modo: 'mirar' });
         expect(msgMostrar('maipu-40')).toEqual({ p: P, v: V, tipo: 'mostrar', item: 'obras/maipu-40' });
         expect(msgCampo('maipu-40', '/titular', 'Hola')).toEqual({ p: P, v: V, tipo: 'campo', item: 'obras/maipu-40', campo: '/titular', valor: 'Hola' });
@@ -147,5 +147,26 @@ describe('A2: nueva y mover', () => {
         expect(validarMover(m('obras/gorbea-3082'), new Set(['maipu-40']))).toEqual({ ok: false, motivo: 'obra_desconocida' });
         expect(slugDeItem('obras/~n12')).toBe('~n12');
         expect(validarCambio(cambio({ item: 'obras/~n1' }), new Set(['~n1']))).toEqual({ ok: true, slug: '~n1', clave: 'nombre' });
+    });
+});
+
+describe('textos del sitio (etapa B)', () => {
+    const base = { p: P, v: V };
+    test('seleccionTexto y cambioTexto: clave de documento y puntero válidos', () => {
+        expect(leerMensaje({ ...base, tipo: 'seleccionTexto', doc: 'empresa', campo: '/lema' })).toMatchObject({ tipo: 'seleccionTexto', doc: 'empresa' });
+        expect(leerMensaje({ ...base, tipo: 'cambioTexto', doc: 'inicio', campo: '/cifras/0/etiqueta', valor: 'años' })).toMatchObject({ tipo: 'cambioTexto' });
+        expect(leerMensaje({ ...base, tipo: 'cambioTexto', doc: 'Empresa', campo: '/lema', valor: 'x' })).toBeNull();
+        expect(leerMensaje({ ...base, tipo: 'cambioTexto', doc: 'empresa', campo: 'lema', valor: 'x' })).toBeNull();
+        expect(leerMensaje({ ...base, tipo: 'cambioTexto', doc: 'empresa', campo: '/lema', valor: 'x'.repeat(5001) })).toBeNull();
+        expect(leerMensaje({ ...base, tipo: 'cambioTexto', doc: 'empresa', campo: '/lema', valor: 3 })).toBeNull();
+    });
+    test('hola con y sin la lista de textos (un sitio viejo no la manda)', () => {
+        expect(leerMensaje({ ...hola, textos: ['empresa', 'inicio'] })).toMatchObject({ textos: ['empresa', 'inicio'] });
+        expect(leerMensaje(hola)).not.toBeNull();
+        expect(leerMensaje({ ...hola, textos: ['<script>'] })).toBeNull();
+    });
+    test('msgTextos', () => {
+        const d = { empresa: { valores: { lema: 'x' }, max: { '/lema': 80 }, bloqueados: ['/rut'] } };
+        expect(msgTextos(d)).toEqual({ p: P, v: V, tipo: 'textos', documentos: d });
     });
 });
