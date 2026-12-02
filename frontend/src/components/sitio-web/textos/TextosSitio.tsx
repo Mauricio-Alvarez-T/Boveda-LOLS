@@ -59,20 +59,14 @@ export const TextosSitio: React.FC<{ modo: ModoSitio; repo: string; permisos: Pe
     const modal = importando && (
         <ImportarTextosModal modo={modo} repo={repo} onClose={() => setImportando(false)} onImportado={() => { cargar(); onCambio(); }} />
     );
-    if (!datos.esquema || (!datos.documentos.length && !datos.sin_importar.length)) {
-        return (
-            <>
-                <EmptyState icon={FileText} title="Los textos del sitio todavía no están aquí"
-                    description={puedeImportar
-                        ? 'Trae los datos de la empresa y los textos de la portada que hoy muestra lols.cl. Después se editan solo desde aquí.'
-                        : 'Quien publica en lols.cl tiene que importarlos primero.'}
-                    action={puedeImportar ? <Button onClick={() => setImportando(true)} leftIcon={<DownloadCloud className="h-4 w-4" />}>Importar textos del sitio</Button> : undefined} />
-                {modal}
-            </>
-        );
-    }
-    const esquemas = datos.esquema.documentos;
-    return (
+    const esquemas = datos.esquema?.documentos;
+    const contenido = !esquemas || (!datos.documentos.length && !datos.sin_importar.length) ? (
+        <EmptyState icon={FileText} title="Los textos del sitio todavía no están aquí"
+            description={puedeImportar
+                ? 'Trae los datos de la empresa y los textos de la portada que hoy muestra lols.cl. Después se editan solo desde aquí.'
+                : 'Quien publica en lols.cl tiene que importarlos primero.'}
+            action={puedeImportar ? <Button onClick={() => setImportando(true)} leftIcon={<DownloadCloud className="h-4 w-4" />}>Importar textos del sitio</Button> : undefined} />
+    ) : (
         <div className="flex flex-col gap-4">
             {datos.sin_importar.length > 0 && puedeImportar && (
                 <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-sm">
@@ -84,9 +78,11 @@ export const TextosSitio: React.FC<{ modo: ModoSitio; repo: string; permisos: Pe
                 <FormDocumento key={`${d.clave}:${d.updated_at}`} doc={d} esquema={esquemas[d.clave]} permisos={permisos}
                     onGuardado={() => { cargar(); onCambio(); }} />
             ))}
-            {modal}
         </div>
     );
+    // El modal va SIEMPRE en el mismo lugar del árbol: al importar, la pantalla pasa de vacía a formularios y, si el
+    // modal estuviera dentro de cada rama, React lo volvería a montar y se perdería el resultado de la importación.
+    return <>{contenido}{modal}</>;
 };
 
 const FormDocumento: React.FC<{ doc: Documento; esquema: EsquemaJson | undefined; permisos: PermisosTextos; onGuardado: () => void }> = ({ doc, esquema, permisos, onGuardado }) => {
