@@ -25,8 +25,8 @@ import { SearchableSelect } from '../ui/SearchableSelect';
 import { Cargando, Skeleton } from '../ui/Skeleton';
 import { CampoSilueta } from './CampoSilueta';
 import api from '../../services/api';
-import type { ApiResponse } from '../../types';
-import type { Cargo, Empresa, Obra, Trabajador } from '../../types/entities';
+import { cargarCatalogosFicha } from './catalogosFicha';
+import type { Trabajador } from '../../types/entities';
 import { useAuth } from '../../context/AuthContext';
 import { fmtFecha } from '../../utils/format';
 import { showApiError } from '../../utils/toastUtils';
@@ -94,16 +94,14 @@ export const ReingresoModal: React.FC<Props> = ({ isOpen, worker, onClose, onDon
             // Sin permiso de historial / resumen: se reingresa igual, sin antecedentes ni aviso del Art. 159.
             api.get(`/trabajadores/${worker.id}/desvinculaciones`).then(r => (r.data.data as UltimaDesvinculacion[]) || []).catch(() => []),
             api.get(`/trabajadores/${worker.id}/resumen`).then(r => (r.data.data?.periodos_laborales as PeriodoLaboral[]) || []).catch(() => []),
-            api.get<ApiResponse<Empresa[]>>('/empresas?activo=true').then(r => r.data.data).catch(() => [] as Empresa[]),
-            api.get<ApiResponse<Obra[]>>('/obras?activo=true&incluir_prueba=true').then(r => r.data.data).catch(() => [] as Obra[]),
-            api.get<ApiResponse<Cargo[]>>('/cargos?activo=true').then(r => r.data.data).catch(() => [] as Cargo[]),
-        ]).then(([hist, per, emp, obr, car]) => {
+            cargarCatalogosFicha({ empresaConRut: false, tolerante: true }),
+        ]).then(([hist, per, cat]) => {
             if (cancelado) return;
             setHistorial(hist);
             setCerrados(periodosCerradosDe({ periodos_laborales: per }));
-            setEmpresas(emp.map(e => ({ value: e.id, label: e.razon_social })));
-            setObras(obr.map(o => ({ value: o.id, label: o.nombre })));
-            setCargos(car.map(c => ({ value: c.id, label: c.nombre })));
+            setEmpresas(cat.empresas);
+            setObras(cat.obras);
+            setCargos(cat.cargos);
         }).finally(() => { if (!cancelado) setCargando(false); });
         return () => { cancelado = true; };
         // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir / cambiar de trabajador

@@ -14,9 +14,9 @@ import type { SelectOption } from '../ui/Select';
 import { useFormDirtyProtection } from '../../hooks/useFormDirtyProtection';
 import api from '../../services/api';
 import { avisoDesvinculacion, detalleDesvinculacion, type UltimaDesvinculacion } from './desvinculacionSchema';
+import { cargarCatalogosFicha } from './catalogosFicha';
 import { cn } from '../../utils/cn';
-import type { Trabajador, Empresa, Obra, Cargo } from '../../types/entities';
-import type { ApiResponse } from '../../types';
+import type { Trabajador } from '../../types/entities';
 import { DatosPersonalesFields, DatosPersonalesSilueta } from './DatosPersonalesFields';
 import { CampoSilueta } from './CampoSilueta';
 import { Cargando } from '../ui/Skeleton';
@@ -159,18 +159,10 @@ export const WorkerForm: React.FC<WorkerFormProps> = ({ initialData, onSuccess, 
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const [empRes, obraRes, cargoRes] = await Promise.all([
-                    api.get<ApiResponse<Empresa[]>>('/empresas?activo=true'),
-                    // incluir_prueba: WorkerForm es superficie de gestión — debe poder
-                    // mostrar/asignar obras de prueba (p. ej. al editar o revertir un
-                    // trabajador de prueba, su obra debe aparecer en el selector).
-                    api.get<ApiResponse<Obra[]>>('/obras?activo=true&incluir_prueba=true'),
-                    api.get<ApiResponse<Cargo[]>>('/cargos?activo=true'),
-                ]);
-
-                setEmpresas(empRes.data.data.map(e => ({ value: e.id, label: `${e.razon_social} (${e.rut})` })));
-                setObras(obraRes.data.data.map(o => ({ value: o.id, label: o.nombre })));
-                setCargos(cargoRes.data.data.map(c => ({ value: c.id, label: c.nombre })));
+                const c = await cargarCatalogosFicha();
+                setEmpresas(c.empresas);
+                setObras(c.obras);
+                setCargos(c.cargos);
             } catch (err) {
                 toast.error('Error al cargar datos base');
             } finally {

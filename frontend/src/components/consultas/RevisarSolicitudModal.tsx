@@ -5,8 +5,8 @@ import { toast } from 'sonner';
 import { Loader2, CheckCircle2, XCircle, UserPlus, UserCheck, Clock, User, AlertTriangle, FileDown, PackageOpen } from 'lucide-react';
 
 import api from '../../services/api';
-import type { ApiResponse } from '../../types';
-import type { SolicitudIngreso, Obra, Cargo, Empresa } from '../../types/entities';
+import { cargarCatalogosFicha } from '../workers/catalogosFicha';
+import type { SolicitudIngreso } from '../../types/entities';
 import { formatRut } from '../../utils/rut';
 import { fmtFecha, normalizarFecha } from '../../utils/format';
 import { fmtFechaHora } from '../../utils/fechas';
@@ -171,14 +171,10 @@ const FormRevision: React.FC<{ s: SolicitudIngreso; onResuelta: (a: SolicitudAcc
         useEffect(() => {
             const fetchData = async () => {
                 try {
-                    const [empRes, obraRes, cargoRes] = await Promise.all([
-                        api.get<ApiResponse<Empresa[]>>('/empresas?activo=true'),
-                        api.get<ApiResponse<Obra[]>>('/obras?activo=true&incluir_prueba=true'),
-                        api.get<ApiResponse<Cargo[]>>('/cargos?activo=true'),
-                    ]);
-                    setEmpresas(empRes.data.data.map(e => ({ value: e.id, label: `${e.razon_social} (${e.rut})` })));
-                    setObras(obraRes.data.data.map(o => ({ value: o.id, label: o.nombre })));
-                    setCargos(cargoRes.data.data.map(c => ({ value: c.id, label: c.nombre })));
+                    const c = await cargarCatalogosFicha();
+                    setEmpresas(c.empresas);
+                    setObras(c.obras);
+                    setCargos(c.cargos);
                 } catch (err) {
                     const status = (err as { response?: { status?: number } })?.response?.status;
                     setErrorCatalogos(status === 403

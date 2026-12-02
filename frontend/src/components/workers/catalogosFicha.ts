@@ -7,14 +7,19 @@
  * (p. ej. al editar o revertir un trabajador de prueba, su obra debe aparecer en el selector).
  */
 import api from '../../services/api';
-import type { SelectOption } from '../ui/Select';
 import type { ApiResponse } from '../../types';
 import type { Cargo, Empresa, Obra } from '../../types/entities';
 
+/** Igual a `SelectOption` de ui/Select (no se importa: ese archivo es .tsx y los tests corren sin JSX). */
+export interface OpcionFicha {
+    value: number;
+    label: string;
+}
+
 export interface CatalogosFicha {
-    empresas: SelectOption[];
-    obras: SelectOption[];
-    cargos: SelectOption[];
+    empresas: OpcionFicha[];
+    obras: OpcionFicha[];
+    cargos: OpcionFicha[];
 }
 
 interface Opciones {

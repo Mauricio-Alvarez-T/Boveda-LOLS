@@ -6,8 +6,9 @@ import { Loader2, AlertTriangle, CheckCircle2, Send } from 'lucide-react';
 
 import { formatRut, validateRut } from '../../utils/rut';
 import api from '../../services/api';
+import { cargarCatalogosFicha } from '../workers/catalogosFicha';
 import type { ApiResponse } from '../../types';
-import type { Obra, Cargo, SolicitudIngreso } from '../../types/entities';
+import type { SolicitudIngreso } from '../../types/entities';
 import { Input } from '../ui/Input';
 import { SearchableSelect } from '../ui/SearchableSelect';
 import type { SelectOption } from '../ui/Select';
@@ -148,12 +149,9 @@ export const SolicitudIngresoForm: React.FC<Props> = ({ onEnviada, onClose, onCa
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const [obraRes, cargoRes] = await Promise.all([
-                    api.get<ApiResponse<Obra[]>>('/obras?activo=true&incluir_prueba=true'),
-                    api.get<ApiResponse<Cargo[]>>('/cargos?activo=true'),
-                ]);
-                setObras(obraRes.data.data.map(o => ({ value: o.id, label: o.nombre })));
-                setCargos(cargoRes.data.data.map(c => ({ value: c.id, label: c.nombre })));
+                const c = await cargarCatalogosFicha({ empresas: false });
+                setObras(c.obras);
+                setCargos(c.cargos);
             } catch (err) {
                 const status = (err as { response?: { status?: number } })?.response?.status;
                 setErrorCatalogos(status === 403
