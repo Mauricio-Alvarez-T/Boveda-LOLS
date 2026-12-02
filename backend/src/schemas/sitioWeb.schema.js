@@ -97,7 +97,14 @@ const editorIncluir = {
 };
 const { updated_at: _version, ...cambiosObra } = editarObra;
 
+// Etapa B (mig 166): un documento del sitio se guarda por campo. Cada cambio { ruta, antes, despues } se revisa
+// en la ruta (puntero JSON, valores simples) y contra el contrato del sitio en el service.
+const documentoGuardar = {
+    updated_at: { type: 'string', maxLength: 40 },
+    cambios: { required: true, type: 'array' },
+};
+
 module.exports = {
-    crearObra, editarObra, incluir, orden, editarFoto, publicar, resincronizar,
+    crearObra, editarObra, incluir, orden, editarFoto, publicar, resincronizar, documentoGuardar,
     editorGuardar, editorObra, editorNueva, editorOrden, editorIncluir, cambiosObra, TMP_RE,
 };

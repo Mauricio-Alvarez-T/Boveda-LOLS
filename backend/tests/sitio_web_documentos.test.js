@@ -308,3 +308,54 @@ describe('cambios a mano en el repo', () => {
         expect(enSitio).toMatchObject({ correo: 'lols@lols.cl', horario: 'Lunes a viernes, de 8:00 a 17:00' });
     });
 });
+
+describe('rutas y permisos', () => {
+    const request = require('supertest');
+    const jwt = require('jsonwebtoken');
+    const app = require('../index');
+    const SECRET = process.env.JWT_SECRET || 'secret';
+    const token = (p) => jwt.sign({ id: 5, email: 'ana@lols.cl', rol_id: 2, rv: 1, p }, SECRET);
+    const con = (p) => ({ Authorization: `Bearer ${token(p)}` });
+    const EDITA = ['sitio_web.editar'];
+
+    async function listo() {
+        const gh = await prodDeHoy();
+        await pub.importarTextos({ userId: 5, ...op(gh) });
+    }
+
+    test('GET /documentos con «ver»; sin permiso del módulo → 403', async () => {
+        await listo();
+        const r = await request(app).get('/api/sitio-web/documentos').set(con(['sitio_web.ver']));
+        expect(r.status).toBe(200);
+        expect(r.body.data.documentos.map(d => d.clave)).toEqual(['empresa', 'inicio']);
+        expect(r.body.data.esquema.documentos.empresa.properties.rut['x-permiso']).toBe('administrar');
+        expect((await request(app).get('/api/sitio-web/documentos').set(con(['asistencia.ver']))).status).toBe(403);
+    });
+
+    test('PUT /documentos/:clave: editar guarda; un campo de administración pide su permiso', async () => {
+        await listo();
+        const lema = { cambios: [{ ruta: '/lema', antes: 'Sus proyectos en las mejores manos', despues: 'Sus obras en buenas manos' }] };
+        expect((await request(app).put('/api/sitio-web/documentos/empresa').set(con(['sitio_web.ver'])).send(lema)).status).toBe(403);
+        const ok = await request(app).put('/api/sitio-web/documentos/empresa').set(con(EDITA)).send(lema);
+        expect(ok.status).toBe(200);
+        expect(ok.body.data.updated_at).toEqual(expect.any(String));
+        const rut = { cambios: [{ ruta: '/rut', antes: '77.085.560-8', despues: '76.000.000-1' }] };
+        expect((await request(app).put('/api/sitio-web/documentos/empresa').set(con(EDITA)).send(rut)).status).toBe(403);
+        expect((await request(app).put('/api/sitio-web/documentos/empresa').set(con([...EDITA, 'sitio_web.administrar'])).send(rut)).status).toBe(200);
+    });
+
+    test('cuerpos inválidos → 400; clave rara → 404', async () => {
+        await listo();
+        const put = (clave, body) => request(app).put(`/api/sitio-web/documentos/${clave}`).set(con(EDITA)).send(body);
+        expect((await put('empresa', {})).status).toBe(400);
+        expect((await put('empresa', { cambios: [] })).status).toBe(400);
+        expect((await put('empresa', { cambios: [{ ruta: 'lema', antes: null, despues: 'x' }] })).status).toBe(400);
+        expect((await put('empresa', { cambios: [{ ruta: '/lema', antes: null, despues: { a: 1 } }] })).status).toBe(400);
+        expect((await put('Empresa', { cambios: [{ ruta: '/lema', antes: null, despues: 'x' }] })).status).toBe(404);
+    });
+
+    test('importar textos pide «publicar»', async () => {
+        await prodDeHoy();
+        expect((await request(app).post('/api/sitio-web/documentos/importar').set(con(EDITA))).status).toBe(403);
+    });
+});
