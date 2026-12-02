@@ -335,21 +335,12 @@ const Dashboard: React.FC = () => {
         () => (data?.pendingTasks ?? []).filter(t => t.category !== 'asistencia'),
         [data?.pendingTasks],
     );
-    const otrosPendientes = useMemo(
-        () => contarBandeja(otrasTareas, data?.counters.trabajadoresSinDocs ?? 0, [solicitudItems, documentosFisicosItems, invItems]).total,
-        [otrasTareas, data?.counters.trabajadoresSinDocs, solicitudItems, documentosFisicosItems, invItems],
-    );
     const hoy = new Date();
     const diaSemana = hoy.getDay();
     // Obras con y sin asistencia guardada hoy (detalle de Asistencia).
     const resumen = useMemo(
-        () => resumenDelDia(data?.attendanceStatus ?? {}, {
-            obraId: selectedObra?.id ?? null,
-            vehiculosVencidos: showVencVehiculos ? vehiculosVencidos : 0,
-            otrosPendientes,
-            diaSemana,
-        }),
-        [data?.attendanceStatus, selectedObra?.id, showVencVehiculos, vehiculosVencidos, otrosPendientes, diaSemana],
+        () => resumenDelDia(data?.attendanceStatus ?? {}, diaSemana),
+        [data?.attendanceStatus, diaSemana],
     );
     // `asistencia_hoy` solo llega con permiso de asistencia (dashboard.service, bloque 3).
     const conAsistencia = typeof data?.counters.asistencia_hoy === 'number';
