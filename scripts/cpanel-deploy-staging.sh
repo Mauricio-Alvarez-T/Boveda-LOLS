@@ -201,7 +201,10 @@ heal_passenger() {
 heal_passenger || echo "$(date '+%F %T') · heal: falló (rc=$?) — no fatal, el deploy continúa"
 # --- heal:end ---
 
-# --- heal-deps:begin — TEMPORAL (incidente 2026-08-24/25; QUITAR al cerrarlo) ---
+# --- heal-deps:begin — PERMANENTE (nació en el incidente 2026-08-24/25; fijo desde 2026-12-02) ---
+# Además de reparar un venv roto, es el camino normal por el que llega al servidor una dependencia NUEVA
+# del backend (p. ej. las de los Word .docx, 2026-10-27): el probe ve que no carga y corre `npm ci`.
+# No hace falta «Run NPM Install» en el panel. No quitar.
 # Sustituye a npmfix, que nunca corrió: su guard exigía que node_modules fuera
 # SYMLINK, pero un SAVE del panel (~10:28 del 25-08) lo dejó como DIRECTORIO real
 # PARCIAL (tiene express, no el árbol completo) y los requires siguen resolviendo
@@ -213,7 +216,7 @@ heal_passenger || echo "$(date '+%F %T') · heal: falló (rc=$?) — no fatal, e
 # NODE_PATH en la resolución, así el venv cojo deja de importar). En estado sano
 # el probe pasa y esto es un no-op. Reintenta con backoff de 30 min (mtime del
 # log) en vez de marker una-pasada: un fallo transitorio de npm no deja el fix
-# muerto. Revertir al venv cuando el hosting lo reconstruya (SAVE + NPM Install).
+# muerto.
 heal_deps() {
     local ht="$FRONT_DEST/api/.htaccess"
     if [ ! -f "$ht" ] && grep -q '^PassengerAppRoot' "$FRONT_DEST/.htaccess" 2>/dev/null; then
