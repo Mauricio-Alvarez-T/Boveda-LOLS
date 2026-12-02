@@ -445,6 +445,9 @@ repo lols.cl** (marcas `data-ed-*`, protocolo v1 de mensajes); la Bóveda implem
 - **Seguridad**:
   - iframe `https://<urlSitio de /config><ruta>?editor` con `sandbox="allow-scripts allow-same-origin"` (sin
     formularios, ventanas ni navegar la Bóveda) y `referrerPolicy="origin"`.
+  - **CSP de la Bóveda**: `frame-src` lleva el ORIGEN del sitio (`src/config/csp.js`, de `SITIO_WEB_URL`). En
+    producción Express sirve el `index.html` con el header de helmet; en staging lo sirve Apache sin CSP, así que un
+    iframe bloqueado por CSP **no se ve en staging** — revisar el header de prod (`curl -sI https://boveda.lols.cl/`).
   - **Saludo**: el `hola` se acepta solo si `e.origin` es el origen del sitio **y** `e.source` es ese iframe; se crea un
     `MessageChannel`, se manda `iniciar` con el puerto (al origen del sitio, nunca `'*'`) y desde ahí todo va por el
     puerto. Cada página que carga saluda de nuevo; sin saludo 4 s después de cargar → «Esta página del sitio no se puede
