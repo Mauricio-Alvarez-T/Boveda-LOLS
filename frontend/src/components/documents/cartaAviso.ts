@@ -1,6 +1,8 @@
 /**
  * Carta de aviso de término de contrato (mig 160; Marcos 2026-11-26: «necesidades de la empresa, vencimiento de plazo
  * y no concurrencia… esas tres cartas… y que solo Matías pueda imprimir»). Lógica pura del modal (jest en node).
+ * Desde 2026-12-02 también con el trabajador ACTIVO (pedido de Matías): sin baja, la causal se elige y la fecha de
+ * término se escribe (nunca «hoy» por defecto); emitirla no desvincula.
  * Backend: plantilla `cartaAviso.plantilla.js`, POST /documentos-laborales/emitir/:tid { codigo: 'CARTA_AVISO', … }.
  */
 /** Permiso propio: emitir, descargar e imprimir la carta (no basta el de documentos laborales). */
@@ -30,8 +32,12 @@ export function causalDeLaBaja(baja: { causal_codigo?: string | null; articulo_t
 
 export interface CartaAvisoForm {
     causal: CausalCarta | '';
-    /** Solo cuando la baja no tiene artículo (operativa LOLS). */
+    /** Se manda la causal: baja sin artículo (operativa LOLS) o trabajador activo. */
     elegida: boolean;
+    /** Trabajador activo: no hay baja, la fecha de término la escribe quien emite. */
+    activo?: boolean;
+    /** YYYY-MM-DD; solo con el trabajador activo. */
+    fechaTermino?: string;
     fechaCarta: string;
     lugar: string;
     /** Días de falta (YYYY-MM-DD) para la no concurrencia. */
@@ -42,6 +48,7 @@ export interface CartaAvisoForm {
 /** Primer error para el usuario, o null. */
 export function validarCarta(f: CartaAvisoForm): string | null {
     if (!f.causal) return 'Elige la causal de la carta.';
+    if (f.activo && !/^\d{4}-\d{2}-\d{2}$/.test(f.fechaTermino ?? '')) return 'Pon la fecha de término del contrato.';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(f.fechaCarta)) return 'Pon la fecha de la carta.';
     if (f.causal === 'INASISTENCIA' && f.dias.length === 0) return 'Marca al menos un día de inasistencia.';
     if (f.causal === 'NECESIDADES_EMPRESA' && !f.hechos.trim()) return 'Escribe los hechos: por qué la empresa necesita poner término al contrato.';
@@ -52,6 +59,7 @@ export function buildCartaPayload(f: CartaAvisoForm) {
     const base: Record<string, unknown> = { codigo: 'CARTA_AVISO', fecha_carta: f.fechaCarta };
     if (f.lugar.trim()) base.lugar = f.lugar.trim();
     if (f.elegida && f.causal) base.causal_codigo = f.causal;
+    if (f.activo && f.fechaTermino) base.fecha_termino = f.fechaTermino;
     if (f.causal === 'INASISTENCIA') base.dias_inasistencia = [...new Set(f.dias)].sort();
     // Sin montos: la carta es solo texto (Marcos 2026-11-26: «lo referido a dinero… sacarlo»).
     if (f.hechos.trim()) base.hechos = f.hechos.trim();

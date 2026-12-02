@@ -5,6 +5,9 @@
  *   - no concurrencia: los días de falta (los trae de Asistencia, 60 días antes de la baja; se quitan o agregan);
  *   - necesidades de la empresa: los hechos (solo texto: sin montos, Marcos 2026-11-26);
  *   - vencimiento del plazo: nada más (la carta dice la fecha de término).
+ * Desde 2026-12-02 también con el trabajador ACTIVO (Marcos, pedido de Matías): sin baja, se elige la causal y se
+ * escribe la fecha de término (propone la de término de contrato de la ficha; nunca «hoy»). Emitirla NO desvincula.
+ * La carta dice «nos vincula desde el …» con la fecha de ingreso de la ficha.
  * Solo con `documentos.cartas_aviso` (emitir, descargar e imprimir).
  */
 import React, { useEffect, useState } from 'react';
@@ -57,6 +60,7 @@ export const EmitirCartaAvisoModal: React.FC<Props> = ({ isOpen, onClose, worker
     const [cargandoBaja, setCargandoBaja] = useState(false);
     const [errorBaja, setErrorBaja] = useState<string | null>(null);
     const [elegida, setElegida] = useState<CausalCarta | ''>('');
+    const [fechaTermino, setFechaTermino] = useState('');
     const [fechaCarta, setFechaCarta] = useState(hoyYmd());
     const [lugar, setLugar] = useState(LUGAR_FIRMA_DEFAULT);
     const [faltas, setFaltas] = useState<DiaFalta[] | null>(null);
@@ -68,19 +72,23 @@ export const EmitirCartaAvisoModal: React.FC<Props> = ({ isOpen, onClose, worker
     const [emitido, setEmitido] = useState<DocumentoEmitido | null>(null);
     const [ocupado, setOcupado] = useState<'download' | 'print' | null>(null);
     const workerId = worker?.id ?? null;
+    // Activo: no hay baja que leer (una de un período anterior, ya cerrada, no cuenta).
+    const activo = worker?.activo !== false;
     const sinBaja = desvinculacion === undefined;
+    const terminoFicha = /^\d{4}-\d{2}-\d{2}/.test(worker?.fecha_termino_contrato ?? '') ? String(worker?.fecha_termino_contrato).slice(0, 10) : '';
 
     // Al abrir: formulario limpio (solo al abrir o cambiar de trabajador, como el finiquito).
     useEffect(() => {
         if (!isOpen) return;
         setEmitido(null); setFaltan(null); setElegida(''); setFechaCarta(hoyYmd()); setLugar(LUGAR_FIRMA_DEFAULT);
-        setHechos(''); setDiaNuevo('');
-    }, [isOpen, workerId]);
+        setHechos(''); setDiaNuevo(''); setFechaTermino(terminoFicha);
+    }, [isOpen, workerId]); // eslint-disable-line react-hooks/exhaustive-deps -- solo al abrir o cambiar de trabajador
 
     // La baja: la que viene por props o la del resumen de la ficha.
     useEffect(() => {
         if (!isOpen) return;
         setErrorBaja(null);
+        if (activo) { setBaja(null); return; }
         if (!sinBaja) { setBaja(desvinculacion ?? null); return; }
         setBaja(null);
         if (!workerId) return;
@@ -91,9 +99,9 @@ export const EmitirCartaAvisoModal: React.FC<Props> = ({ isOpen, onClose, worker
             .catch(() => { if (!cancelado) setErrorBaja('No se pudo leer la desvinculación del trabajador. Reintenta en unos segundos.'); })
             .finally(() => { if (!cancelado) setCargandoBaja(false); });
         return () => { cancelado = true; };
-    }, [isOpen, workerId, sinBaja, desvinculacion]);
+    }, [isOpen, workerId, sinBaja, desvinculacion, activo]);
 
-    const deLaBaja = causalDeLaBaja(baja);
+    const deLaBaja = activo ? { tipo: 'elegir' as const } : causalDeLaBaja(baja);
     const causal: CausalCarta | '' = deLaBaja.tipo === 'fija' ? deLaBaja.causal : deLaBaja.tipo === 'elegir' ? elegida : '';
 
     // No concurrencia: los días de falta de Asistencia (todos marcados de partida).
@@ -114,14 +122,13 @@ export const EmitirCartaAvisoModal: React.FC<Props> = ({ isOpen, onClose, worker
 
     if (!worker) return null;
 
-    const activo = worker.activo !== false;
-    const bloqueo = activo
-        ? 'El trabajador está activo: la carta de aviso se emite después de desvincularlo (Gestiones → Desvincular).'
+    const bloqueo = activo ? null
         : errorBaja ? errorBaja
             : (!cargandoBaja && baja === null) ? 'No hay una baja vigente registrada para este trabajador.'
                 : deLaBaja.tipo === 'otra' ? `La baja se registró como «${baja?.causal_nombre ?? baja?.causal_codigo}». La carta de aviso es solo para necesidades de la empresa, vencimiento del plazo o no concurrencia.`
                     : null;
-    const form: CartaAvisoForm = { causal, elegida: deLaBaja.tipo === 'elegir', fechaCarta, lugar, dias, hechos };
+    const form: CartaAvisoForm = { causal, elegida: deLaBaja.tipo === 'elegir', activo, fechaTermino, fechaCarta, lugar, dias, hechos };
+    const terminoImpreso = activo ? fechaTermino : baja?.fecha ?? '';
     const extras = dias.filter(f => !(faltas ?? []).some(d => d.fecha === f)).sort();
 
     const toggleDia = (f: string) => setDias(ds => (ds.includes(f) ? ds.filter(x => x !== f) : [...ds, f]));
@@ -180,8 +187,12 @@ export const EmitirCartaAvisoModal: React.FC<Props> = ({ isOpen, onClose, worker
                         {worker.cargo_nombre && <span>Cargo: {worker.cargo_nombre}</span>}
                         {worker.empresa_nombre && <span>Empresa: {worker.empresa_nombre}</span>}
                     </div>
-                    {baja && (
-                        <p className="mt-2 text-xs text-brand-dark">
+                    <p className="mt-2 text-xs text-brand-dark">
+                        Ingresó el <b>{worker.fecha_ingreso ? fmtFecha(worker.fecha_ingreso) : '— (falta en la ficha)'}</b>
+                        {activo && <> · <b>Sigue activo</b></>}
+                    </p>
+                    {!activo && baja && (
+                        <p className="mt-0.5 text-xs text-brand-dark">
                             Término el <b>{baja.fecha ? fmtFecha(baja.fecha) : '—'}</b>
                             {baja.causal_nombre ? <> · Baja registrada como <b>{baja.causal_nombre}</b></> : null}
                         </p>
@@ -189,7 +200,11 @@ export const EmitirCartaAvisoModal: React.FC<Props> = ({ isOpen, onClose, worker
                     {cargandoBaja && (
                         <Cargando que="la desvinculación" className="mt-2"><Skeleton className="h-3.5 w-72 max-w-full" /></Cargando>
                     )}
-                    <p className="text-label text-brand-primary font-semibold mt-2">Empresa, representante, domicilio, causal y fecha de término se completan solos.</p>
+                    <p className="text-label text-brand-primary font-semibold mt-2">
+                        {activo
+                            ? 'Empresa, representante, domicilio y fecha de ingreso se completan solos.'
+                            : 'Empresa, representante, domicilio, fecha de ingreso, causal y fecha de término se completan solos.'}
+                    </p>
                 </div>
 
                 {emitido ? (
@@ -220,12 +235,27 @@ export const EmitirCartaAvisoModal: React.FC<Props> = ({ isOpen, onClose, worker
                                 <Select label="Causal de la carta" value={elegida} onChange={e => setElegida(e.target.value as CausalCarta | '')}
                                     options={[{ value: '', label: 'Elige la causal' }, ...CAUSALES_CARTA.map(c => ({ value: c, label: NOMBRE_CAUSAL_CARTA[c] }))]} />
                                 <p className="text-caption text-muted-foreground">
-                                    La baja quedó como <b>{baja?.causal_nombre || baja?.causal_codigo}</b> (clasificación interna, sin artículo). La carta cita una causal del Código del Trabajo; la registrada no cambia.
+                                    {activo
+                                        ? <>El trabajador sigue activo: la carta le avisa el término. <b>Emitirla no lo desvincula</b> (eso se hace aparte, en Gestiones → Desvincular).</>
+                                        : <>La baja quedó como <b>{baja?.causal_nombre || baja?.causal_codigo}</b> (clasificación interna, sin artículo). La carta cita una causal del Código del Trabajo; la registrada no cambia.</>}
                                 </p>
                             </div>
                         ) : causal ? (
                             <p className="text-sm text-brand-dark">Causal: <b>{NOMBRE_CAUSAL_CARTA[causal]}</b></p>
                         ) : null)}
+
+                        {activo && (
+                            <div className="space-y-1.5">
+                                <div className="sm:w-1/2 sm:pr-1.5">
+                                    <Input label="Fecha de término del contrato" type="date" value={fechaTermino} onChange={e => setFechaTermino(e.target.value)} />
+                                </div>
+                                <p className="text-caption text-muted-foreground">
+                                    {terminoFicha && fechaTermino === terminoFicha
+                                        ? 'Propuesta: el término de contrato que tiene la ficha. Cámbiela si corresponde.'
+                                        : 'La carta dice «con fecha …» ese día.'}
+                                </p>
+                            </div>
+                        )}
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <Input label="Fecha de la carta" type="date" value={fechaCarta} disabled={!!bloqueo} onChange={e => setFechaCarta(e.target.value)} />
@@ -241,8 +271,8 @@ export const EmitirCartaAvisoModal: React.FC<Props> = ({ isOpen, onClose, worker
                                     <>
                                         <p className="text-xs text-muted-foreground">
                                             {faltas.length
-                                                ? 'Faltas registradas en Asistencia los 60 días antes de la baja. Toque un día para quitarlo de la carta.'
-                                                : 'Asistencia no tiene faltas registradas en los 60 días antes de la baja. Agregue los días a mano.'}
+                                                ? `Faltas registradas en Asistencia ${activo ? 'los últimos 60 días' : 'los 60 días antes de la baja'}. Toque un día para quitarlo de la carta.`
+                                                : `Asistencia no tiene faltas registradas ${activo ? 'en los últimos 60 días' : 'en los 60 días antes de la baja'}. Agregue los días a mano.`}
                                         </p>
                                         <div className="flex flex-wrap gap-2" role="group" aria-label="Días de inasistencia">
                                             {[...faltas.map(d => d.fecha), ...extras].map(f => {
@@ -279,7 +309,10 @@ export const EmitirCartaAvisoModal: React.FC<Props> = ({ isOpen, onClose, worker
                         )}
 
                         {!bloqueo && causal === 'VENCIMIENTO_PLAZO' && (
-                            <p className="text-xs text-muted-foreground">La carta dice que el plazo de su contrato vence el {baja?.fecha ? fmtFecha(baja.fecha) : '—'} (la fecha de término de la baja).</p>
+                            <p className="text-xs text-muted-foreground">
+                                La carta dice que el plazo de su contrato vence el {terminoImpreso ? fmtFecha(terminoImpreso) : '—'}
+                                {activo ? ' (la fecha de término de arriba).' : ' (la fecha de término de la baja).'}
+                            </p>
                         )}
                     </>
                 )}

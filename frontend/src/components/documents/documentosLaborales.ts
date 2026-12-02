@@ -162,6 +162,8 @@ export interface WorkerBasico {
     comuna?: string | null;
     // La cláusula 9 del contrato ("ingresó al servicio el día…") imprime esta fecha de la ficha.
     fecha_ingreso?: string | null;
+    // Carta de aviso con el trabajador activo: propone esta fecha de término (si la ficha la tiene).
+    fecha_termino_contrato?: string | null;
 }
 
 /** Claves de la ficha que el contrato necesita, en el orden en que salen impresas. */

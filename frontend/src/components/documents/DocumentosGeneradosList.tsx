@@ -6,7 +6,8 @@
  * que aplica al trabajador desvinculado (las otras dos se apagan). B6 agrega acá "Registrar entrega".
  * Eliminar (2026-11-06): papelera junto a Descargar, SOLO visible con documentos.laborales.eliminar.
  * Carta de aviso de término (mig 160): botón e impresión SOLO con documentos.cartas_aviso (Marcos 2026-11-26: «que
- * solo Matías pueda imprimir»); a quien no lo tiene, la carta le aparece en la lista pero no la abre.
+ * solo Matías pueda imprimir»); a quien no lo tiene, la carta le aparece en la lista pero no la abre. Desde
+ * 2026-12-02 el botón sale también con el trabajador ACTIVO (el aviso antes de desvincular; pedido de Matías).
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { FileText, Download, Printer, PackageOpen, FileWarning, FileSignature, FileX2, Loader2, Lock, Trash2 } from 'lucide-react';
@@ -103,8 +104,8 @@ export const DocumentosGeneradosList: React.FC<Props> = ({ trabajadorId, worker,
                 </h4>
                 <div className="flex flex-wrap gap-2">
                     {/* Finiquito (B5): condición INVERSA a las demás — solo tiene sentido con el trabajador desvinculado. */}
-                    {/* Carta de aviso (mig 160): solo quien tiene su permiso propio la ve. */}
-                    {inactivo && puedeCartas && (
+                    {/* Carta de aviso (mig 160): solo quien tiene su permiso propio la ve; activo o desvinculado (2026-12-02). */}
+                    {puedeCartas && (
                         <Button size="sm" variant="outline" leftIcon={<FileX2 className="h-4 w-4" />} onClick={() => setModal('carta')}>Carta de aviso</Button>
                     )}
                     {inactivo && (

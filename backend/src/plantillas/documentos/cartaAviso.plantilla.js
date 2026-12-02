@@ -10,9 +10,16 @@
  * a dinero… sacarlo, solo texto explicando la causal de despido»). Los textos son DATO reemplazable: RR.HH. (o su
  * abogado) los ajusta acá sin tocar lógica.
  *
- * Igual que el finiquito, sale de la baja VIGENTE del trabajador (`ctx.desvinculacion`, mig 112): la causal y la
- * fecha de término son las registradas al desvincular. Si la baja se registró con una causal operativa LOLS (sin
- * artículo), quien emite elige la causal legal (`datos.causal_codigo`); la registrada nunca se pisa.
+ * Dos caminos (Marcos 2026-12-02, pedido de Matías: «que la carta se pueda ver aunque el trabajador no esté
+ * desvinculado»):
+ *   - Trabajador DESVINCULADO: sale de la baja VIGENTE (`ctx.desvinculacion`, mig 112), como el finiquito: la causal
+ *     y la fecha de término son las registradas al desvincular (lo que venga en `datos` no las pisa). Si la baja se
+ *     registró con una causal operativa LOLS (sin artículo), quien emite elige la causal legal (`datos.causal_codigo`).
+ *   - Trabajador ACTIVO (el aviso antes de desvincular): sin baja; quien emite elige la causal (`datos.causal_codigo`)
+ *     y escribe la fecha de término (`datos.fecha_termino`, obligatoria: nunca «hoy» por defecto). Emitir la carta NO
+ *     desvincula a nadie.
+ * «nos vincula desde el …» es la fecha de ingreso (la misma del finiquito: la del período que cierra la baja, o la de
+ * la ficha).
  *
  * Las tres causales (`CAUSALES_CARTA`): necesidades de la empresa (161 N° 1), vencimiento del plazo (159 N° 4) y no
  * concurrencia (160 N° 3). Otra causal legal en la baja → no se emite (la carta dice algo que la baja no dice).
@@ -53,7 +60,12 @@ const NOMBRE_EN_CARTA = {
 const nombreCausal = (c) => NOMBRE_EN_CARTA[c.codigo] || c.nombre;
 
 const fechaCarta = (ctx) => (esYmd(ctx.datos?.fecha_carta) ? ctx.datos.fecha_carta : ctx.hoy);
-const fechaTermino = (ctx) => ctx.desvinculacion?.fecha_desvinculacion || null;
+/** Desvinculado: la de la baja (manda siempre). Activo: la que escribe quien emite. */
+const fechaTermino = (ctx) => (ctx.desvinculacion
+    ? ctx.desvinculacion.fecha_desvinculacion || null
+    : (esYmd(ctx.datos?.fecha_termino) ? ctx.datos.fecha_termino : null));
+/** Desde cuándo trabaja: el ingreso del período que cierra esta baja (recontratados) o el de la ficha (= finiquito). */
+const fechaIngreso = (ctx) => ctx.desvinculacion?.fecha_ingreso_periodo || ctx.trabajador?.fecha_ingreso || null;
 const lugar = (ctx) => String(ctx.datos?.lugar ?? '').trim() || LUGAR_DEFAULT;
 const hechos = (ctx) => String(ctx.datos?.hechos ?? '').trim();
 /** Días de inasistencia (art. 160 N° 3), 'YYYY-MM-DD', ordenados y sin repetir. */
@@ -81,13 +93,16 @@ function requiere(ctx) {
     else if (!e.representante_nombre) f.push('representante legal de la empresa (Configuración → Empresas)');
     if (!t.rut) f.push('RUT del trabajador');
     if (!t.direccion) f.push('domicilio del trabajador (la carta va a su domicilio)');
-    if (!d) {
+    if (!d && !t.activo) {
         f.push('baja vigente registrada (la carta de aviso se emite desde la desvinculación)');
         return f;
     }
-    if (!d.fecha_desvinculacion) f.push('fecha de término (la de la desvinculación)');
+    if (d && !d.fecha_desvinculacion) f.push('fecha de término (la de la desvinculación)');
+    if (!d && !fechaTermino(ctx)) f.push('fecha de término del contrato (el trabajador sigue activo: escríbela)');
+    if (!fechaIngreso(ctx)) f.push('fecha de ingreso del trabajador (la carta dice desde cuándo trabaja)');
     const c = causalImpresa(ctx);
-    if (!c) f.push('causal legal a imprimir (la baja no tiene artículo del Código del Trabajo: elígela)');
+    if (!c) f.push(d ? 'causal legal a imprimir (la baja no tiene artículo del Código del Trabajo: elígela)'
+        : 'causal de la carta: necesidades de la empresa, vencimiento del plazo o no concurrencia');
     else if (!CAUSALES_CARTA.includes(c.codigo)) {
         f.push(ctx.desvinculacion?.causal?.articulo
             ? `una baja por necesidades de la empresa, vencimiento del plazo o no concurrencia (esta se registró como «${c.nombre}»)`
@@ -137,8 +152,11 @@ function build(ctx) {
         '<p style="margin:0 0 14pt;text-align:left"><u>Presente</u></p>' +
         '<p style="text-align:left"><b>REF.: AVISO DE TÉRMINO DE CONTRATO DE TRABAJO</b></p>' +
         '<p>De nuestra consideración:</p>' +
-        `<p>Por medio de la presente, comunicamos a usted que <b>${razon}</b>, RUT ${esc(e.rut)}, ha decidido poner término al contrato de trabajo ` +
-        `que lo vincula con la empresa a contar del día <b>${esc(g.fechaLarga(fechaTermino(ctx)))}</b>, por la causal establecida en el ` +
+        // Redacción de Matías (carta de Pablo Olivos, 2026-12-01): «a contar del día {término}» se leía como si el
+        // contrato hubiera EMPEZADO ese día; la fecha de término va adelante y el vínculo, desde la fecha de ingreso.
+        `<p>Por medio de la presente, comunicamos a usted que, con fecha <b>${esc(g.fechaLarga(fechaTermino(ctx)))}</b>, la empresa ` +
+        `<b>${razon}</b>, RUT ${esc(e.rut)}, ha decidido poner término al contrato de trabajo que nos vincula desde el ` +
+        `<b>${esc(g.fechaLarga(fechaIngreso(ctx)))}</b>, invocando como causal la establecida en el ` +
         `${esc(c.articulo_texto)}, esto es, <b>«${esc(nombreCausal(c))}»</b>.</p>` +
         fundamento(ctx, c) +
         '<p>Asimismo, le informamos que sus cotizaciones previsionales se encuentran pagadas hasta el último día del mes anterior al del ' +
@@ -155,12 +173,15 @@ function metadata(ctx) {
     return {
         empresa: { id: e.id, razon_social: e.razon_social, rut: e.rut, representante_nombre: e.representante_nombre },
         trabajador: { id: t.id, nombre: t.nombre, rut: t.rut, cargo: t.cargo_nombre, obra: t.obra_nombre },
-        desvinculacion: {
+        // null = emitida con el trabajador activo (sin baja: la causal y la fecha de término las puso quien emite).
+        desvinculacion: d ? {
             id: d.id, fecha_desvinculacion: d.fecha_desvinculacion,
             causal_registrada: { codigo: d.causal_codigo, nombre: d.causal?.nombre ?? null },
             causal_impresa: { codigo: c.codigo, nombre: c.nombre, articulo_texto: c.articulo_texto },
-        },
+        } : null,
         carta: {
+            trabajador_activo: !d, fecha_termino: fechaTermino(ctx), fecha_ingreso: fechaIngreso(ctx),
+            causal_impresa: { codigo: c.codigo, nombre: c.nombre, articulo_texto: c.articulo_texto },
             fecha: fechaCarta(ctx), lugar: lugar(ctx), hechos: hechos(ctx) || null,
             dias_inasistencia: diasInasistencia(ctx),
         },
@@ -169,7 +190,7 @@ function metadata(ctx) {
 
 module.exports = {
     codigo: 'CARTA_AVISO',
-    version: '1.0',
+    version: '1.1',
     titulo: 'Carta de aviso de término de contrato',
     CAUSALES_CARTA,
     LUGAR_DEFAULT,

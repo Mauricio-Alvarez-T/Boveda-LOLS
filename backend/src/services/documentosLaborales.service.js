@@ -90,7 +90,8 @@ async function _armarCtx(codigo, cargado, datos) {
         const s = await cargoSueldoService.getPorCargo(cargado.trabajador.cargo_id);
         if (s && Number(s.sueldo_base) > 0) ctx.remuneracion = { sueldo_base: Number(s.sueldo_base), fuente: 'cargo_sueldos' };
     }
-    if (DE_LA_BAJA.includes(codigo)) {
+    // Carta de aviso con el trabajador activo: sin baja (la de un período anterior, ya cerrada, no cuenta).
+    if (DE_LA_BAJA.includes(codigo) && !(codigo === 'CARTA_AVISO' && cargado.trabajador.activo)) {
         // Fila ABIERTA (no la última): una baja ya cerrada por reactivación no admite finiquito ni carta de aviso.
         try {
             ctx.desvinculacion = await desvinculacionService.desvinculacionAbierta(cargado.trabajador.id, { estricta: true });
@@ -157,13 +158,13 @@ const documentosLaboralesService = {
         const plantilla = getPlantilla(codigo);
         if (!plantilla || !EMITIBLES.includes(codigo)) throw httpError(`Documento desconocido: ${codigo}`, 400);
         const cargado = await _cargarTrabajador(trabajadorId);
-        // El finiquito y la carta de aviso son de un trabajador desvinculado; el resto exige que esté activo.
-        if (DE_LA_BAJA.includes(codigo)) {
+        // El finiquito es de un trabajador desvinculado; la carta de aviso, de uno desvinculado o ACTIVO (el aviso
+        // antes de desvincular; Marcos 2026-12-02, pedido de Matías); el resto exige que esté activo.
+        if (codigo === 'FINIQUITO') {
             if (cargado.trabajador.activo) {
-                const que = codigo === 'FINIQUITO' ? 'el finiquito' : 'la carta de aviso';
-                throw httpError(`El trabajador está activo: ${que} se emite después de desvincularlo (Gestiones → Desvincular).`, 409, { code: 'TRABAJADOR_ACTIVO' });
+                throw httpError('El trabajador está activo: el finiquito se emite después de desvincularlo (Gestiones → Desvincular).', 409, { code: 'TRABAJADOR_ACTIVO' });
             }
-        } else if (!cargado.trabajador.activo) {
+        } else if (codigo !== 'CARTA_AVISO' && !cargado.trabajador.activo) {
             throw httpError('El trabajador está desvinculado: no se emiten documentos de ingreso ni amonestaciones.', 409);
         }
         const ctx = await _armarCtx(codigo, cargado, datos);
@@ -258,7 +259,8 @@ const documentosLaboralesService = {
      */
     /**
      * Días de falta (estado F) del trabajador en los 60 días antes de su baja vigente, para la carta de aviso por no
-     * concurrencia (art. 160 N° 3): el modal los ofrece marcados y quien emite quita o agrega. Sin baja → [].
+     * concurrencia (art. 160 N° 3): el modal los ofrece marcados y quien emite quita o agrega. Sin baja (trabajador
+     * activo) → los últimos 60 días hasta hoy.
      */
     async inasistenciasParaCarta(trabajadorId) {
         const id = Number(trabajadorId);
