@@ -379,6 +379,34 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
         </div>
     ), [seccion, conSwitcher, esGrilla, conRail, irASeccion, resetBusqueda, leerBusquedaInicial, publicarBusqueda]);
 
+    // Enviar / Exportar / Informe: una sola lista para los botones de escritorio (con texto) y los del celular (solo
+    // ícono). Son de la grilla: en las otras secciones no aplican.
+    // - Enviar va sobre el resultado completo del filtro (lo que antes era «Seleccionar todos» + Enviar). Sin
+    //   selección manda `exportIds` —los que están a la vista— y solo cuando tampoco hay filtros de esos va
+    //   `undefined` y el backend arma el Excel con la query.
+    // - Informe de actividades sugeridas: resumen por cargo de la semana + Excel. No depende de la grilla ni de los
+    //   filtros — es el mismo bloque del Inicio.
+    // `permiso`: sin él, el botón de escritorio se ve apagado (además de deshabilitado).
+    const accionesGrilla = useMemo((): {
+        clave: string; etiqueta: string; aria: string; Icono: React.ElementType;
+        onClick: () => void; disabled?: boolean; permiso?: string; cargando?: boolean;
+    }[] => !esGrilla ? [] : [
+        {
+            clave: 'enviar', etiqueta: 'Enviar', aria: 'Enviar por correo', Icono: Mail,
+            onClick: () => setEmailModalOpen(true),
+            disabled: workersVisibles.length === 0 || !hasPermission('reportes.enviar_email'), permiso: 'reportes.enviar_email',
+        },
+        {
+            clave: 'exportar', etiqueta: 'Exportar', aria: 'Exportar Excel', Icono: FileDown,
+            onClick: () => handleExportExcel(exportIds),
+            disabled: workersVisibles.length === 0 || !hasPermission('reportes.exportar'), permiso: 'reportes.exportar', cargando: exporting,
+        },
+        ...(hasPermission('asistencia.actividades_sugeridas.informe') ? [{
+            clave: 'informe', etiqueta: 'Informe actividades', aria: 'Informe de actividades sugeridas', Icono: ClipboardList,
+            onClick: () => setInformeModalOpen(true),
+        }] : []),
+    ], [esGrilla, workersVisibles.length, exporting, exportIds, hasPermission, handleExportExcel]);
+
     const headerActions = useMemo(() => (
         <div className="flex items-center gap-1.5 md:gap-2">
             {/* Desktop Desktop Actions */}
@@ -406,55 +434,23 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
                 {/* Exportar / Limpiar son de la grilla: en las otras secciones no aplican. El botón
                     Filtros se mudó a la barra de la grilla (2026-09-16), pegado al borde por donde sale
                     el panel: acá arriba estaba a casi mil píxeles de su efecto. */}
-                {esGrilla && (<>
-                {/* Enviar sobre el resultado completo del filtro: es lo que antes se conseguía con
-                    «Seleccionar todos» + Enviar. Sin selección manda `exportIds` —los que están a la
-                    vista— y solo cuando tampoco hay filtros de esos va `undefined` y el backend arma el
-                    Excel con la query. */}
-                <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setEmailModalOpen(true)}
-                    disabled={workersVisibles.length === 0 || !hasPermission('reportes.enviar_email')}
-                    leftIcon={<Mail className="h-3.5 w-3.5 text-brand-primary" />}
-                    className={cn(
-                        "h-9 px-4 rounded-xl shadow-sm border-border",
-                        hasPermission('reportes.enviar_email') ? "bg-card hover:bg-background" : "opacity-40 grayscale pointer-events-none"
-                    )}
-                >
-                    <span>Enviar</span>
-                </Button>
-
-                <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleExportExcel(exportIds)}
-                    isLoading={exporting}
-                    disabled={workersVisibles.length === 0 || !hasPermission('reportes.exportar')}
-                    leftIcon={<FileDown className="h-3.5 w-3.5 text-brand-primary" />}
-                    className={cn(
-                        "h-9 px-4 rounded-xl shadow-sm border-border",
-                        hasPermission('reportes.exportar') ? "bg-card hover:bg-background" : "opacity-40 grayscale pointer-events-none"
-                    )}
-                >
-                    <span>Exportar</span>
-                </Button>
-
-                {/* Informe de actividades sugeridas: resumen por cargo de la semana + Excel.
-                    No depende de la grilla ni de los filtros — es el mismo bloque del Inicio. */}
-                {hasPermission('asistencia.actividades_sugeridas.informe') && (
-                <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setInformeModalOpen(true)}
-                    leftIcon={<ClipboardList className="h-3.5 w-3.5 text-brand-primary" />}
-                    className="h-9 px-4 rounded-xl shadow-sm border-border bg-card hover:bg-background"
-                >
-                    <span>Informe actividades</span>
-                </Button>
-                )}
-
-                </>)}
+                {accionesGrilla.map(({ clave, etiqueta, Icono, onClick, disabled, permiso, cargando }) => (
+                    <Button
+                        key={clave}
+                        size="sm"
+                        variant="outline"
+                        onClick={onClick}
+                        isLoading={cargando}
+                        disabled={disabled}
+                        leftIcon={<Icono className="h-3.5 w-3.5 text-brand-primary" />}
+                        className={cn(
+                            "h-9 px-4 rounded-xl shadow-sm border-border",
+                            !permiso || hasPermission(permiso) ? "bg-card hover:bg-background" : "opacity-40 grayscale pointer-events-none"
+                        )}
+                    >
+                        <span>{etiqueta}</span>
+                    </Button>
+                ))}
             </div>
 
             {/* Mobile Actions — icon-buttons del DS: gris idle → verde hover, sin
@@ -472,38 +468,20 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
                     icon={<Plus className={cn("h-4 w-4 transition-transform duration-300 ease-out", showCreatePanel ? "rotate-45 scale-110" : "")} />}
                 />
                 )}
-                {esGrilla && (<>
-                <IconButton
-                    variant="ghost"
-                    aria-label="Enviar por correo"
-                    onClick={() => setEmailModalOpen(true)}
-                    disabled={workersVisibles.length === 0 || !hasPermission('reportes.enviar_email')}
-                    className="rounded-xl border border-border shadow-sm"
-                    icon={<Mail className="h-4 w-4" />}
-                />
-                {/* Export Excel — paridad con desktop. Mismo gating de permiso/data. */}
-                <IconButton
-                    variant="ghost"
-                    aria-label="Exportar Excel"
-                    onClick={() => handleExportExcel(exportIds)}
-                    disabled={workersVisibles.length === 0 || !hasPermission('reportes.exportar') || exporting}
-                    className={cn("rounded-xl border border-border shadow-sm", exporting && "opacity-60")}
-                    icon={<FileDown className={cn("h-4 w-4", exporting && "animate-pulse")} />}
-                />
-                {hasPermission('asistencia.actividades_sugeridas.informe') && (
-                <IconButton
-                    variant="ghost"
-                    aria-label="Informe de actividades sugeridas"
-                    onClick={() => setInformeModalOpen(true)}
-                    className="rounded-xl border border-border shadow-sm"
-                    icon={<ClipboardList className="h-4 w-4" />}
-                />
-                )}
-                </>)}
+                {accionesGrilla.map(({ clave, aria, Icono, onClick, disabled, cargando }) => (
+                    <IconButton
+                        key={clave}
+                        variant="ghost"
+                        aria-label={aria}
+                        onClick={onClick}
+                        disabled={disabled || cargando}
+                        className={cn("rounded-xl border border-border shadow-sm", cargando && "opacity-60")}
+                        icon={<Icono className={cn("h-4 w-4", cargando && "animate-pulse")} />}
+                    />
+                ))}
             </div>
         </div>
-    ), [workersVisibles.length, exporting, showCreatePanel, exportIds,
-        esGrilla, conCrear, hasPermission, handleExportExcel]);
+    ), [showCreatePanel, conCrear, hasPermission, accionesGrilla]);
 
     useSetPageHeader(headerTitle, headerActions);
     // Celular: la sección en curso va al centro del encabezado. Documentos físicos no depende de la obra:
