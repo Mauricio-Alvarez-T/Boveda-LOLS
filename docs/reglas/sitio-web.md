@@ -477,6 +477,37 @@ repo lols.cl** (marcas `data-ed-*`, protocolo v1 de mensajes); la Bóveda implem
   `EditorVisual.tsx`, `BarraEditor.tsx`, `PanelSeleccion.tsx`, `BandejaFueraDelSitio.tsx`, `GuardarModal.tsx`);
   `useFotoUrl.ts` exporta `pedirBlob`.
 
+## Textos del sitio — documentos (Etapa B, mig 166, 2026-12-02)
+
+Además de las obras, la Bóveda edita **documentos** de lols.cl: un JSON por clave en `src/content/sitio/<clave>.json`
+(hoy `empresa` e `inicio`). El contrato lo manda el sitio (`src/esquemas/sitio.ts` → copia JSON Schema
+`src/esquemas/sitio.schema.json`, `docs/editor-visual.md` § 4bis de lols.cl).
+
+- **Tablas:** `sitio_documentos` (borrador, faltantes, `publicado_*`, `updated_at(3)`), `sitio_web_esquema` (cada copia
+  del contrato leída del repo; manda la última), `sitio_publicaciones.documentos_json` ({clave: sha256}),
+  `sitio_web_historial.documento` (entidad `documento`).
+- **Validación:** `utils/esquemaJson.js`, propio y **fail-closed** (una palabra clave desconocida o una `version` que
+  la Bóveda no conoce → 409 `SITIO_WEB_ESQUEMA_NO_SOPORTADO`). `x-formato: "linea"` = una línea sin espacios al borde.
+- **Importar textos** (`POST /documentos/importar`, `publicar`): una vez por clave, **también después de publicar**
+  (un texto que no es de la Bóveda no está en la base, así que importarlo no tapa nada). Necesita la base de obras
+  (409 `SITIO_WEB_SIN_BASE`). Publicar → main por la API; simulación → ZIP con `src/content/sitio` y `src/esquemas`.
+  Un documento que no cumple su contrato → no se importa ninguno.
+- **Dueño de la ruta:** `src/content/sitio/<clave>.json` es de la Bóveda solo si está en el manifiesto base (después
+  de importarlo). Se **escribe**, nunca se borra (`rutaPermitida` niega borrar). El contrato nunca se escribe.
+- **Editar** (`PUT /documentos/:clave`, `editar`): `{ updated_at?, cambios: [{ ruta, antes, despues }] }` (1–100, valores
+  simples). 409 `SITIO_WEB_EDITADA_POR_OTRO` si el `antes` ya no es el guardado o `updated_at` cambió; 403
+  `SITIO_WEB_SOLO_ADMINISTRAR` si el campo es `x-permiso: "administrar"` sin **`sitio_web.administrar`** (permiso
+  delicado, aparte en Roles: razón social, RUT, fundación, dirección, teléfono, solo WhatsApp, correo); 400 si el
+  contrato no declara el campo o el valor no cumple. Lo obligatorio vacío queda como **faltante** (se guarda).
+  `POST /documentos/:clave/descartar` vuelve el borrador a lo publicado.
+- **Publicar:** cada documento importado va SIEMPRE en la foto: el borrador si cumple el contrato entero, si no lo
+  último publicado (aviso «se mantiene el texto publicado»). Commit `sitio: publicar textos` / `obras y textos`;
+  resumen «· Textos: empresa». `documentos_json` se guarda antes del PATCH y la conciliación reconoce los textos por
+  su sha256. Sin la mig 166, publicar solo maneja obras, como antes.
+- **Resincronizar:** relee el contrato; cada texto queda con lo del repo como publicado y su ruta sigue en la base.
+  Si la Bóveda no tenía cambios pendientes (borrador = publicado), el borrador también toma lo del repo (el cambio a
+  mano se respeta); si los tenía, manda la Bóveda y se avisa.
+
 ## Incidente «persona reconocible» (plan 7.3)
 
 1. Quien lo detecte avisa a quien tiene `sitio_web.publicar` y a Mauricio.

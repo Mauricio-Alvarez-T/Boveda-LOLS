@@ -9,6 +9,7 @@ const schemas = require('../schemas/sitioWeb.schema');
 const svc = require('../services/sitioWeb.service');
 const fotos = require('../services/sitioWebFotos.service');
 const pub = require('../services/sitioWebPublicar.service');
+const docs = require('../services/sitioWebDocumentos.service');
 
 /**
  * Sitio web — las obras de lols.cl (mig 147, docs/reglas/sitio-web.md). Envoltorio { data }.
@@ -187,6 +188,54 @@ router.post('/editor/guardar', ...editar, validarGuardarEditor, async (req, res,
                 ? `Incluyó «${x.nombre}» en el sitio web (editor visual)` : `Quitó «${x.nombre}» del sitio web (editor visual)`);
         }
         res.json({ data: r });
+    } catch (e) { next(e); }
+});
+
+/* ── Etapa B (mig 166): los textos del sitio (documentos) ── */
+
+const CLAVE_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+const clave = (v) => (typeof v === 'string' && v.length <= 40 && CLAVE_RE.test(v) ? v : null);
+/** Un valor de campo: texto, número, booleano o null (los documentos no guardan objetos por campo). */
+const valorSimple = (v) => v === null || v === undefined || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))
+    || (typeof v === 'string' && v.length <= 2000);
+function cambiosDocumento(lista) {
+    if (!lista.length || lista.length > 100) throw err400('Manda entre 1 y 100 cambios.', 'SITIO_WEB_CAMBIO_INVALIDO');
+    return lista.map((c, i) => {
+        if (!c || typeof c !== 'object' || Array.isArray(c)) throw err400(`El cambio ${i + 1} no es válido.`, 'SITIO_WEB_CAMBIO_INVALIDO');
+        if (typeof c.ruta !== 'string' || !c.ruta.startsWith('/') || c.ruta.length > 200) throw err400(`El cambio ${i + 1} no dice qué campo.`, 'SITIO_WEB_CAMBIO_INVALIDO');
+        if (!valorSimple(c.antes) || !valorSimple(c.despues)) throw err400(`El cambio ${i + 1} trae un valor que no es texto, número ni sí/no.`, 'SITIO_WEB_CAMBIO_INVALIDO');
+        return { ruta: c.ruta, antes: c.antes ?? null, despues: c.despues ?? null };
+    });
+}
+
+router.get('/documentos', ...ver, async (req, res, next) => {
+    try { res.json({ data: await docs.listar() }); } catch (e) { next(e); }
+});
+
+router.post('/documentos/importar', ...publicar, conPaquete, async (req, res, next) => {
+    try {
+        const r = await pub.importarTextos({ userId: req.user.id, archivo: req.file || null });
+        if (r.publicacion_id) await registrarActividad(req, 'CREATE', r.publicacion_id, `Importó los textos del sitio web: ${r.importados.join(', ')}`);
+        res.json({ data: r });
+    } catch (e) { next(e); }
+});
+
+router.put('/documentos/:clave', ...editar, validateBody(schemas.documentoGuardar, { strip: true }), async (req, res, next) => {
+    try {
+        const c = clave(req.params.clave);
+        if (!c) throw Object.assign(new Error('Texto no encontrado'), { statusCode: 404 });
+        const r = await docs.guardar(null, { clave: c, updated_at: req.body.updated_at || null, cambios: cambiosDocumento(req.body.cambios) },
+            { userId: req.user.id, puedeAdministrar: permisos(req).includes('sitio_web.administrar') });
+        if (!r.sin_cambios) await registrarActividad(req, 'UPDATE', null, `Editó el texto «${c}» del sitio web`);
+        res.json({ data: r });
+    } catch (e) { next(e); }
+});
+
+router.post('/documentos/:clave/descartar', ...editar, async (req, res, next) => {
+    try {
+        const c = clave(req.params.clave);
+        if (!c) throw Object.assign(new Error('Texto no encontrado'), { statusCode: 404 });
+        res.json({ data: await docs.descartar(c, { userId: req.user.id }) });
     } catch (e) { next(e); }
 });
 
