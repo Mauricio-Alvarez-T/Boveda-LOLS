@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { useGuardadoPlanilla } from '../../hooks/inventario/useGuardadoPlanilla';
 import { useAparecer } from '../../hooks/useAparecer';
 import { Cargando, Skeleton } from '../ui/Skeleton';
 import { FilasTablaSilueta } from './siluetas';
@@ -127,25 +128,8 @@ const StockMaestroGrid: React.FC<Props> = ({ obras, bodegas, hasEditPermission }
         setDirty({});
     };
 
-    // Ctrl/Cmd+S
-    useEffect(() => {
-        const onKey = (e: KeyboardEvent) => {
-            if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
-                e.preventDefault();
-                handleSave();
-            }
-        };
-        window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
-    }, [handleSave]);
-
-    // beforeunload
-    useEffect(() => {
-        if (dirtyCount === 0) return;
-        const onBefore = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
-        window.addEventListener('beforeunload', onBefore);
-        return () => window.removeEventListener('beforeunload', onBefore);
-    }, [dirtyCount]);
+    // Ctrl/Cmd + S guarda; con cambios sin guardar, aviso al salir.
+    useGuardadoPlanilla(dirtyCount, handleSave);
 
     if (!hasEditPermission) {
         return (
