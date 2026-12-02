@@ -116,6 +116,8 @@ const REGISTROS = {
 };
 
 const filaPorId = async (tabla, id) => (await db.query(`SELECT * FROM ${tabla} WHERE id = ?`, [id]))[0][0];
+/** Fila recién creada o editada, sin la ruta interna del archivo (como el listado). */
+const filaGuardada = async (r, id) => { const f = await filaPorId(r.tabla, id); return r.conArchivo ? sinRuta(f) : f; };
 
 async function listarRegistros(r, vehiculoId) {
     const [rows] = await db.query(`SELECT * FROM ${r.tabla} WHERE vehiculo_id = ? AND activo = 1 ORDER BY ${r.orden} DESC`, [vehiculoId]);
@@ -130,7 +132,7 @@ async function crearRegistro(r, vehiculoId, data) {
     const { keys, vals } = await buildInsert(r.tabla, obj);
     const [res] = await db.query(`INSERT INTO ${r.tabla} (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`, vals);
     if (r.unoPorTipo) await vehiculosService._reemplazarAnteriores(r.tabla, 'tipo', vehiculoId, data.tipo, res.insertId);
-    return filaPorId(r.tabla, res.insertId);
+    return filaGuardada(r, res.insertId);
 }
 
 async function editarRegistro(r, id, data) {
@@ -138,7 +140,7 @@ async function editarRegistro(r, id, data) {
     if (!fields.length) throw error('Sin campos para actualizar', 400);
     params.push(id);
     await db.query(`UPDATE ${r.tabla} SET ${fields.join(', ')} WHERE id = ?`, params);
-    return filaPorId(r.tabla, id);
+    return filaGuardada(r, id);
 }
 
 /** Baja lógica (`activo = 0`): nada se borra en duro. */
