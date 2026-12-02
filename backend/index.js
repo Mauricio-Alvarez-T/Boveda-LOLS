@@ -26,18 +26,12 @@ const PORT = process.env.PORT || 3000;
 applyTrustProxy(app);
 
 // 🔒 SECURITY MIDDLEWARE
-// CSP por defecto de helmet pero permitiendo blob:/data: en imágenes y frames.
-// Necesario para la vista previa (URL.createObjectURL) y el visor de documentos
-// (imágenes blob: y PDF embebido en <iframe>). El resto de directivas se mantiene.
-const cspDirectives = helmet.contentSecurityPolicy.getDefaultDirectives();
+// CSP por defecto de helmet + blob:/data: en imágenes y frames + el sitio público
+// en frame-src (editor visual de Sitio web). Detalle en src/config/csp.js.
+const { directivasCsp } = require('./src/config/csp');
 app.use(helmet({
   contentSecurityPolicy: {
-    directives: {
-      ...cspDirectives,
-      'img-src': ["'self'", 'data:', 'blob:'],
-      'frame-src': ["'self'", 'blob:', 'data:'],
-      'object-src': ["'self'", 'blob:', 'data:'],
-    },
+    directives: directivasCsp(),
   },
 }));
 
