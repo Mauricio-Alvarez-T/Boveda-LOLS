@@ -12,6 +12,8 @@ import type { ItemInventario } from '../../types/entities';
 import { useAuth } from '../../context/AuthContext';
 import { fmtMoney } from '../../utils/format';
 import { PestanasElasticas } from '../ui/PestanasElasticas';
+import { Modal } from '../ui/Modal';
+import { ItemInventarioForm } from '../settings/ItemInventarioForm';
 
 interface Props {
     hasEditPermission: boolean;
@@ -65,6 +67,8 @@ const InventarioMaestroGrid: React.FC<Props> = ({ hasEditPermission }) => {
     const [soloActivos, setSoloActivos] = useState(false);
     const [viewMode, setViewMode] = useState<ViewMode>('cards');
     const [collapsedCats, setCollapsedCats] = useState<Set<number>>(new Set());
+    // «Edición completa» de la tarjeta: el mismo formulario del ítem que en Configuración (con imagen y categoría).
+    const [itemEdicion, setItemEdicion] = useState<ItemInventario | null>(null);
 
     useEffect(() => { fetchAll(); }, [fetchAll]);
 
@@ -456,7 +460,7 @@ const InventarioMaestroGrid: React.FC<Props> = ({ hasEditPermission }) => {
                                                         isFieldDirty={(field) => isFieldDirty(it.id, field)}
                                                         getVal={(key) => getVal(it, key)}
                                                         setField={(key, value) => setField(it, key, value)}
-                                                        onEditFull={() => {/* TODO: modal de edición completa */}}
+                                                        onEditFull={() => setItemEdicion(it)}
                                                         index={idx}
                                                     />
                                                 ))}
@@ -585,6 +589,16 @@ const InventarioMaestroGrid: React.FC<Props> = ({ hasEditPermission }) => {
                     Hay {dirtyCount} fila(s) con cambios sin guardar. <kbd className="px-1 py-0.5 bg-amber-100 border border-amber-300 dark:bg-amber-500/15 dark:border-amber-700 rounded text-caption">Ctrl/⌘+S</kbd> para guardar todo.
                 </p>
             )}
+
+            <Modal isOpen={itemEdicion !== null} onClose={() => setItemEdicion(null)} title="Editar Ítem" size="md">
+                {itemEdicion && (
+                    <ItemInventarioForm
+                        initialData={itemEdicion}
+                        onCancel={() => setItemEdicion(null)}
+                        onSuccess={() => { setItemEdicion(null); fetchAll(); }}
+                    />
+                )}
+            </Modal>
         </div>
     );
 };
