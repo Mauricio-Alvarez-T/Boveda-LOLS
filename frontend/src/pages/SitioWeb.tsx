@@ -18,12 +18,13 @@ import { ImportarObrasModal } from '../components/sitio-web/ImportarObrasModal';
 import { PublicacionesSitio } from '../components/sitio-web/PublicacionesSitio';
 import { SiluetaObras } from '../components/sitio-web/piezas';
 import { EditorVisual } from '../components/sitio-web/editor/EditorVisual';
+import { TextosSitio } from '../components/sitio-web/textos/TextosSitio';
 import { pedirSalida } from '../utils/salidaProtegida';
 import { TEXTO_CODIGO, codigoError, mensajeError } from '../components/sitio-web/sitioWebConfig';
 import { TEXTO_MOTIVO, avisoToken, ultimaConProblema, type FiltroObras } from '../components/sitio-web/reglas';
 import type { ConfigSitio, ObraSitioLista, PublicacionSitio } from '../components/sitio-web/tipos';
 
-type Vista = 'editor' | 'lista' | 'publicaciones';
+type Vista = 'editor' | 'lista' | 'textos' | 'publicaciones';
 const PESTANAS_OBRA: PestanaObra[] = ['datos', 'fotos', 'vista', 'historial'];
 const FILTROS: FiltroObras[] = ['todas', 'pendientes', 'faltan', 'fuera'];
 
@@ -36,9 +37,10 @@ const CLASE_INACTIVA = 'text-muted-foreground hover:bg-background hover:text-bra
  * publicar es delicado y se marca a mano. En staging todo es simulación: no se publica nada.
  *
  * Pestañas: «Editor visual» (por defecto: el sitio real para editar en el lugar, `editor/EditorVisual.tsx`), «Lista»
- * (las obras como formulario) y «Publicaciones».
+ * (las obras como formulario), «Textos» (datos de la empresa y textos de la portada, Etapa B: `textos/TextosSitio.tsx`)
+ * y «Publicaciones».
  *
- * URL: `?obra=ID&tab=datos|fotos|vista|historial` (`?obra=nueva` para crear), `?vista=lista|publicaciones`,
+ * URL: `?obra=ID&tab=datos|fotos|vista|historial` (`?obra=nueva` para crear), `?vista=lista|textos|publicaciones`,
  * `?filtro=pendientes|faltan|fuera` (abre la Lista; el número del menú lleva a «pendientes»). `?vista=obras` (el
  * nombre viejo de la Lista) sigue funcionando.
  */
@@ -53,13 +55,14 @@ const SitioWebPage: React.FC = () => {
     const permisos = {
         editar: hasPermission('sitio_web.editar') || hasPermission('sitio_web.publicar'),
         publicar: hasPermission('sitio_web.publicar'),
+        administrar: hasPermission('sitio_web.administrar'),
         obrasVer: hasPermission('obras.ver'),
         verComo: !!verComo,
     };
     return <SitioWeb permisos={permisos} />;
 };
 
-type Permisos = { editar: boolean; publicar: boolean; obrasVer: boolean; verComo: boolean };
+type Permisos = { editar: boolean; publicar: boolean; administrar: boolean; obrasVer: boolean; verComo: boolean };
 
 const SitioWeb: React.FC<{ permisos: Permisos }> = ({ permisos }) => {
     const [params, setParams] = useSearchParams();
@@ -105,7 +108,7 @@ const SitioWeb: React.FC<{ permisos: Permisos }> = ({ permisos }) => {
 
     const vistaParam = params.get('vista');
     const filtroParam = params.get('filtro') as FiltroObras | null;
-    const vista: Vista = vistaParam === 'publicaciones' ? 'publicaciones'
+    const vista: Vista = vistaParam === 'publicaciones' ? 'publicaciones' : vistaParam === 'textos' ? 'textos'
         : vistaParam === 'lista' || vistaParam === 'obras' || filtroParam ? 'lista' : 'editor';
     const filtro: FiltroObras = filtroParam && FILTROS.includes(filtroParam) ? filtroParam : 'todas';
     const paramsVista = (v: Vista): Record<string, string> => (v === 'editor' ? {} : { vista: v });
@@ -172,6 +175,7 @@ const Portada: React.FC<{
     const opciones: { key: Vista; label: string }[] = [
         { key: 'editor', label: 'Editor visual' },
         { key: 'lista', label: 'Lista' },
+        { key: 'textos', label: 'Textos' },
         { key: 'publicaciones', label: 'Publicaciones' },
     ];
     // En el editor, publicar va en su barra (apagado mientras haya cambios sin guardar); crear una obra es de la Lista.
@@ -274,6 +278,10 @@ const Portada: React.FC<{
             ) : (
                 <ListaObrasSitio obras={obras} filtro={filtro} onFiltro={onFiltro} puedeEditar={permisos.editar} onAbrir={onAbrir} onCambio={cargarObras} />
             ))}
+
+            {vista === 'textos' && (
+                <TextosSitio modo={config.modo} repo={config.repo} permisos={permisos} onCambio={recargar} />
+            )}
 
             {vista === 'publicaciones' && (
                 <PublicacionesSitio config={config} publicaciones={publicaciones} puedePublicar={permisos.publicar} verComo={permisos.verComo}

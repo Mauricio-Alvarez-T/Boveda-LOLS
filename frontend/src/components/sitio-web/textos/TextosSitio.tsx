@@ -1,0 +1,207 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { DownloadCloud, FileText, Lock, RefreshCw, RotateCcw, Save } from 'lucide-react';
+import api from '../../../services/api';
+import { Button } from '../../ui/Button';
+import { Chip } from '../../ui/Chip';
+import { EmptyState } from '../../ui/EmptyState';
+import { Input } from '../../ui/Input';
+import { Select } from '../../ui/Select';
+import { Skeleton } from '../../ui/Skeleton';
+import { codigoError, mensajeError } from '../sitioWebConfig';
+import { fmtFecha } from '../../../utils/format';
+import { camposDe, cambiosEntre, escribir, leer, problemaDe, type CampoTexto, type EsquemaJson, type Valor } from './reglasTextos';
+import { ImportarTextosModal } from './ImportarTextosModal';
+import type { ModoSitio } from '../tipos';
+
+type Documento = {
+    clave: string;
+    titulo: string;
+    borrador: Record<string, unknown>;
+    publicado: Record<string, unknown> | null;
+    faltantes: string[];
+    cambiado: boolean;
+    en_el_sitio: boolean;
+    updated_at: string | null;
+    publicado_at: string | null;
+};
+type Respuesta = {
+    esquema: { version: number; sha: string; documentos: Record<string, EsquemaJson> } | null;
+    documentos: Documento[];
+    sin_importar: string[];
+};
+export type PermisosTextos = { editar: boolean; publicar: boolean; administrar: boolean; verComo: boolean };
+
+/**
+ * «Textos» del sitio (Etapa B, mig 166, docs/reglas/sitio-web.md § Textos del sitio): los datos de la empresa y los
+ * textos de la portada de lols.cl, cada uno como formulario armado desde el contrato del sitio. Se guarda aquí y sale
+ * al sitio con «Publicar» (junto con las obras). Los datos legales y de contacto piden «Datos legales y de contacto
+ * del sitio» (sitio_web.administrar).
+ */
+export const TextosSitio: React.FC<{ modo: ModoSitio; repo: string; permisos: PermisosTextos; onCambio: () => void }> = ({ modo, repo, permisos, onCambio }) => {
+    const [datos, setDatos] = useState<Respuesta | null>(null);
+    const [falla, setFalla] = useState<string | null>(null);
+    const [importando, setImportando] = useState(false);
+    const cargar = useCallback(() => {
+        api.get<{ data: Respuesta }>('/sitio-web/documentos')
+            .then(r => { setDatos(r.data.data); setFalla(null); })
+            .catch(e => setFalla(mensajeError(e, 'No se pudieron cargar los textos del sitio.')));
+    }, []);
+    useEffect(() => { cargar(); }, [cargar]);
+
+    const puedeImportar = permisos.publicar && !permisos.verComo;
+    if (falla) {
+        return <EmptyState icon={FileText} title="No se pudieron cargar los textos" description={falla}
+            action={<Button variant="glass" onClick={cargar} leftIcon={<RefreshCw className="h-4 w-4" />}>Reintentar</Button>} />;
+    }
+    if (!datos) return <div className="flex flex-col gap-3"><Skeleton className="h-40 w-full rounded-2xl" /><Skeleton className="h-64 w-full rounded-2xl" /></div>;
+
+    const modal = importando && (
+        <ImportarTextosModal modo={modo} repo={repo} onClose={() => setImportando(false)} onImportado={() => { cargar(); onCambio(); }} />
+    );
+    if (!datos.esquema || (!datos.documentos.length && !datos.sin_importar.length)) {
+        return (
+            <>
+                <EmptyState icon={FileText} title="Los textos del sitio todavía no están aquí"
+                    description={puedeImportar
+                        ? 'Trae los datos de la empresa y los textos de la portada que hoy muestra lols.cl. Después se editan solo desde aquí.'
+                        : 'Quien publica en lols.cl tiene que importarlos primero.'}
+                    action={puedeImportar ? <Button onClick={() => setImportando(true)} leftIcon={<DownloadCloud className="h-4 w-4" />}>Importar textos del sitio</Button> : undefined} />
+                {modal}
+            </>
+        );
+    }
+    const esquemas = datos.esquema.documentos;
+    return (
+        <div className="flex flex-col gap-4">
+            {datos.sin_importar.length > 0 && puedeImportar && (
+                <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 text-sm">
+                    <span className="text-muted-foreground">El sitio tiene textos que todavía no están aquí: {datos.sin_importar.join(', ')}.</span>
+                    <Button size="sm" variant="glass" onClick={() => setImportando(true)} leftIcon={<DownloadCloud className="h-4 w-4" />}>Importar</Button>
+                </div>
+            )}
+            {datos.documentos.map(d => (
+                <FormDocumento key={`${d.clave}:${d.updated_at}`} doc={d} esquema={esquemas[d.clave]} permisos={permisos}
+                    onGuardado={() => { cargar(); onCambio(); }} />
+            ))}
+            {modal}
+        </div>
+    );
+};
+
+const FormDocumento: React.FC<{ doc: Documento; esquema: EsquemaJson | undefined; permisos: PermisosTextos; onGuardado: () => void }> = ({ doc, esquema, permisos, onGuardado }) => {
+    const campos = useMemo(() => (esquema ? camposDe(esquema) : []), [esquema]);
+    const [borrador, setBorrador] = useState(doc.borrador);
+    const [guardando, setGuardando] = useState(false);
+    const cambios = cambiosEntre(doc.borrador, borrador, campos);
+    const escribe = permisos.editar && !permisos.verComo && !!esquema;
+    const grupos = useMemo(() => {
+        const m = new Map<string, CampoTexto[]>();
+        for (const c of campos) { const g = c.grupo || ''; if (!m.has(g)) m.set(g, []); m.get(g)!.push(c); }
+        return [...m];
+    }, [campos]);
+
+    const guardar = async () => {
+        setGuardando(true);
+        try {
+            await api.put(`/sitio-web/documentos/${doc.clave}`, { updated_at: doc.updated_at, cambios });
+            toast.success(`«${doc.titulo}» guardado. Sale al sitio con «Publicar».`);
+            onGuardado();
+        } catch (e) {
+            toast.error(mensajeError(e, 'No se pudo guardar.'));
+            if (codigoError(e) === 'SITIO_WEB_EDITADA_POR_OTRO') onGuardado();
+        } finally {
+            setGuardando(false);
+        }
+    };
+    const descartar = async () => {
+        setGuardando(true);
+        try {
+            await api.post(`/sitio-web/documentos/${doc.clave}/descartar`);
+            toast.success('Volvió a lo que está publicado.');
+            onGuardado();
+        } catch (e) {
+            toast.error(mensajeError(e, 'No se pudo descartar.'));
+        } finally {
+            setGuardando(false);
+        }
+    };
+
+    const estado = !doc.en_el_sitio ? <Chip tone="danger" label="El sitio ya no lo usa" />
+        : doc.faltantes.length ? <Chip tone="warning" label={`Le falta${doc.faltantes.length === 1 ? '' : 'n'} ${doc.faltantes.length}`} />
+            : doc.cambiado ? <Chip tone="info" label="Cambios sin publicar" />
+                : <Chip tone="success" label="Publicado" />;
+
+    return (
+        <section className="rounded-2xl border border-border bg-card">
+            <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
+                <h2 className="mr-auto text-base font-semibold text-brand-dark">{doc.titulo}</h2>
+                {estado}
+                {doc.publicado_at && <span className="text-caption text-muted-foreground">Publicado {fmtFecha(doc.publicado_at)}</span>}
+            </header>
+            <div className="flex flex-col gap-5 px-4 py-4">
+                {grupos.map(([grupo, lista]) => (
+                    <fieldset key={grupo || 'raiz'} className="flex flex-col gap-3">
+                        {grupo && <legend className="mb-1 text-sm font-semibold text-brand-dark">{grupo}</legend>}
+                        <div className="grid gap-3 md:grid-cols-2">
+                            {lista.map(c => (
+                                <Campo key={c.puntero} campo={c} valor={leer(borrador, c.puntero)}
+                                    bloqueado={!escribe || (c.admin && !permisos.administrar)}
+                                    onChange={v => setBorrador(b => escribir(b, c.puntero, v))} />
+                            ))}
+                        </div>
+                    </fieldset>
+                ))}
+            </div>
+            {escribe && (
+                <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3">
+                    {cambios.length > 0 && <span className="mr-auto text-caption text-muted-foreground">{cambios.length} cambio{cambios.length === 1 ? '' : 's'} sin guardar</span>}
+                    {cambios.length > 0 && <Button variant="ghost" onClick={() => setBorrador(doc.borrador)} disabled={guardando}>Deshacer</Button>}
+                    {!cambios.length && doc.cambiado && doc.publicado && (
+                        <Button variant="ghost" onClick={descartar} isLoading={guardando} leftIcon={<RotateCcw className="h-4 w-4" />}>Volver a lo publicado</Button>
+                    )}
+                    <Button onClick={guardar} isLoading={guardando} disabled={!cambios.length} leftIcon={<Save className="h-4 w-4" />}>Guardar</Button>
+                </footer>
+            )}
+        </section>
+    );
+};
+
+const Campo: React.FC<{ campo: CampoTexto; valor: Valor | undefined; bloqueado: boolean; onChange: (v: Valor) => void }> = ({ campo: c, valor, bloqueado, onChange }) => {
+    const problema = problemaDe(c, valor);
+    const etiqueta = c.admin ? `${c.titulo} 🔒` : c.titulo;
+    const ayuda = c.admin && bloqueado ? 'Lo cambia quien tiene «Datos legales y de contacto del sitio».' : c.ayuda;
+    if (c.tipo === 'booleano') {
+        return (
+            <label className="flex items-start gap-2 rounded-xl border border-border px-3 py-2 text-sm">
+                <input type="checkbox" className="mt-0.5 h-4 w-4 accent-green-700" checked={valor === true} disabled={bloqueado} onChange={e => onChange(e.target.checked)} />
+                <span>
+                    <span className="font-medium text-brand-dark">{c.titulo}</span>{c.admin && <Lock className="ml-1 inline h-3 w-3 text-muted-foreground" />}
+                    {ayuda && <span className="block text-caption text-muted-foreground">{ayuda}</span>}
+                </span>
+            </label>
+        );
+    }
+    if (c.tipo === 'opcion') {
+        return (
+            <Select label={etiqueta} value={String(valor ?? '')} disabled={bloqueado} helperText={ayuda}
+                options={(c.opciones || []).map(o => ({ value: String(o ?? ''), label: o === '' || o === null ? 'Nada' : String(o) }))}
+                onChange={e => onChange(e.target.value)} />
+        );
+    }
+    if (c.tipo === 'entero') {
+        return (
+            <Input label={etiqueta} type="number" inputMode="numeric" step={1} min={c.min} max={c.max} disabled={bloqueado}
+                value={valor === null || valor === undefined ? '' : String(valor)} helperText={problema ? undefined : ayuda} error={problema || undefined}
+                onChange={e => onChange(e.target.value === '' ? null : Number(e.target.value))} />
+        );
+    }
+    const largo = typeof valor === 'string' ? [...valor].length : 0;
+    return (
+        <Input label={etiqueta} value={typeof valor === 'string' ? valor : ''} disabled={bloqueado} maxLength={c.max}
+            helperText={problema ? undefined : [ayuda, c.max ? `${largo}/${c.max}` : null].filter(Boolean).join(' · ')}
+            error={problema || undefined} onChange={e => onChange(e.target.value)} />
+    );
+};
+
+export default TextosSitio;

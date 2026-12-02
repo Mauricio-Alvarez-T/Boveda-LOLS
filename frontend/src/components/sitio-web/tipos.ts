@@ -194,6 +194,8 @@ export interface CambiosPublicacion {
     mantienen: (ItemObra & { faltantes?: Faltante[] })[];
     excluidas: (ItemObra & { motivo: 'faltan_datos' | 'foto_rechazada'; faltantes?: Faltante[] })[];
     iguales: number;
+    /** Etapa B: textos del sitio que cambian y los que mantienen lo publicado (borrador a medias). */
+    documentos?: { cambiados: { clave: string; titulo: string }[]; mantienen: { clave: string; titulo: string }[] };
 }
 
 /** GET /publicacion/previa (sin GitHub). */

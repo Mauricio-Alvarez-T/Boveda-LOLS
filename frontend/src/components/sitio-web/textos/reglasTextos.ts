@@ -1,0 +1,118 @@
+/**
+ * Textos del sitio (Etapa B, mig 166): el formulario de cada documento sale del contrato que publica lols.cl
+ * (src/esquemas/sitio.schema.json, JSON Schema de zod). Aquí, puro y probado (reglasTextos.test.ts):
+ *   · `camposDe`: las hojas del esquema como campos del formulario, en orden y agrupados;
+ *   · `leer` / `escribir`: punteros JSON («/cifras/0/valor»);
+ *   · `cambiosEntre`: lo que se manda a PUT /documentos/:clave ({ ruta, antes, despues } por campo cambiado).
+ * El backend valida todo de nuevo (utils/esquemaJson.js): esto solo arma la pantalla y ayuda antes de guardar.
+ */
+
+export type EsquemaJson = {
+    type?: string | string[];
+    title?: string;
+    description?: string;
+    properties?: Record<string, EsquemaJson>;
+    required?: string[];
+    prefixItems?: EsquemaJson[];
+    items?: EsquemaJson | false;
+    enum?: (string | number | boolean | null)[];
+    minLength?: number;
+    maxLength?: number;
+    minimum?: number;
+    maximum?: number;
+    pattern?: string;
+    'x-formato'?: string;
+    'x-permiso'?: string;
+};
+
+export type Valor = string | number | boolean | null;
+
+export type CampoTexto = {
+    puntero: string;
+    titulo: string;
+    ayuda?: string;
+    /** Título del grupo (objeto o tupla) que lo contiene, si no es la raíz. */
+    grupo?: string;
+    tipo: 'texto' | 'entero' | 'booleano' | 'opcion';
+    opciones?: Valor[];
+    max?: number;
+    min?: number;
+    patron?: string;
+    obligatorio: boolean;
+    /** `x-permiso: "administrar"`: lo cambia solo quien tiene sitio_web.administrar. */
+    admin: boolean;
+};
+
+const escapar = (k: string) => k.replace(/~/g, '~0').replace(/\//g, '~1');
+const tipoDe = (s: EsquemaJson) => (Array.isArray(s.type) ? s.type.find(t => t !== 'null') : s.type);
+
+/** Las hojas del esquema de un documento, en el orden del contrato. */
+export function camposDe(esquema: EsquemaJson): CampoTexto[] {
+    const out: CampoTexto[] = [];
+    const visitar = (s: EsquemaJson, puntero: string, grupo: string | undefined, obligatorio: boolean, admin: boolean) => {
+        const esAdmin = admin || s['x-permiso'] === 'administrar';
+        const t = tipoDe(s);
+        if (t === 'object' && s.properties) {
+            const g = puntero ? s.title || grupo : grupo;
+            for (const [k, sub] of Object.entries(s.properties)) visitar(sub, `${puntero}/${escapar(k)}`, g, (s.required || []).includes(k), esAdmin);
+            return;
+        }
+        if (t === 'array' && s.prefixItems) {
+            s.prefixItems.forEach((sub, i) => visitar(sub, `${puntero}/${i}`, sub.title || s.title || grupo, true, esAdmin));
+            return;
+        }
+        const base = { puntero, titulo: s.title || puntero, ayuda: s.description, grupo, obligatorio, admin: esAdmin };
+        if (s.enum) out.push({ ...base, tipo: 'opcion', opciones: s.enum });
+        else if (t === 'integer' || t === 'number') out.push({ ...base, tipo: 'entero', min: s.minimum, max: s.maximum });
+        else if (t === 'boolean') out.push({ ...base, tipo: 'booleano' });
+        else out.push({ ...base, tipo: 'texto', max: s.maxLength, patron: s.pattern });
+    };
+    visitar(esquema, '', undefined, true, false);
+    return out;
+}
+
+const partes = (puntero: string) => puntero.slice(1).split('/').map(p => p.replace(/~1/g, '/').replace(/~0/g, '~'));
+
+export function leer(valor: unknown, puntero: string): Valor | undefined {
+    let v: unknown = valor;
+    for (const p of partes(puntero)) {
+        if (v === null || typeof v !== 'object' || !Object.prototype.hasOwnProperty.call(v, p)) return undefined;
+        v = (v as Record<string, unknown>)[p];
+    }
+    return v as Valor;
+}
+
+export function escribir<T>(valor: T, puntero: string, nuevo: Valor): T {
+    const raiz = structuredClone(valor ?? {}) as Record<string, unknown>;
+    const ps = partes(puntero);
+    let v: Record<string, unknown> = raiz;
+    ps.slice(0, -1).forEach((p, i) => {
+        if (v[p] === null || typeof v[p] !== 'object') v[p] = /^\d+$/.test(ps[i + 1]) ? [] : {};
+        v = v[p] as Record<string, unknown>;
+    });
+    v[ps[ps.length - 1]] = nuevo;
+    return raiz as T;
+}
+
+/** Los cambios de `borrador` contra `original` (lo guardado), solo en los campos del formulario. */
+export function cambiosEntre(original: unknown, borrador: unknown, campos: CampoTexto[]) {
+    return campos
+        .map(c => ({ ruta: c.puntero, antes: leer(original, c.puntero) ?? null, despues: leer(borrador, c.puntero) ?? null }))
+        .filter(c => c.antes !== c.despues);
+}
+
+/** Qué le pasa a un valor antes de guardarlo (la misma regla que el backend, para avisar al escribir). */
+export function problemaDe(c: CampoTexto, v: Valor | undefined): string | null {
+    if (v === undefined || v === null || v === '') return c.obligatorio ? 'Falta (no sale al sitio hasta completarlo).' : null;
+    if (c.tipo === 'texto' && typeof v === 'string') {
+        if (/[\r\n]/.test(v) || v !== v.trim()) return 'Una sola línea, sin espacios al principio ni al final.';
+        if (c.max && [...v].length > c.max) return `Máximo ${c.max} caracteres.`;
+        if (c.patron && !new RegExp(c.patron).test(v)) return 'No tiene el formato pedido.';
+    }
+    if (c.tipo === 'entero') {
+        if (typeof v !== 'number' || !Number.isInteger(v)) return 'Tiene que ser un número entero.';
+        if (c.min !== undefined && v < c.min) return `Mínimo ${c.min}.`;
+        if (c.max !== undefined && v > c.max) return `Máximo ${c.max}.`;
+    }
+    return null;
+}

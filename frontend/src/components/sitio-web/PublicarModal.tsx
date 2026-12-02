@@ -160,6 +160,9 @@ export const PublicarModal: React.FC<Props> = ({ modo, urlSitio, onClose, onPubl
 
                                 <ListaObras titulo="Nuevas en el sitio" obras={previa.cambios.nuevas} />
                                 <ListaObras titulo="Con cambios" obras={previa.cambios.cambiadas} />
+                                <ListaObras titulo="Textos del sitio con cambios" obras={(previa.cambios.documentos?.cambiados || []).map(d => ({ slug: d.clave, nombre: d.titulo }))} />
+                                <ListaObras titulo="Textos que mantienen lo publicado" tono="aviso"
+                                    obras={(previa.cambios.documentos?.mantienen || []).map(d => ({ slug: d.clave, nombre: d.titulo, nota: 'Les falta completar campos' }))} />
                                 <ListaObras titulo="Se retiran del sitio" tono="aviso" obras={previa.cambios.retiradas} />
                                 <ListaObras titulo="Mantienen la versión publicada" tono="aviso"
                                     obras={previa.cambios.mantienen.map(o => ({ ...o, nota: faltaTexto(o.faltantes) ? `Le falta: ${faltaTexto(o.faltantes)}` : null }))} />
@@ -203,6 +206,7 @@ const Resultado: React.FC<{ r: ResultadoPublicacion; urlSitio: string; onVerPubl
         interrumpida: 'No se publicó',
     }[r.estado];
     const n = r.cambios.nuevas.length + r.cambios.cambiadas.length + r.cambios.retiradas.length;
+    const textos = r.cambios.documentos?.cambiados.length || 0;
     return (
         <div className="flex flex-col gap-4">
             <div className="flex items-center gap-3">
@@ -210,7 +214,7 @@ const Resultado: React.FC<{ r: ResultadoPublicacion; urlSitio: string; onVerPubl
                 <div className="min-w-0">
                     <p className="text-base font-semibold text-brand-dark">{titulo}</p>
                     <p className="text-sm text-muted-foreground">
-                        {r.estado === 'ok' && `${n} obra${n === 1 ? '' : 's'} con cambios · ${r.archivos.escribir + r.archivos.borrar} archivo${r.archivos.escribir + r.archivos.borrar === 1 ? '' : 's'}. El sitio se actualiza en unos 5 a 10 minutos.`}
+                        {r.estado === 'ok' && `${n} obra${n === 1 ? '' : 's'} con cambios${textos ? ` · ${textos} texto${textos === 1 ? '' : 's'}` : ''} · ${r.archivos.escribir + r.archivos.borrar} archivo${r.archivos.escribir + r.archivos.borrar === 1 ? '' : 's'}. El sitio se actualiza en unos 5 a 10 minutos.`}
                         {r.estado === 'simulada' && 'No se publicó nada. Descarga el paquete para revisar los archivos.'}
                         {r.estado === 'sin_cambios' && 'El sitio ya muestra lo que hay aquí.'}
                         {(r.estado === 'error' || r.estado === 'interrumpida') && (r.error_codigo && TEXTO_CODIGO[r.error_codigo] ? TEXTO_CODIGO[r.error_codigo] : 'Revisa el detalle.')}

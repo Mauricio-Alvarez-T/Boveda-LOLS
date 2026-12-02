@@ -1,0 +1,43 @@
+{
+  "ubicacion": "Santiago, Chile",
+  "manifiesto": [
+    {
+      "texto": "Construcción, montaje industrial y electricidad.",
+      "resalte": "Construcción"
+    },
+    {
+      "texto": "Desde 1995, en Santiago.",
+      "resalte": "1995"
+    },
+    {
+      "texto": "Con 200 trabajadores y equipos propios.",
+      "resalte": "equipos propios"
+    }
+  ],
+  "cifras": [
+    {
+      "valor": 30,
+      "prefijo": "+",
+      "sufijo": "",
+      "etiqueta": "años de trayectoria, desde 1995"
+    },
+    {
+      "valor": 70,
+      "prefijo": "",
+      "sufijo": "+",
+      "etiqueta": "obras ejecutadas"
+    },
+    {
+      "valor": 200,
+      "prefijo": "",
+      "sufijo": "",
+      "etiqueta": "trabajadores"
+    }
+  ],
+  "titulos": {
+    "enObra": "En obra ahora",
+    "confianza": "Han confiado en nosotros",
+    "proximos": "Próximos proyectos",
+    "servicios": "Servicios"
+  }
+}
