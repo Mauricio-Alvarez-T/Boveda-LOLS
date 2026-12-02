@@ -115,10 +115,13 @@ describe('documentosLotes.flujo', () => {
         expect(firm[1][0]).toBe('2026-10-19');
     });
 
+    // La app se carga fuera del test (como el resto de los archivos): cargarla dentro gastaba los 5 s del
+    // límite de jest cuando corre toda la batería y el test fallaba por tiempo, no por la ruta.
+    const request = require('supertest');
+    const app = require('../index');
+    const jwt = require('jsonwebtoken');
+
     test('la ruta exige registrar (el portador no la ve)', async () => {
-        const request = require('supertest');
-        const app = require('../index');
-        const jwt = require('jsonwebtoken');
         const token = jwt.sign({ id: 7, email: 'j@lols.cl', rol_id: 2, rv: 1, p: ['documentos.entrega.portar'] }, process.env.JWT_SECRET || 'secret');
         jest.useRealTimers();
         const res = await request(app).get('/api/documentos-lotes/flujo').set('Authorization', `Bearer ${token}`);
