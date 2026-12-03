@@ -51,7 +51,9 @@ export const ImportarObrasModal: React.FC<{ modo: ModoSitio; repo: string; onClo
                 cuerpo = new FormData();
                 cuerpo.append('paquete', zip, 'lols-cl.zip');
             }
-            const res = await api.post<{ data: ResultadoImportar }>('/sitio-web/publicaciones/importar', cuerpo, { timeout: TIMEOUT_PUBLICAR_MS });
+            // Con ZIP, multipart explícito: si no, axios convierte el FormData en JSON (api.ts trae application/json por defecto).
+            const res = await api.post<{ data: ResultadoImportar }>('/sitio-web/publicaciones/importar', cuerpo,
+                { timeout: TIMEOUT_PUBLICAR_MS, ...(cuerpo instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : {}) });
             setResultado(res.data.data);
             onImportado();
         } catch (e) {

@@ -443,7 +443,8 @@ export const SubirFoto: React.FC<{ destino: DestinoSubida; puedePublicar: boolea
             for (const [k, v] of Object.entries(destino.campos ?? {})) fd.append(k, v);
             fd.append('alt', alt.trim());
             fd.append('sin_personas', 'true');
-            await api.post(destino.url, fd);
+            // Sin este encabezado, axios convierte el FormData en JSON (api.ts trae application/json por defecto) y la foto no llega.
+            await api.post(destino.url, fd, { headers: { 'Content-Type': 'multipart/form-data' } });
             toast.success(puedePublicar ? destino.okPublica : destino.okEdita);
             quitar();
             setAlt('');

@@ -43,7 +43,9 @@ export const ImportarTextosModal: React.FC<{ modo: ModoSitio; repo: string; onCl
         try {
             let cuerpo: FormData | Record<string, never> = {};
             if (simulacion && zip) { cuerpo = new FormData(); cuerpo.append('paquete', zip, 'lols-cl.zip'); }
-            const res = await api.post<{ data: Resultado }>('/sitio-web/documentos/importar', cuerpo, { timeout: TIMEOUT_PUBLICAR_MS });
+            // Con ZIP, multipart explícito: si no, axios convierte el FormData en JSON (api.ts trae application/json por defecto).
+            const res = await api.post<{ data: Resultado }>('/sitio-web/documentos/importar', cuerpo,
+                { timeout: TIMEOUT_PUBLICAR_MS, ...(cuerpo instanceof FormData ? { headers: { 'Content-Type': 'multipart/form-data' } } : {}) });
             setResultado(res.data.data);
             onImportado();
         } catch (e) {
