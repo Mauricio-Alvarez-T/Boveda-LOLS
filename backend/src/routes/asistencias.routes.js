@@ -6,16 +6,11 @@ const logger = require('../utils/logger-structured');
 const validateBody = require('../middleware/validateBody');
 const asistenciaSchemas = require('../schemas/asistencias.schema');
 const uploadJustificativos = require('../middleware/upload-justificativos');
-const db = require('../config/db');
 const { bloquearDiasPasados, fechasDeRegistros, fechaDelCuerpo } = require('../middleware/diaCerrado');
 
 // Día cerrado (Marcos 2026-11-18): sin `asistencia.dias_pasados`, solo se escribe la asistencia de hoy o adelante.
 const diaCerradoRegistros = bloquearDiasPasados(fechasDeRegistros);
 const diaCerradoCuerpo = bloquearDiasPasados(fechaDelCuerpo);
-const diaCerradoFila = bloquearDiasPasados(async (req) => {
-    const [filas] = await db.query("SELECT DATE_FORMAT(fecha, '%Y-%m-%d') AS fecha FROM asistencias WHERE id = ?", [req.params.id]);
-    return filas.map(f => f.fecha);
-});
 
 /**
  * RUTAS DE EXPORTACIÓN (Poner arriba para evitar conflictos)
@@ -56,15 +51,6 @@ router.get('/estados', auth, async (req, res, next) => {
     } catch (err) { next(err); }
 });
 
-// Batch upsert multi-obra / multi-fecha (usado por "Repetir día anterior" y futuras cargas masivas)
-router.post('/batch', auth, checkPermission('asistencia.guardar'), validateBody(asistenciaSchemas.batch, { strip: true }), diaCerradoRegistros, async (req, res, next) => {
-    try {
-        const { registros } = req.body;
-        const result = await asistenciaService.batchSave(registros, req.user.id, req);
-        res.status(201).json({ data: result });
-    } catch (err) { next(err); }
-});
-
 // Bulk create/update
 router.post('/bulk/:obra_id', auth, checkPermission('asistencia.guardar'), validateBody(asistenciaSchemas.bulk, { strip: true }), diaCerradoRegistros, async (req, res, next) => {
     try {
@@ -101,59 +87,11 @@ router.get('/obra/:obraId', auth, checkPermission('asistencia.ver'), async (req,
     } catch (err) { next(err); }
 });
 
-// Daily summary/KPIs for an obra
-router.get('/resumen/:obraId', auth, checkPermission('asistencia.ver'), async (req, res, next) => {
-    try {
-        const { obraId } = req.params;
-        const { fecha } = req.query;
-        if (!fecha) {
-            return res.status(400).json({ error: 'Parámetro fecha es requerido (?fecha=YYYY-MM-DD)' });
-        }
-        const result = await asistenciaService.getResumenDiario(obraId, fecha);
-        res.json({ data: result });
-    } catch (err) { next(err); }
-});
-
-// Update with audit log
-router.put('/:id', auth, checkPermission('asistencia.guardar'), validateBody(asistenciaSchemas.actualizar, { strip: true }), diaCerradoFila, async (req, res, next) => {
-    try {
-        const result = await asistenciaService.update(req.params.id, req.body, req.user.id);
-        res.json(result);
-    } catch (err) { next(err); }
-});
-
 // Report
 router.get('/reporte', auth, checkPermission('asistencia.ver'), async (req, res, next) => {
     try {
         const result = await asistenciaService.getReporte(req.query);
         res.json(result);
-    } catch (err) { next(err); }
-});
-
-// Audit log for a specific attendance record
-router.get('/log/:asistenciaId', auth, checkPermission('asistencia.ver'), async (req, res, next) => {
-    try {
-        const result = await asistenciaService.getLog(req.params.asistenciaId);
-        res.json({ data: result });
-    } catch (err) { next(err); }
-});
-
-// Schedule configuration
-router.get('/horarios/:obraId', auth, checkPermission('asistencia.horarios.ver'), async (req, res, next) => {
-    try {
-        const result = await asistenciaService.getHorarios(req.params.obraId);
-        res.json({ data: result });
-    } catch (err) { next(err); }
-});
-
-router.post('/horarios/:obraId', auth, checkPermission('asistencia.horarios.editar'), validateBody(asistenciaSchemas.guardarHorarios, { strip: true }), async (req, res, next) => {
-    try {
-        const { horarios } = req.body;
-        if (!horarios || !Array.isArray(horarios)) {
-            return res.status(400).json({ error: 'horarios[] es requerido' });
-        }
-        const result = await asistenciaService.saveHorarios(req.params.obraId, horarios);
-        res.json({ data: result });
     } catch (err) { next(err); }
 });
 

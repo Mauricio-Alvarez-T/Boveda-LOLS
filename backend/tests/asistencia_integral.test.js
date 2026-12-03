@@ -363,34 +363,6 @@ describe('Consultas de Asistencia', () => {
         expect(res.body.error).toContain('fecha');
     });
 
-    test('GET /api/asistencias/resumen/1?fecha=2025-03-03 → KPIs diarios', async () => {
-        db.query
-            .mockResolvedValueOnce([[]])  // feriados
-            .mockResolvedValueOnce([[
-                { nombre: 'Presente', codigo: 'A', color: '#00A651', es_presente: 1, cantidad: 15 },
-                { nombre: 'Falta', codigo: 'F', color: '#FF3B30', es_presente: 0, cantidad: 3 }
-            ]])
-            .mockResolvedValueOnce([[{ total_horas_extra: 8.5 }]]);
-
-        const res = await request(app)
-            .get('/api/asistencias/resumen/1?fecha=2025-03-03')
-            .set('Authorization', `Bearer ${fullToken}`);
-
-        expect(res.status).toBe(200);
-        expect(res.body.data.total_trabajadores).toBe(18);
-        expect(res.body.data.presentes).toBe(15);
-        expect(res.body.data.porcentaje_asistencia).toBe(83); // Math.round(15/18*100)
-        expect(res.body.data.total_horas_extra).toBe(8.5);
-    });
-
-    test('GET /api/asistencias/resumen/1 → 400 sin fecha', async () => {
-        const res = await request(app)
-            .get('/api/asistencias/resumen/1')
-            .set('Authorization', `Bearer ${fullToken}`);
-
-        expect(res.status).toBe(400);
-    });
-
     test('GET /api/asistencias/estados → listar estados activos', async () => {
         db.query.mockResolvedValueOnce([[
             { id: 1, nombre: 'Asiste', codigo: 'A', color: '#00A651', activo: 1, es_presente: 1 },
@@ -416,73 +388,6 @@ describe('Consultas de Asistencia', () => {
             .set('Authorization', `Bearer ${fullToken}`);
 
         expect(res.status).toBe(200);
-    });
-});
-
-
-// ══════════════════════════════════════════════════
-//  3. ACTUALIZACIÓN INDIVIDUAL (PUT)
-// ══════════════════════════════════════════════════
-describe('Actualización Individual de Asistencia', () => {
-    beforeEach(() => {
-        jest.clearAllMocks();
-        const conn = {
-            beginTransaction: jest.fn(),
-            // Default con affectedRows: cubre el DELETE de limpieza de duplicados
-            // cross-obra (regla "fila vigente") sin agotar las cadenas Once.
-            query: jest.fn().mockResolvedValue([{ affectedRows: 0 }]),
-            commit: jest.fn(),
-            rollback: jest.fn(),
-            release: jest.fn()
-        };
-        db.getConnection.mockResolvedValue(conn);
-    });
-
-    test('PUT /api/asistencias/1 → actualizar con log de auditoría', async () => {
-        const conn = await db.getConnection();
-        conn.query
-            .mockResolvedValueOnce([[{
-                id: 1, estado_id: 1, tipo_ausencia_id: null,
-                observacion: null, hora_entrada: '08:00', hora_salida: '17:00',
-                horas_extra: 0,
-                hora_colacion_inicio: null, hora_colacion_fin: null
-            }]])
-            .mockResolvedValueOnce([{ affectedRows: 1 }])  // INSERT log
-            .mockResolvedValueOnce([{ affectedRows: 1 }])  // INSERT log (hora_salida)
-            .mockResolvedValueOnce([{ affectedRows: 1 }]); // UPDATE asistencias
-
-        const res = await request(app)
-            .put('/api/asistencias/1')
-            .set('Authorization', `Bearer ${fullToken}`)
-            .send({ estado_id: 2, hora_salida: '18:00' });
-
-        expect(res.status).toBe(200);
-        expect(res.body.id).toBe('1');
-        expect(conn.commit).toHaveBeenCalled();
-    });
-
-    test('PUT /api/asistencias/999 → 404 si no existe', async () => {
-        const conn = await db.getConnection();
-        conn.query.mockResolvedValueOnce([[]]);  // no existe
-
-        const res = await request(app)
-            .put('/api/asistencias/999')
-            .set('Authorization', `Bearer ${fullToken}`)
-            .send({ estado_id: 2 });
-
-        expect(res.status).toBe(404);
-        expect(conn.rollback).toHaveBeenCalled();
-    });
-
-    test('PUT /api/asistencias/1 → whitelist rechaza campos peligrosos', async () => {
-        const conn = await db.getConnection();
-        // No hay campos válidos después del filtro → 400
-        const res = await request(app)
-            .put('/api/asistencias/1')
-            .set('Authorization', `Bearer ${fullToken}`)
-            .send({ registrado_por: 999, trabajador_id: 666, fecha: '2020-01-01' });
-
-        expect(res.status).toBe(400);
     });
 });
 
@@ -797,63 +702,6 @@ describe('Alertas de Faltas', () => {
 
 
 // ══════════════════════════════════════════════════
-//  7. HORARIOS
-// ══════════════════════════════════════════════════
-describe('Configuración de Horarios', () => {
-    beforeEach(() => {
-        jest.clearAllMocks();
-        const conn = {
-            beginTransaction: jest.fn(),
-            query: jest.fn().mockResolvedValue([{ affectedRows: 1 }]),
-            commit: jest.fn(),
-            rollback: jest.fn(),
-            release: jest.fn()
-        };
-        db.getConnection.mockResolvedValue(conn);
-    });
-
-    test('GET /api/asistencias/horarios/1 → listar horarios', async () => {
-        db.query.mockResolvedValueOnce([[
-            { dia_semana: 'lun', hora_entrada: '08:00', hora_salida: '18:00', colacion_minutos: 60 }
-        ]]);
-
-        const horariosToken = makeToken(['asistencia.horarios.ver']);
-        const res = await request(app)
-            .get('/api/asistencias/horarios/1')
-            .set('Authorization', `Bearer ${horariosToken}`);
-
-        expect(res.status).toBe(200);
-    });
-
-    test('POST /api/asistencias/horarios/1 → guardar horarios (upsert)', async () => {
-        const horariosToken = makeToken(['asistencia.horarios.editar']);
-        const res = await request(app)
-            .post('/api/asistencias/horarios/1')
-            .set('Authorization', `Bearer ${horariosToken}`)
-            .send({
-                horarios: [
-                    { dia_semana: 'lun', hora_entrada: '08:00', hora_salida: '18:00', colacion_minutos: 60 },
-                    { dia_semana: 'mar', hora_entrada: '08:00', hora_salida: '18:00', colacion_minutos: 60 }
-                ]
-            });
-
-        expect(res.status).toBe(200);
-        expect(res.body.data.saved).toBe(2);
-    });
-
-    test('POST /api/asistencias/horarios/1 → 400 sin horarios[]', async () => {
-        const horariosToken = makeToken(['asistencia.horarios.editar']);
-        const res = await request(app)
-            .post('/api/asistencias/horarios/1')
-            .set('Authorization', `Bearer ${horariosToken}`)
-            .send({});
-
-        expect(res.status).toBe(400);
-    });
-});
-
-
-// ══════════════════════════════════════════════════
 //  8. EXPORTACIÓN Y TOKENS PÚBLICOS
 // ══════════════════════════════════════════════════
 describe('Exportación y Tokens Públicos', () => {
@@ -958,15 +806,6 @@ describe('Permisos RBAC — Asistencia', () => {
         expect(res.status).toBe(403);
     });
 
-    test('PUT /api/asistencias/1 → 403 sin asistencia.guardar', async () => {
-        const res = await request(app)
-            .put('/api/asistencias/1')
-            .set('Authorization', `Bearer ${viewOnlyToken}`)
-            .send({ estado_id: 2 });
-
-        expect(res.status).toBe(403);
-    });
-
     test('GET /api/asistencias/obra/1?fecha=2025-03-03 → 403 sin asistencia.ver', async () => {
         const res = await request(app)
             .get('/api/asistencias/obra/1?fecha=2025-03-03')
@@ -1014,9 +853,7 @@ describe('Seguridad General — Asistencia', () => {
     test('Todos los endpoints protegidos requieren token', async () => {
         const endpoints = [
             { method: 'get', url: '/api/asistencias/obra/1?fecha=2025-03-03' },
-            { method: 'get', url: '/api/asistencias/resumen/1?fecha=2025-03-03' },
             { method: 'post', url: '/api/asistencias/bulk/1' },
-            { method: 'put', url: '/api/asistencias/1' },
             { method: 'get', url: '/api/asistencias/reporte' },
             { method: 'get', url: '/api/asistencias/alertas/1?mes=3&anio=2025' },
             { method: 'post', url: '/api/asistencias/periodos' },
@@ -1028,6 +865,23 @@ describe('Seguridad General — Asistencia', () => {
         for (const ep of endpoints) {
             const res = await request(app)[ep.method](ep.url);
             expect(res.status).toBe(401);
+        }
+    });
+
+    test('los accesos retirados el 03-12-2026 ya no existen (404 con sesión válida)', async () => {
+        const retirados = [
+            ['post', '/api/asistencias/batch'],
+            ['put', '/api/asistencias/1'],
+            ['get', '/api/asistencias/resumen/1?fecha=2025-03-03'],
+            ['get', '/api/asistencias/log/1'],
+            ['get', '/api/asistencias/horarios/1'],
+            ['post', '/api/asistencias/horarios/1'],
+            ['get', '/api/config-horarios'],
+            ['post', '/api/config-horarios'],
+        ];
+        for (const [metodo, url] of retirados) {
+            const res = await request(app)[metodo](url).set('Authorization', `Bearer ${fullToken}`).send({});
+            expect([metodo, url, res.status]).toEqual([metodo, url, 404]);
         }
     });
 });

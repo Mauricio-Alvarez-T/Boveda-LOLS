@@ -49,7 +49,7 @@ Cada estado tiene 2 flags con semántica DISTINTA:
   pasen asistencia si se olvidaron cualquier día del mes»; solo días del **mes en curso**: un mes anterior ya cerró
   para la nómina y queda para RR.HH.). Ambos van aparte de los escalones de la matriz de Roles (marca «delicado»: no
   se regalan al subir de nivel); se dan o quitan en Configuración. El servidor lo hace cumplir en `/bulk`,
-  `/batch`, `PUT /:id` (la fecha de esa fila), `/borrar-dia` y `/traslado-obra` (`middleware/diaCerrado.js`, 403
+  `/borrar-dia` y `/traslado-obra` (`middleware/diaCerrado.js`, 403
   `codigo: 'DIA_CERRADO'` con el día). Los **períodos** (licencias, vacaciones) no cambian: se siguen ingresando hacia
   atrás. En pantalla (`AttendanceDailyTab`, `utils/fechaChile.diaCerradoPara`): si no puede, el día se ve con «Este
   día ya cerró… avísele a RR.HH.» (o «Es de un mes que ya cerró…» para el jefe de obra), los estados y campos
@@ -177,7 +177,7 @@ octubre). `obras.asistencia_desde` con `participa_asistencia = 1`:
 - **vacía = «En preparación»**: la obra existe (Inventario, hormigón, herramientas) pero todavía no hay gente
   trabajando; **no avisa días sin lista**. Toda obra nueva parte así (formulario de obra).
 - **con fecha = «Pasa lista desde»** ese día: desde ahí cuenta para obras sin lista, la campana y el recordatorio.
-- **Se pone sola**: el día que se guarda la **primera lista** de una obra en preparación (`/bulk` y `/batch`,
+- **Se pone sola**: el día que se guarda la **primera lista** de una obra en preparación (`/bulk`,
   `asistencia.service._marcarInicioAsistencia`, después del commit; solo si está vacía — una fecha puesta a mano no
   se toca).
 - **A mano** (`obras.editar`): chip «Asis» de Configuración → Obras («Asis · desde 16 nov», «Asis · preparando»,
@@ -418,3 +418,11 @@ Regla jefatura 2026-08-17: los pagos SIEMPRE se calculan base 30 — mes de 31 s
   molestando»); el cartel solo sale al tocar WhatsApp. Lógica: `estadoBotonGuardar` (`listaGuardada.ts`, con test).
   Reemplaza la luz ámbar de «falta guardar» (`ui/AvisoPendiente`, 2026-10-20). Los permisos de días pasados no cambian
   (jefes de obra siguen con los días del mes en curso, mig 155: Marcos no lo decidió).
+
+## Accesos retirados (03-12-2026, simplificación)
+
+Sin llamador en el frontend (ni en develop ni en main) y retirados: `POST /asistencias/batch`, `PUT /asistencias/:id`
+(con su `log_asistencia`, que nadie más escribe), `GET /asistencias/resumen/:obraId`, `GET /asistencias/log/:id`,
+`GET|POST /asistencias/horarios/:obraId` (los horarios van por `/config-horarios/obra/:id`) y `GET|POST /config-horarios/`
+(config global en `configuracion_asistencia`, sin pantalla). Las tablas no se tocaron. `bulkCreate` conserva la rama
+`obraId === 'ALL'` (la usaba `/batch`). Si algo externo los llamaba, ahora recibe 404.
