@@ -1,0 +1,35 @@
+{
+  "revisada": false,
+  "secciones": [
+    {
+      "titulo": "Quién es responsable de sus datos",
+      "parrafos": [
+        "{empresa} es responsable de los datos personales que usted entrega a través de este sitio."
+      ]
+    },
+    {
+      "titulo": "Qué datos recogemos",
+      "parrafos": [
+        "Solo los que usted entrega en el formulario de contacto: nombre, empresa, correo, teléfono, los datos de su proyecto (servicio, dirección, superficie, tipo de terreno, etapa y fecha de inicio), su mensaje y las fotos o planos que adjunte. Si postula a un trabajo, los datos de su postulación: nombre, teléfono, correo, comuna, experiencia, sus respuestas sobre el cargo y su CV."
+      ]
+    },
+    {
+      "titulo": "Para qué los usamos",
+      "parrafos": [
+        "Para responder su solicitud y, si corresponde, preparar una cotización; y, en las postulaciones, solo para nuestros procesos de selección de personal. No los usamos para otros fines ni los compartimos con terceros."
+      ]
+    },
+    {
+      "titulo": "Cuánto tiempo los guardamos",
+      "parrafos": [
+        "Mientras dure la gestión de su solicitud y el plazo que exija la ley. Luego se eliminan."
+      ]
+    },
+    {
+      "titulo": "Sus derechos",
+      "parrafos": [
+        "Puede pedir acceso, rectificación, supresión u oposición al uso de sus datos, y la portabilidad de estos, escribiendo a nuestro correo de contacto."
+      ]
+    }
+  ]
+}

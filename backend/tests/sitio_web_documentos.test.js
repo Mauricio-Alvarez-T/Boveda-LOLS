@@ -153,6 +153,31 @@ describe('importar textos', () => {
         expect(JSON.parse(enRepo(gh, 'src/content/sitio/equipamiento.json')).categorias.vehiculos.items).toEqual(['Camión pluma', ...antes.slice(1), 'Grúa móvil']);
     });
 
+    test('bloque 6: privacidad — solo administrar; las secciones (lista de objetos) se escriben enteras o un campo de una', async () => {
+        const gh = await prodDeHoy();
+        gh.empujar({ 'src/content/sitio/privacidad.json': DOC('privacidad') });
+        expect((await pub.importarTextos({ userId: 5, ...op(gh) })).importados).toContain('privacidad');
+        const antes = JSON.parse(DOC('privacidad')).secciones;
+        const nueva = [...antes, { titulo: 'Seguridad', parrafos: ['{empresa} protege sus datos.'] }];
+        await expect(docs.guardar(null, { clave: 'privacidad', cambios: [{ ruta: '/secciones', antes, despues: nueva }] }, EDITOR))
+            .rejects.toMatchObject({ code: 'SITIO_WEB_SOLO_ADMINISTRAR' });
+        await expect(docs.guardar(null, { clave: 'privacidad', cambios: [{ ruta: '/secciones/0/titulo', antes: antes[0].titulo, despues: 'Otro' }] }, EDITOR))
+            .rejects.toMatchObject({ code: 'SITIO_WEB_SOLO_ADMINISTRAR' });
+        await docs.guardar(null, { clave: 'privacidad', cambios: [{ ruta: '/secciones', antes, despues: nueva }] }, ADMIN);
+        await docs.guardar(null, { clave: 'privacidad', cambios: [{ ruta: '/secciones/0/titulo', antes: antes[0].titulo, despues: 'Responsable' }] }, ADMIN);
+        // Solo {empresa} entre llaves; un párrafo con salto de línea tampoco; una sección sin párrafos tampoco.
+        const ahora = () => JSON.parse(doc('privacidad').borrador_json).secciones;
+        for (const mala of [{ titulo: 'X', parrafos: ['{rut} es el RUT.'] }, { titulo: 'X', parrafos: ['a\nb'] }, { titulo: 'X', parrafos: [] }, { titulo: 'X', parrafos: ['a'], extra: 1 }]) {
+            await expect(docs.guardar(null, { clave: 'privacidad', cambios: [{ ruta: '/secciones', antes: ahora(), despues: [...ahora(), mala] }] }, ADMIN))
+                .rejects.toMatchObject({ code: 'SITIO_WEB_VALOR_INVALIDO' });
+        }
+        await docs.guardar(null, { clave: 'privacidad', cambios: [{ ruta: '/revisada', antes: false, despues: true }] }, ADMIN);
+        expect((await pub.publicar({ userId: 5, ...op(gh) })).estado).toBe('ok');
+        const publicado = JSON.parse(enRepo(gh, 'src/content/sitio/privacidad.json'));
+        expect(publicado.revisada).toBe(true);
+        expect(publicado.secciones.map(x => x.titulo)).toEqual(['Responsable', ...antes.slice(1).map(x => x.titulo), 'Seguridad']);
+    });
+
     test('se puede importar después de una publicación real (a diferencia de las obras)', async () => {
         const gh = await prodDeHoy();
         db.tablas.sitio_obras.find(o => o.slug === 'maipu-40').titular = 'Locales y oficinas';

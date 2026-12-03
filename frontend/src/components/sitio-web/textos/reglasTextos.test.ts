@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { campoDePuntero, camposDe, cambiosEntre, escribir, leer, paraPuente, pendientesDe, problemaDe, type EsquemaJson } from './reglasTextos';
+import { campoDePuntero, camposDe, cambiosEntre, elementoVacio, escribir, leer, paraPuente, pendientesDe, problemaDe, type EsquemaJson, type Objeto } from './reglasTextos';
 
 // El contrato y los documentos reales de lols.cl (src/esquemas/sitio.schema.json, src/content/sitio/*.json).
 const fix = (f: string) => JSON.parse(fs.readFileSync(path.join(__dirname, '__fixtures__', f), 'utf8'));
@@ -163,5 +163,42 @@ describe('bloque 3a — fotos del sitio', () => {
         const p = paraPuente(campos, fotos, { editar: true, administrar: true });
         expect(p.max).toEqual({});
         expect(campoDePuntero(campos, '/servicios/electricidad')!.campo.tipo).toBe('medio');
+    });
+});
+
+describe('bloque 6 — privacidad (lista de objetos)', () => {
+    const campos = camposDe(contrato.documentos.privacidad);
+    const priv = fix('privacidad.json') as { revisada: boolean; secciones: Objeto[] };
+    const secciones = campos.find(c => c.puntero === '/secciones')!;
+    test('todo de administración; las secciones son UN campo «objetos» con título y párrafos', () => {
+        expect(campos.map(c => [c.puntero, c.tipo])).toEqual([['/revisada', 'booleano'], ['/secciones', 'objetos']]);
+        expect(campos.every(c => c.admin)).toBe(true);
+        expect(secciones).toMatchObject({ tituloItem: 'Sección', minItems: 1, maxItems: 20 });
+        expect(secciones.subcampos!.map(c => [c.puntero, c.tipo, c.max])).toEqual([['/titulo', 'texto', 100], ['/parrafos', 'lista', 1500]]);
+        expect(secciones.subcampos!.every(c => c.admin)).toBe(true);
+    });
+    test('problemas: sección sin título, sin párrafos, llaves que no son {empresa}', () => {
+        expect(problemaDe(secciones, priv.secciones as never)).toBeNull();
+        expect(problemaDe(secciones, [] as never)).toBe('Al menos 1 sección.');
+        const con = (s: Objeto) => [...priv.secciones, s] as never;
+        expect(problemaDe(secciones, con(elementoVacio(secciones)))).toMatch(/^Sección 6 · Título de la sección: Falta/);
+        expect(problemaDe(secciones, con({ titulo: 'X', parrafos: [] }))).toBe('Sección 6 · Párrafos: Al menos 1 ítem.');
+        expect(problemaDe(secciones, con({ titulo: 'X', parrafos: ['{rut} es el RUT.'] }))).toBe('Sección 6 · Párrafos: Ítem 1: No tiene el formato pedido.');
+        expect(problemaDe(secciones, con({ titulo: 'X', parrafos: ['{empresa} cuida sus datos.'] }))).toBeNull();
+    });
+    test('elementoVacio: título vacío y un párrafo vacío (el mínimo)', () => {
+        expect(elementoVacio(secciones)).toEqual({ titulo: '', parrafos: [''] });
+    });
+    test('cambios: la lista entera es UN cambio; el puente escribe títulos en el lugar; un toque adentro abre la lista', () => {
+        const b = escribir(priv, '/secciones/1/titulo', 'Qué datos pedimos');
+        expect(cambiosEntre(priv, b, campos)).toEqual([{ ruta: '/secciones', antes: priv.secciones, despues: b.secciones }]);
+        const p = paraPuente(campos, priv as never, { editar: true, administrar: false });
+        expect(Object.keys(p.max)).toEqual(priv.secciones.map((_, i) => `/secciones/${i}/titulo`));
+        expect(p.bloqueados).toEqual(Object.keys(p.max));
+        expect(paraPuente(campos, priv as never, { editar: true, administrar: true }).bloqueados).toEqual([]);
+        expect(campoDePuntero(campos, '/secciones/2/titulo')).toEqual({ campo: secciones, indice: 2 });
+        expect(campoDePuntero(campos, '/secciones/0/parrafos/0')).toEqual({ campo: secciones, indice: 0 });
+        expect(campoDePuntero(campos, '/secciones')).toEqual({ campo: secciones, indice: null });
+        expect(campoDePuntero(campos, '/seccionesX/0')).toBeNull();
     });
 });

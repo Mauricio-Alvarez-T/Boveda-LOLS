@@ -2063,6 +2063,815 @@
       ],
       "additionalProperties": false,
       "title": "Cargos (Trabaja con nosotros)"
+    },
+    "fotos": {
+      "type": "object",
+      "properties": {
+        "banners": {
+          "type": "object",
+          "properties": {
+            "servicios": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Banner de la página Servicios",
+              "description": "La foto ancha de arriba de la página Servicios. Al menos 1600 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 1600
+            },
+            "proyectos": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Banner de la página Proyectos",
+              "description": "La foto ancha de arriba de la página Proyectos. Al menos 1600 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 1600
+            },
+            "cotizar": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Banner de la página Cotizar",
+              "description": "La foto ancha de arriba de la página Cotizar. Al menos 1600 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 1600
+            },
+            "contacto": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Banner de la página Contacto",
+              "description": "La foto ancha de arriba de la página Contacto. Al menos 1600 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 1600
+            },
+            "privacidad": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Banner de la página Privacidad",
+              "description": "La foto ancha de arriba de la página Privacidad. Al menos 1600 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 1600
+            },
+            "error": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Banner de la página «no encontrada» (error 404)",
+              "description": "La foto ancha de arriba de la página «no encontrada» (error 404). Al menos 1600 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 1600
+            }
+          },
+          "required": [
+            "servicios",
+            "proyectos",
+            "cotizar",
+            "contacto",
+            "privacidad",
+            "error"
+          ],
+          "additionalProperties": false,
+          "title": "Banners de las páginas"
+        },
+        "servicios": {
+          "type": "object",
+          "properties": {
+            "construccion": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Construcción",
+              "description": "Va en el mosaico de servicios (Inicio y Servicios) y arriba de la página del servicio. Al menos 1600 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 1600
+            },
+            "montaje-industrial": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Montaje industrial",
+              "description": "Va en el mosaico de servicios (Inicio y Servicios) y arriba de la página del servicio. Al menos 1600 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 1600
+            },
+            "electricidad": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Electricidad",
+              "description": "Va en el mosaico de servicios (Inicio y Servicios) y arriba de la página del servicio. Al menos 1600 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 1600
+            }
+          },
+          "required": [
+            "construccion",
+            "montaje-industrial",
+            "electricidad"
+          ],
+          "additionalProperties": false,
+          "title": "Fotos de los servicios"
+        },
+        "equipamiento": {
+          "type": "object",
+          "properties": {
+            "alzaprimas": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Alzaprimas y vigas",
+              "description": "Foto de la categoría en el mosaico de Equipamiento (página Empresa). Al menos 800 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 800
+            },
+            "moldajes": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Moldajes",
+              "description": "Foto de la categoría en el mosaico de Equipamiento (página Empresa). Al menos 800 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 800
+            },
+            "andamios": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Andamios",
+              "description": "Foto de la categoría en el mosaico de Equipamiento (página Empresa). Al menos 800 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 800
+            },
+            "maquinaria": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Maquinaria",
+              "description": "Foto de la categoría en el mosaico de Equipamiento (página Empresa). Al menos 800 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 800
+            },
+            "vehiculos": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Vehículos",
+              "description": "Foto de la categoría en el mosaico de Equipamiento (página Empresa). Al menos 800 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 800
+            },
+            "seguridad": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Seguridad",
+              "description": "Foto de la categoría en el mosaico de Equipamiento (página Empresa). Al menos 800 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 800
+            }
+          },
+          "required": [
+            "alzaprimas",
+            "moldajes",
+            "andamios",
+            "maquinaria",
+            "vehiculos",
+            "seguridad"
+          ],
+          "additionalProperties": false,
+          "title": "Fotos del equipamiento"
+        },
+        "andamios": {
+          "type": "object",
+          "properties": {
+            "multidireccional": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Andamio tipo 1",
+              "description": "Foto del primer tipo de andamio, en el detalle de Andamios. Al menos 800 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 800
+            },
+            "saliente": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Andamio tipo 2",
+              "description": "Foto del segundo tipo de andamio, en el detalle de Andamios. Al menos 800 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 800
+            },
+            "movil": {
+              "type": "object",
+              "properties": {
+                "archivo": {
+                  "type": "string",
+                  "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+                  "title": "Archivo publicado"
+                },
+                "alt": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "title": "Qué se ve en la foto"
+                },
+                "ancho": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Ancho (px)"
+                },
+                "alto": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4000,
+                  "title": "Alto (px)"
+                }
+              },
+              "required": [
+                "archivo",
+                "alt",
+                "ancho",
+                "alto"
+              ],
+              "additionalProperties": false,
+              "title": "Andamio tipo 3",
+              "description": "Foto del tercer tipo de andamio, en el detalle de Andamios. Al menos 800 px de ancho.",
+              "x-formato": "medio",
+              "x-ancho-min": 800
+            }
+          },
+          "required": [
+            "multidireccional",
+            "saliente",
+            "movil"
+          ],
+          "additionalProperties": false,
+          "title": "Fotos de los tipos de andamio"
+        }
+      },
+      "required": [
+        "banners",
+        "servicios",
+        "equipamiento",
+        "andamios"
+      ],
+      "additionalProperties": false,
+      "title": "Fotos y banners"
+    },
+    "privacidad": {
+      "type": "object",
+      "properties": {
+        "revisada": {
+          "type": "boolean",
+          "title": "Texto revisado por quien ve lo legal",
+          "description": "Marcada: la página deja de mostrarse como borrador [PENDIENTE] y puede salir a lols.cl.",
+          "x-permiso": "administrar"
+        },
+        "secciones": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "titulo": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                "title": "Título de la sección",
+                "x-formato": "linea"
+              },
+              "parrafos": {
+                "minItems": 1,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1500,
+                  "pattern": "^(?:[^\\s{}]|\\{empresa\\})(?:(?:[^\\n\\r{}]|\\{empresa\\})*(?:[^\\s{}]|\\{empresa\\}))?$",
+                  "title": "Párrafo",
+                  "x-formato": "linea"
+                },
+                "title": "Párrafos",
+                "description": "Escribe {empresa} donde va la razón social: el sitio pone la de «Datos de la empresa»."
+              }
+            },
+            "required": [
+              "titulo",
+              "parrafos"
+            ],
+            "additionalProperties": false,
+            "title": "Sección"
+          },
+          "title": "Secciones",
+          "x-permiso": "administrar"
+        }
+      },
+      "required": [
+        "revisada",
+        "secciones"
+      ],
+      "additionalProperties": false,
+      "title": "Política de privacidad"
     }
   }
 }

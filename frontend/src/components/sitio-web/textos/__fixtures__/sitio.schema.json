@@ -2814,6 +2814,64 @@
       ],
       "additionalProperties": false,
       "title": "Fotos y banners"
+    },
+    "privacidad": {
+      "type": "object",
+      "properties": {
+        "revisada": {
+          "type": "boolean",
+          "title": "Texto revisado por quien ve lo legal",
+          "description": "Marcada: la página deja de mostrarse como borrador [PENDIENTE] y puede salir a lols.cl.",
+          "x-permiso": "administrar"
+        },
+        "secciones": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "titulo": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                "title": "Título de la sección",
+                "x-formato": "linea"
+              },
+              "parrafos": {
+                "minItems": 1,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1500,
+                  "pattern": "^(?:[^\\s{}]|\\{empresa\\})(?:(?:[^\\n\\r{}]|\\{empresa\\})*(?:[^\\s{}]|\\{empresa\\}))?$",
+                  "title": "Párrafo",
+                  "x-formato": "linea"
+                },
+                "title": "Párrafos",
+                "description": "Escribe {empresa} donde va la razón social: el sitio pone la de «Datos de la empresa»."
+              }
+            },
+            "required": [
+              "titulo",
+              "parrafos"
+            ],
+            "additionalProperties": false,
+            "title": "Sección"
+          },
+          "title": "Secciones",
+          "x-permiso": "administrar"
+        }
+      },
+      "required": [
+        "revisada",
+        "secciones"
+      ],
+      "additionalProperties": false,
+      "title": "Política de privacidad"
     }
   }
 }

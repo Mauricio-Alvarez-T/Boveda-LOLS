@@ -508,6 +508,17 @@ Además de las obras, la Bóveda edita **documentos** de lols.cl: un JSON por cl
   Si la Bóveda no tenía cambios pendientes (borrador = publicado), el borrador también toma lo del repo (el cambio a
   mano se respeta); si los tenía, manda la Bóveda y se avisa.
 
+- **Listas** (bloque 4 y 6): una lista de textos (`items` string) o una **lista de objetos** (`items` object, bloque 6:
+  las secciones de la privacidad) se guarda ENTERA como un solo cambio (`ruta` = la lista); un ítem o un campo de un
+  elemento (`/secciones/2/titulo`, lo que escribe el sitio en el lugar) también se puede mandar por su ruta. Nunca un
+  objeto suelto ni una tupla (400 `SITIO_WEB_CAMPO_DESCONOCIDO`).
+- **Privacidad** (bloque 6, documento `privacidad`, sin migración): todo el documento es `x-permiso: "administrar"`
+  (texto legal: lo cambia quien tiene `sitio_web.administrar`, también desde el editor visual). `revisada` (sí/no) saca
+  el [PENDIENTE] de la página: mientras esté en no, lols.cl no puede salir al dominio real. `secciones`: 1–20, cada una
+  con `titulo` (100) y `parrafos` (1–8 de hasta 1.500 caracteres, una línea cada uno). En un párrafo, `{empresa}` es la
+  razón social de «Datos de la empresa»; otras llaves no se aceptan. La Bóveda no redacta el texto legal: lo escribe y
+  marca `revisada` quien vea lo legal.
+
 ## Fotos del sitio — medios (Etapa B bloque 3a, mig 169, 2026-12-03)
 
 18 lugares del documento `fotos` de lols.cl: 6 banners de página (servicios, proyectos, cotizar, contacto, privacidad,
