@@ -209,16 +209,12 @@ secretaria"), y se pierden datos. **Es un ESQUELETO**: Marcos le pregunta a Rodr
 - Fechas `DATE` se devuelven como **AAAA-MM-DD local** (`ymd`), no con `toISOString` (que puede
   correr un día).
 
-## «Lo que viene» — prototipo solo en test
+## «Lo que viene» — prototipo retirado (03-12-2026)
 
-- Botón **«Lo que viene (ejemplo)»** en la pestaña Obras de la portada → `/costos?vista=propuesta`. Existe
-  **solo con `VITE_ENTORNO=staging`** (en producción ni el botón ni la vista se renderizan).
-- Muestra con **datos inventados** («Obra de ejemplo», edificio de 5 pisos) cómo se verían las mejoras
-  propuestas el 16-10 tras comparar con MásConstruye: estados de pago al mandante (con el EP 8
-  editable), avance vs costo con proyección al término, facturas desde el Registro de Compras del SII,
-  mano de obra estimada desde Asistencia y curva de inversión. No llama a la API ni guarda nada.
-- Datos y cuentas en `components/costos/propuesta/datosPropuesta.ts`. Se borra o se reemplaza por la
-  función real cuando Rodrigo defina cada parte.
+- Hubo un botón **«Lo que viene (ejemplo)»** (`/costos?vista=propuesta`), solo en test, con datos
+  inventados de las mejoras propuestas el 16-10 (estados de pago, avance vs costo, facturas del SII,
+  mano de obra desde Asistencia, curva de inversión). Se retiró al simplificar; nunca llegó a producción.
+  Si se retoma alguna parte, el código está en el historial de git (`components/costos/propuesta/`).
 
 ## Pendiente (preguntar a Rodrigo)
 
