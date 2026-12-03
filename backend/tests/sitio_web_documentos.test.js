@@ -121,6 +121,22 @@ describe('importar textos', () => {
         expect(gh.cuenta('POST', /\/git\/commits$/)).toBe(0);
     });
 
+    test('bloque 2: con servicios, comun y paginas en el sitio se importan los cinco; los pendientes (vacíos) no son faltantes', async () => {
+        const gh = await prodDeHoy();
+        gh.empujar(Object.fromEntries(['servicios', 'comun', 'paginas'].map(c => [`src/content/sitio/${c}.json`, DOC(c)])));
+        const r = await pub.importarTextos({ userId: 5, ...op(gh) });
+        expect([...r.importados].sort()).toEqual(['comun', 'empresa', 'inicio', 'paginas', 'servicios']);
+        const vista = (await docs.listar()).documentos.find(d => d.clave === 'servicios');
+        expect(vista).toMatchObject({ faltantes: [], cambiado: false });
+        expect((await pub.publicar({ userId: 5, ...op(gh) })).estado).toBe('sin_cambios');
+        // Completar un pendiente → un commit solo con ese texto.
+        await docs.guardar(null, { clave: 'servicios', cambios: [{ ruta: '/electricidad/problema', antes: '', despues: 'Energía segura para su obra' }] }, EDITOR);
+        const p = await pub.publicar({ userId: 5, ...op(gh) });
+        expect(p.estado).toBe('ok');
+        expect(p.archivos).toEqual({ escribir: 1, borrar: 0 });
+        expect(JSON.parse(enRepo(gh, 'src/content/sitio/servicios.json')).electricidad.problema).toBe('Energía segura para su obra');
+    });
+
     test('se puede importar después de una publicación real (a diferencia de las obras)', async () => {
         const gh = await prodDeHoy();
         db.tablas.sitio_obras.find(o => o.slug === 'maipu-40').titular = 'Locales y oficinas';

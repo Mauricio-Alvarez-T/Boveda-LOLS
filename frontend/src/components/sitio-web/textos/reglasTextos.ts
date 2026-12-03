@@ -39,6 +39,11 @@ export type CampoTexto = {
     min?: number;
     patron?: string;
     obligatorio: boolean;
+    /**
+     * Texto que el sitio acepta vacío (sin `minLength`): vacío = PENDIENTE, el sitio muestra un ejemplo marcado y no
+     * puede salir a lols.cl hasta completarlo (bloque 2: servicios, pasos, bajadas). No es un error de la Bóveda.
+     */
+    pendienteSiVacio?: boolean;
     /** `x-permiso: "administrar"`: lo cambia solo quien tiene sitio_web.administrar. */
     admin: boolean;
 };
@@ -65,7 +70,7 @@ export function camposDe(esquema: EsquemaJson): CampoTexto[] {
         if (s.enum) out.push({ ...base, tipo: 'opcion', opciones: s.enum });
         else if (t === 'integer' || t === 'number') out.push({ ...base, tipo: 'entero', min: s.minimum, max: s.maximum });
         else if (t === 'boolean') out.push({ ...base, tipo: 'booleano' });
-        else out.push({ ...base, tipo: 'texto', max: s.maxLength, patron: s.pattern });
+        else out.push({ ...base, tipo: 'texto', max: s.maxLength, patron: s.pattern, pendienteSiVacio: (s.minLength ?? 0) === 0 });
     };
     visitar(esquema, '', undefined, true, false);
     return out;
@@ -94,6 +99,10 @@ export function escribir<T>(valor: T, puntero: string, nuevo: Valor): T {
     return raiz as T;
 }
 
+/** Los textos pendientes (vacíos que el sitio muestra como [PENDIENTE]) de un documento. */
+export const pendientesDe = (campos: CampoTexto[], valores: unknown) =>
+    campos.filter(c => c.pendienteSiVacio && (leer(valores, c.puntero) ?? '') === '');
+
 /** Los cambios de `borrador` contra `original` (lo guardado), solo en los campos del formulario. */
 export function cambiosEntre(original: unknown, borrador: unknown, campos: CampoTexto[]) {
     return campos
@@ -103,7 +112,7 @@ export function cambiosEntre(original: unknown, borrador: unknown, campos: Campo
 
 /** Qué le pasa a un valor antes de guardarlo (la misma regla que el backend, para avisar al escribir). */
 export function problemaDe(c: CampoTexto, v: Valor | undefined): string | null {
-    if (v === undefined || v === null || v === '') return c.obligatorio ? 'Falta (no sale al sitio hasta completarlo).' : null;
+    if (v === undefined || v === null || v === '') return c.obligatorio && !c.pendienteSiVacio ? 'Falta (no sale al sitio hasta completarlo).' : null;
     if (c.tipo === 'texto' && typeof v === 'string') {
         if (/[\r\n]/.test(v) || v !== v.trim()) return 'Una sola línea, sin espacios al principio ni al final.';
         if (c.max && [...v].length > c.max) return `Máximo ${c.max} caracteres.`;

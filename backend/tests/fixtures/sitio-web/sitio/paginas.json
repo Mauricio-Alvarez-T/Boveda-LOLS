@@ -1,0 +1,35 @@
+{
+  "proyectos": {
+    "titulo": "Obras que hablan por nosotros",
+    "bajada": ""
+  },
+  "servicios": {
+    "titulo": "Construcción, montaje industrial y electricidad",
+    "bajada": ""
+  },
+  "contacto": {
+    "titulo": "Estamos en Santiago"
+  },
+  "cotizar": {
+    "titulo": "Hablemos de su proyecto",
+    "bajada": "Cuéntenos qué necesita en tres pasos: después de recibir su solicitud, nos ponemos en contacto con usted. Si prefiere, escríbanos por WhatsApp."
+  },
+  "trabaja": {
+    "titulo": "Construye con nosotros",
+    "bajada": "",
+    "motivos": [
+      {
+        "titulo": "",
+        "texto": ""
+      },
+      {
+        "titulo": "",
+        "texto": ""
+      }
+    ]
+  },
+  "error404": {
+    "titulo": "Esta página no existe",
+    "bajada": "Puede que haya cambiado de dirección."
+  }
+}

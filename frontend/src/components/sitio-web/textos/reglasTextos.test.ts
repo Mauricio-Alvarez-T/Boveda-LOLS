@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { camposDe, cambiosEntre, escribir, leer, paraPuente, problemaDe, type EsquemaJson } from './reglasTextos';
+import { camposDe, cambiosEntre, escribir, leer, paraPuente, pendientesDe, problemaDe, type EsquemaJson } from './reglasTextos';
 
 // El contrato y los documentos reales de lols.cl (src/esquemas/sitio.schema.json, src/content/sitio/*.json).
 const fix = (f: string) => JSON.parse(fs.readFileSync(path.join(__dirname, '__fixtures__', f), 'utf8'));
@@ -62,6 +62,27 @@ describe('problemaDe — avisos al escribir', () => {
         expect(problemaDe(c('/fundacion'), 1995)).toBeNull();
         expect(problemaDe(c('/fundacion'), 1800)).toMatch(/Mínimo/);
         expect(problemaDe(c('/fundacion'), 19.5)).toMatch(/entero/);
+    });
+});
+
+describe('bloque 2 — vacío = pendiente', () => {
+    test('servicios, pasos y bajadas aceptan vacío (pendiente); los títulos no', () => {
+        const paginas = camposDe(contrato.documentos.paginas);
+        const c = (p: string) => paginas.find(x => x.puntero === p)!;
+        expect(c('/trabaja/bajada').pendienteSiVacio).toBe(true);
+        expect(c('/trabaja/titulo').pendienteSiVacio).toBe(false);
+        expect(problemaDe(c('/trabaja/bajada'), '')).toBeNull();
+        expect(problemaDe(c('/trabaja/titulo'), '')).toMatch(/Falta/);
+        expect(camposDe(contrato.documentos.servicios).map(x => x.puntero)).toEqual([
+            '/construccion/problema', '/construccion/resumen', '/montaje-industrial/problema', '/montaje-industrial/resumen',
+            '/electricidad/problema', '/electricidad/resumen',
+        ]);
+    });
+    test('pendientesDe cuenta los vacíos que el sitio muestra como [PENDIENTE]', () => {
+        const comun = fix('comun.json');
+        const campos = camposDe(contrato.documentos.comun);
+        expect(pendientesDe(campos, comun)).toHaveLength(8);
+        expect(pendientesDe(campos, escribir(comun, '/proceso/0/titulo', 'Lo contactamos'))).toHaveLength(7);
     });
 });
 

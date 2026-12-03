@@ -10,7 +10,7 @@ import { Select } from '../../ui/Select';
 import { Skeleton } from '../../ui/Skeleton';
 import { codigoError, mensajeError } from '../sitioWebConfig';
 import { fmtFecha } from '../../../utils/format';
-import { camposDe, cambiosEntre, escribir, leer, problemaDe, type CampoTexto, type EsquemaJson, type Valor } from './reglasTextos';
+import { camposDe, cambiosEntre, escribir, leer, pendientesDe, problemaDe, type CampoTexto, type EsquemaJson, type Valor } from './reglasTextos';
 import { ImportarTextosModal } from './ImportarTextosModal';
 import type { ModoSitio } from '../tipos';
 
@@ -123,6 +123,7 @@ const FormDocumento: React.FC<{ doc: Documento; esquema: EsquemaJson | undefined
         }
     };
 
+    const pendientes = pendientesDe(campos, doc.borrador).length;
     const estado = !doc.en_el_sitio ? <Chip tone="danger" label="El sitio ya no lo usa" />
         : doc.faltantes.length ? <Chip tone="warning" label={`Le falta${doc.faltantes.length === 1 ? '' : 'n'} ${doc.faltantes.length}`} />
             : doc.cambiado ? <Chip tone="info" label="Cambios sin publicar" />
@@ -133,6 +134,7 @@ const FormDocumento: React.FC<{ doc: Documento; esquema: EsquemaJson | undefined
             <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
                 <h2 className="mr-auto text-base font-semibold text-brand-dark">{doc.titulo}</h2>
                 {estado}
+                {pendientes > 0 && <Chip tone="warning" label={`${pendientes} pendiente${pendientes === 1 ? '' : 's'} [PENDIENTE]`} />}
                 {doc.publicado_at && <span className="text-caption text-muted-foreground">Publicado {fmtFecha(doc.publicado_at)}</span>}
             </header>
             <div className="flex flex-col gap-5 px-4 py-4">
