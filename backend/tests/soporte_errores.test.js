@@ -188,6 +188,20 @@ describe('La foto', () => {
         expect(r.body.code || r.body.error).toBeTruthy();
     });
 
+    test('los mensajes y códigos de la foto no cambian (leerFotoDataUrl compartido con Ideas)', async () => {
+        const svc = require('../src/services/soporteErrores.service');
+        const intento = (foto) => svc.subirFoto({ id: 20 }, 99, foto).catch(e => e);
+        const raro = await intento('data:text/plain;base64,aG9sYQ==');
+        expect(raro).toMatchObject({ statusCode: 400, code: 'ERROR_FOTO_FORMATO', message: 'La foto tiene que ser una imagen (WEBP, JPG o PNG).' });
+        const vacia = await intento('data:image/png;base64,');
+        expect(vacia).toMatchObject({ statusCode: 400, code: 'ERROR_FOTO_FORMATO' });
+        const miente = await intento(`data:image/png;base64,${Buffer.from('no soy png').toString('base64')}`);
+        expect(miente).toMatchObject({ statusCode: 400, code: 'ERROR_FOTO_FORMATO', message: 'El archivo no es la imagen que dice ser.' });
+        const pesada = await intento(jpeg(201 * 1024));
+        expect(pesada).toMatchObject({ statusCode: 400, code: 'ERROR_FOTO_PESADA' });
+        expect(pesada.message).toMatch(/^La foto pesa \d+ KB y el máximo es 200 KB\.$/);
+    });
+
     test('si no la pidió el servidor, ya tiene foto o es de otra persona → 409', async () => {
         FILAS_AFECTADAS = 0;
         expect((await subir(jpeg())).status).toBe(409);
