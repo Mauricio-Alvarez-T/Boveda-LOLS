@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
-import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
+import { crearStore } from './crearStoreContador';
 
 /**
  * Contadores de Ideas para Bóveda, como stores de módulo (mismo diseño que
@@ -11,51 +11,6 @@ import { useAuth } from '../context/AuthContext';
  *    cambiaron de estado sin que las haya visto (el punto en "Proponer una mejora").
  *  · `useIdeasPendientes`: solo revisores (`ideas.revisar`) — el número del menú.
  */
-
-const REFRESCO_MS = 5 * 60 * 1000;
-
-interface Store<T> {
-    get: () => T;
-    subscribe: (cb: () => void) => () => void;
-    cargar: () => Promise<void>;
-    montar: () => () => void;
-}
-
-function crearStore<T>(inicial: T, url: string, leer: (data: unknown) => T): Store<T> {
-    let estado = inicial;
-    let enVuelo: Promise<void> | null = null;
-    let timer: number | null = null;
-    let montados = 0;
-    const subs = new Set<() => void>();
-    const emitir = (n: T) => { estado = n; subs.forEach(fn => fn()); };
-
-    const cargar = () => {
-        if (enVuelo) return enVuelo;
-        enVuelo = api.get<{ data: unknown }>(url)
-            .then(res => emitir(leer(res.data.data)))
-            // Silencioso: un contador no es lugar para un toast.
-            .catch(() => { /* se queda con el último valor */ })
-            .finally(() => { enVuelo = null; });
-        return enVuelo;
-    };
-
-    return {
-        get: () => estado,
-        subscribe: cb => { subs.add(cb); return () => { subs.delete(cb); }; },
-        cargar,
-        montar: () => {
-            montados++;
-            if (montados === 1) {
-                cargar();
-                timer = window.setInterval(cargar, REFRESCO_MS);
-            }
-            return () => {
-                montados--;
-                if (montados === 0 && timer !== null) { window.clearInterval(timer); timer = null; }
-            };
-        },
-    };
-}
 
 const misIdeasStore = crearStore(
     { total: 0, novedades: 0 },
