@@ -22,6 +22,7 @@ import { REGLA_NADIE_RECONOCIBLE, TEXTO_CONFIRMA_SIN_PERSONAS, mensajeError } fr
 import { ALT_MIN, LARGOS, MAX_BYTES_FOTO, MIN_ANCHO_FOTO } from './reglas';
 import type { EstadoObra, FotoSitio } from './tipos';
 import { RevisarVideo } from './textos/VideoSitio';
+import { fmtDuracion } from './textos/reglasVideo';
 
 interface Props {
     obraId: number;
@@ -159,7 +160,7 @@ export const ModalesFoto: React.FC<{
                 </ConfirmarModal>
             )}
             {accion?.tipo === 'borrar' && (
-                <ConfirmarModal titulo="Borrar la foto" textoAccion="Borrar" peligro icon={Trash2} cargando={trabajando}
+                <ConfirmarModal titulo={accion.foto.tipo === 'video' ? 'Borrar el video' : 'Borrar la foto'} textoAccion="Borrar" peligro icon={Trash2} cargando={trabajando}
                     onConfirmar={() => borrar(accion.foto)} onClose={() => setAccion(null)}>
                     <p>Se borra de la Bóveda. Queda anotado en el historial de la obra.</p>
                     {accion.foto.vigente && textos.vigenteBorrar && <p>{textos.vigenteBorrar}</p>}
@@ -239,7 +240,7 @@ export const FilaFoto: React.FC<{
                 <div className="flex flex-wrap items-center gap-1.5">
                     <StatusBadge domain={esVideo ? 'sitioWebVideo' : 'sitioWebFoto'} status={f.estado} showIcon />
                     {f.heredada && <StatusBadge tone="neutral" label="Del sitio" />}
-                    <span className="text-caption text-muted-foreground tabular-nums">{f.ancho}×{f.alto}{esVideo && f.duracion_ms ? ` · ${Math.round(f.duracion_ms / 1000)} s` : ''}{f.tamano_bytes ? ` · ${formatearTamano(f.tamano_bytes)}` : ''}</span>
+                    <span className="text-caption text-muted-foreground tabular-nums">{f.ancho}×{f.alto}{esVideo && f.duracion_ms ? ` · ${fmtDuracion(f.duracion_ms / 1000)}` : ''}{f.tamano_bytes ? ` · ${formatearTamano(f.tamano_bytes)}` : ''}</span>
                 </div>
                 {editandoAlt ? (
                     <div className="flex flex-col gap-2">
@@ -275,7 +276,7 @@ export const FilaFoto: React.FC<{
                         {/* La que el sitio muestra no se borra (borrarla no la saca de ahí): se rechaza y se publica. */}
                         {/* Una foto del sitio aprobada tampoco se borra: se cambia aprobando otra o se rechaza (sitioWebMedios.borrar). */}
                         {puedeEditar && !f.publicada && !(recurso === 'medios' && f.vigente) && (
-                            <IconButton icon={<Trash2 className="h-4 w-4" />} variant="danger" aria-label="Borrar la foto" title="Borrar la foto" onClick={() => onAccion({ tipo: 'borrar', foto: f })} />
+                            <IconButton icon={<Trash2 className="h-4 w-4" />} variant="danger" aria-label={esVideo ? 'Borrar el video' : 'Borrar la foto'} title={esVideo ? 'Borrar el video' : 'Borrar la foto'} onClick={() => onAccion({ tipo: 'borrar', foto: f })} />
                         )}
                     </div>
                 )}

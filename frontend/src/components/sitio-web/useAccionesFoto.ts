@@ -28,13 +28,14 @@ export function useAccionesFoto(recurso: RecursoFoto, onCambio: () => void, text
     const base = `/sitio-web/${recurso}`;
     return {
         accion, setAccion, trabajando, despues,
-        aprobar: (f: FotoSitio) => ejecutar(() => api.post(`${base}/${f.id}/aprobar`), textoAprobada, 'No se pudo aprobar la foto.'),
+        aprobar: (f: FotoSitio) => ejecutar(() => api.post(`${base}/${f.id}/aprobar`), textoAprobada, f.tipo === 'video' ? 'No se pudo aprobar el video.' : 'No se pudo aprobar la foto.'),
         rechazar: (f: FotoSitio) => ejecutar(() => api.post(`${base}/${f.id}/rechazar`),
             f.tipo === 'video'
                 ? (f.vigente ? 'Video rechazado: la próxima publicación lo saca del sitio.' : 'Video rechazado: no va a salir al sitio.')
                 : (f.vigente ? 'Foto rechazada: la próxima publicación la saca del sitio.' : 'Foto rechazada: no va a salir al sitio.'),
             f.tipo === 'video' ? 'No se pudo rechazar el video.' : 'No se pudo rechazar la foto.'),
-        borrar: (f: FotoSitio) => ejecutar(() => api.delete(`${base}/${f.id}`), 'Foto borrada.', 'No se pudo borrar la foto.'),
+        borrar: (f: FotoSitio) => ejecutar(() => api.delete(`${base}/${f.id}`), f.tipo === 'video' ? 'Video borrado.' : 'Foto borrada.',
+            f.tipo === 'video' ? 'No se pudo borrar el video.' : 'No se pudo borrar la foto.'),
         cambiarConfirmacion: (f: FotoSitio, v: boolean) => ejecutar(() => api.put(`${base}/${f.id}`, { sin_personas_confirmado: v }),
             v ? 'Confirmación guardada.' : 'Confirmación quitada: la foto tiene que volver a aprobarse.', 'No se pudo cambiar la confirmación.'),
     };

@@ -18,6 +18,7 @@ describe('reglasVideo — lo que se revisa antes de subir un video del sitio (bl
     test('fmtDuracion y mismaForma', () => {
         expect(fmtDuracion(7.4)).toBe('0:07');
         expect(fmtDuracion(60)).toBe('1:00');
+        expect(fmtDuracion(2.5)).toBe('0:02');
         expect(mismaForma({ ancho: 1280, alto: 720 }, { ancho: 1600, alto: 900 })).toBe(true);
         expect(mismaForma({ ancho: 1280, alto: 720 }, { ancho: 1200, alto: 1200 })).toBe(false);
     });

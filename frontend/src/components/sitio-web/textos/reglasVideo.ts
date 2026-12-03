@@ -28,8 +28,9 @@ export function problemaVideo(m: MetaVideo, anchoMin: number): string | null {
 }
 
 /** «0:07», «1:00». */
+/** Como lo muestran los reproductores (2,5 s → «0:02»), para que la Bóveda y el video digan lo mismo. */
 export function fmtDuracion(segundos: number): string {
-    const s = Math.max(0, Math.round(segundos));
+    const s = Math.max(0, Math.floor(segundos));
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
