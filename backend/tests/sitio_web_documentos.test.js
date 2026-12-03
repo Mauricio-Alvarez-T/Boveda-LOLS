@@ -411,6 +411,27 @@ describe('rutas y permisos', () => {
         expect((await put('Empresa', { cambios: [{ ruta: '/lema', antes: null, despues: 'x' }] })).status).toBe(404);
     });
 
+    test('bloque 6 por HTTP: la lista de secciones (objetos) pasa la ruta; objetos raros o enormes → 400', async () => {
+        const gh = await prodDeHoy();
+        gh.empujar({ 'src/content/sitio/privacidad.json': DOC('privacidad') });
+        await pub.importarTextos({ userId: 5, ...op(gh) });
+        const ADM = [...EDITA, 'sitio_web.administrar'];
+        const put = (body) => request(app).put('/api/sitio-web/documentos/privacidad').set(con(ADM)).send(body);
+        const antes = JSON.parse(DOC('privacidad')).secciones;
+        const nueva = [...antes, { titulo: 'Seguridad', parrafos: ['{empresa} protege sus datos.'] }];
+        const ok = await put({ cambios: [{ ruta: '/secciones', antes, despues: nueva }] });
+        expect(ok.status).toBe(200);
+        const ahora = JSON.parse(doc('privacidad').borrador_json).secciones;
+        for (const mala of [
+            [...ahora, { titulo: { x: 1 }, parrafos: ['a'] }],                          // objeto dentro de objeto
+            [...ahora, { 'Mal Nombre': 'a', parrafos: ['a'] }],                           // clave que no es clave
+            Array.from({ length: 51 }, () => ({ titulo: 'a', parrafos: ['a'] })),        // demasiadas
+            [...ahora, { titulo: 'a', parrafos: ['x'.repeat(2001)] }],                    // párrafo enorme
+        ]) expect((await put({ cambios: [{ ruta: '/secciones', antes: ahora, despues: mala }] })).status).toBe(400);
+        // forma válida para la ruta pero no para el esquema → 400 del servicio
+        expect((await put({ cambios: [{ ruta: '/secciones', antes: ahora, despues: [...ahora, { titulo: 'X', parrafos: ['{rut}'] }] }] })).status).toBe(400);
+    });
+
     test('importar textos pide «publicar»', async () => {
         await prodDeHoy();
         expect((await request(app).post('/api/sitio-web/documentos/importar').set(con(EDITA))).status).toBe(403);

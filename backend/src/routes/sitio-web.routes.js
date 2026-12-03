@@ -196,11 +196,17 @@ router.post('/editor/guardar', ...editar, validarGuardarEditor, async (req, res,
 
 const CLAVE_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const clave = (v) => (typeof v === 'string' && v.length <= 40 && CLAVE_RE.test(v) ? v : null);
-/** Un valor de campo: texto, número, booleano o null (los documentos no guardan objetos por campo). */
-const valorSimple = (v) => v === null || v === undefined || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))
-    || (typeof v === 'string' && v.length <= 2000)
-    // Bloque 4: una lista de textos (ítems del equipamiento), entera.
-    || (Array.isArray(v) && v.length <= 50 && v.every(x => typeof x === 'string' && x.length <= 2000));
+/** Un valor de campo: texto, número, booleano o null. */
+const valorPlano = (v) => v === null || v === undefined || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))
+    || (typeof v === 'string' && v.length <= 2000);
+// Bloque 4: una lista de textos (ítems del equipamiento), entera.
+const listaDeTextos = (v) => Array.isArray(v) && v.length <= 50 && v.every(x => typeof x === 'string' && x.length <= 2000);
+/** Bloque 6: una lista de objetos chicos (secciones de privacidad: título + lista de párrafos), entera.
+ *  Aquí solo se acota el tamaño; la forma exacta la exige el esquema en el servicio. */
+const objetoChico = (o) => o !== null && typeof o === 'object' && !Array.isArray(o) && Object.keys(o).length <= 10
+    && Object.entries(o).every(([k, x]) => CLAVE_RE.test(k) && k.length <= 40 && (valorPlano(x) || listaDeTextos(x)));
+const valorSimple = (v) => valorPlano(v) || listaDeTextos(v)
+    || (Array.isArray(v) && v.length <= 50 && v.every(objetoChico));
 function cambiosDocumento(lista) {
     if (!lista.length || lista.length > 100) throw err400('Manda entre 1 y 100 cambios.', 'SITIO_WEB_CAMBIO_INVALIDO');
     return lista.map((c, i) => {
