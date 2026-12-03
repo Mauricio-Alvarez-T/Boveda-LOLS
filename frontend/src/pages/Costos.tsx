@@ -1,7 +1,7 @@
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
-import { Calculator, ChevronLeft, Building2, AlertTriangle, Plus, Sparkles, Lock, Wallet, Receipt, PiggyBank, Clock } from 'lucide-react';
+import { Calculator, ChevronLeft, Building2, AlertTriangle, Plus, Lock, Wallet, Receipt, PiggyBank, Clock } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useStandardHeader } from '../components/ui/PageHeader';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -33,33 +33,6 @@ import { FlujoCaja, FlujoCajaSilueta } from '../components/costos/FlujoCaja';
 import { CompararObras } from '../components/costos/CompararObras';
 import { DetalleCostos, type VistaDetalle, type AccionesDetalle } from '../components/costos/DetalleCostos';
 import type { CostoCategoria, CostoCobro, CostoDetalleObra, CostoGasto, CostoObraLista, CostoPartida } from '../types/entities';
-
-/**
- * «Lo que viene» (prototipo con datos inventados para la reunión con Rodrigo) existe solo en test.
- * Import diferido detrás de la constante: en el build de producción la rama queda muerta y el
- * prototipo ni siquiera entra al paquete.
- */
-const ES_STAGING = import.meta.env.VITE_ENTORNO === 'staging';
-const PropuestaCostos = ES_STAGING ? lazy(() => import('../components/costos/propuesta/PropuestaCostos')) : null;
-
-/** «Lo que viene» mientras baja su código (solo en test): la cabecera de verdad; el aviso, la obra de ejemplo y su tabla, en gris. */
-const PropuestaSilueta: React.FC<{ onVolver: () => void }> = ({ onVolver }) => (
-    <div className="flex flex-col gap-4">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={onVolver} leftIcon={<ChevronLeft className="h-4 w-4" />} className="-ml-2 shrink-0">Presupuestos</Button>
-            <h2 className="min-w-0 text-lg font-bold tracking-headline text-brand-dark">Lo que viene</h2>
-            <Chip tone="warning" label="Ejemplo" />
-        </div>
-        <Cargando que="el ejemplo" className="flex flex-col gap-4">
-            <Skeleton className="h-12 w-full rounded-xl" />
-            <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-4 md:flex-row md:items-end md:justify-between" aria-hidden="true">
-                <div className="min-w-0 space-y-2"><Skeleton className="h-6 w-48 max-w-full" /><Skeleton className="h-3.5 w-72 max-w-full" /></div>
-                <div className="grid grid-cols-3 gap-2">{[0, 1, 2].map(i => <Skeleton key={i} className="h-14 w-24 max-w-full rounded-xl" />)}</div>
-            </div>
-            <Skeleton className="h-72 w-full rounded-card" />
-        </Cargando>
-    </div>
-);
 
 type Vista = 'obras' | 'flujo' | 'comparar';
 const VISTAS: { key: Vista; label: string }[] = [
@@ -108,14 +81,6 @@ const CostosPage: React.FC = () => {
         return <EmptyState icon={Calculator} title="Sin acceso" description="Presupuestos y costos es solo para quienes administran la plata de las obras." />;
     }
 
-    if (PropuestaCostos && params.get('vista') === 'propuesta') {
-        return (
-            <Suspense fallback={<PropuestaSilueta onVolver={() => setParams({})} />}>
-                <PropuestaCostos onVolver={() => setParams({})} />
-            </Suspense>
-        );
-    }
-
     if (obraId) return <ObraCostos key={obraId} obraId={obraId} params={params} setParams={setParams} />;
 
     const vistaParam = params.get('vista') as Vista | null;
@@ -125,7 +90,6 @@ const CostosPage: React.FC = () => {
             vista={vista}
             onVista={v => setParams(v === 'obras' ? {} : { vista: v }, { replace: true })}
             onAbrir={(id, tab, extra) => setParams({ obra: String(id), ...(tab ? { tab } : {}), ...(extra || {}) })}
-            onPropuesta={ES_STAGING ? () => setParams({ vista: 'propuesta' }) : undefined}
         />
     );
 };
@@ -136,8 +100,7 @@ const Portada: React.FC<{
     vista: Vista;
     onVista: (v: Vista) => void;
     onAbrir: (id: number, tab?: Pestana, extra?: Record<string, string>) => void;
-    onPropuesta?: () => void;
-}> = ({ vista, onVista, onAbrir, onPropuesta }) => {
+}> = ({ vista, onVista, onAbrir }) => {
     const [obras, setObras] = useState<CostoObraLista[] | null>(null);
 
     useEffect(() => {
@@ -156,7 +119,7 @@ const Portada: React.FC<{
                 )}</BarraPaginada>
                 </div>
             </div>
-            {vista === 'obras' && <ListaObras obras={obras} onAbrir={id => onAbrir(id)} onPropuesta={onPropuesta} />}
+            {vista === 'obras' && <ListaObras obras={obras} onAbrir={id => onAbrir(id)} />}
             {vista === 'flujo' && (obras
                 ? <FlujoCaja obras={obras} onIrObra={(id, tab) => onAbrir(id, tab, tab === 'gastos' ? { filtro: 'pagar' } : undefined)} />
                 : <FlujoCajaSilueta />)}
@@ -165,7 +128,7 @@ const Portada: React.FC<{
     );
 };
 
-const ListaObras: React.FC<{ obras: CostoObraLista[] | null; onAbrir: (id: number) => void; onPropuesta?: () => void }> = ({ obras, onAbrir, onPropuesta }) => {
+const ListaObras: React.FC<{ obras: CostoObraLista[] | null; onAbrir: (id: number) => void }> = ({ obras, onAbrir }) => {
     const [busqueda, setBusqueda] = useState('');
     const [agregando, setAgregando] = useState(false);
 
@@ -201,17 +164,13 @@ const ListaObras: React.FC<{ obras: CostoObraLista[] | null; onAbrir: (id: numbe
     const botonAgregar = (
         <Button onClick={() => setAgregando(true)} leftIcon={<Plus className="h-4 w-4" />} className="md:shrink-0">Agregar obra</Button>
     );
-    // Solo en test: el prototipo de lo que viene, con datos inventados.
-    const botonPropuesta = onPropuesta && (
-        <Button variant="glass" onClick={onPropuesta} leftIcon={<Sparkles className="h-4 w-4" />} className="md:shrink-0">Lo que viene (ejemplo)</Button>
-    );
 
     if (!obras.length) {
         return (
             <>
                 <EmptyState icon={Building2} title="Todavía no hay obras en Presupuestos"
                     description="Agrega la obra a la que le vas a llevar presupuesto y gastos. Solo aparecen aquí las obras que se agregan."
-                    action={<div className="flex flex-wrap justify-center gap-2">{botonAgregar}{botonPropuesta}</div>} />
+                    action={<div className="flex flex-wrap justify-center gap-2">{botonAgregar}</div>} />
                 {modalAgregar}
             </>
         );
@@ -260,7 +219,6 @@ const ListaObras: React.FC<{ obras: CostoObraLista[] | null; onAbrir: (id: numbe
                         <SearchBar value={busqueda} onChange={setBusqueda} placeholder="Buscar obra…" />
                     </div>
                 )}
-                {botonPropuesta}
                 {botonAgregar}
             </div>
             {!enCurso.length && !finalizadas.length && <EmptyState icon={Building2} title="Ninguna obra con ese nombre" />}
