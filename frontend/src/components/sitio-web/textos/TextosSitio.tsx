@@ -13,6 +13,8 @@ import { codigoError, mensajeError } from '../sitioWebConfig';
 import { fmtFecha } from '../../../utils/format';
 import { camposDe, cambiosEntre, escribir, leer, pendientesDe, problemaDe, type CampoTexto, type EsquemaJson, type Valor } from './reglasTextos';
 import { ImportarTextosModal } from './ImportarTextosModal';
+import { CampoMedio } from './CampoMedio';
+import { useMediosSitio, type MediosSitio } from './useMediosSitio';
 import type { ModoSitio } from '../tipos';
 
 type Documento = {
@@ -49,6 +51,8 @@ export const TextosSitio: React.FC<{ modo: ModoSitio; repo: string; permisos: Pe
             .catch(e => setFalla(mensajeError(e, 'No se pudieron cargar los textos del sitio.')));
     }, []);
     useEffect(() => { cargar(); }, [cargar]);
+    // Bloque 3a: las fotos del sitio (sus propias filas; no pasan por el borrador del documento).
+    const medios = useMediosSitio();
 
     const puedeImportar = permisos.publicar && !permisos.verComo;
     if (falla) {
@@ -76,8 +80,8 @@ export const TextosSitio: React.FC<{ modo: ModoSitio; repo: string; permisos: Pe
                 </div>
             )}
             {datos.documentos.map(d => (
-                <FormDocumento key={`${d.clave}:${d.updated_at}`} doc={d} esquema={esquemas[d.clave]} permisos={permisos}
-                    onGuardado={() => { cargar(); onCambio(); }} />
+                <FormDocumento key={`${d.clave}:${d.updated_at}`} doc={d} esquema={esquemas[d.clave]} permisos={permisos} medios={medios}
+                    onFoto={() => { void medios.recargar(); onCambio(); }} onGuardado={() => { cargar(); onCambio(); }} />
             ))}
             {/* La Bóveda conoce los textos del contrato que leyó al importar: si el sitio suma textos nuevos (otra página
                 editable), recién los ve al volver a leerlo. Por eso el botón está siempre para quien publica. */}
@@ -95,12 +99,16 @@ export const TextosSitio: React.FC<{ modo: ModoSitio; repo: string; permisos: Pe
     return <>{contenido}{modal}</>;
 };
 
-const FormDocumento: React.FC<{ doc: Documento; esquema: EsquemaJson | undefined; permisos: PermisosTextos; onGuardado: () => void }> = ({ doc, esquema, permisos, onGuardado }) => {
+const FormDocumento: React.FC<{
+    doc: Documento; esquema: EsquemaJson | undefined; permisos: PermisosTextos; medios: MediosSitio; onFoto: () => void; onGuardado: () => void;
+}> = ({ doc, esquema, permisos, medios, onFoto, onGuardado }) => {
     const campos = useMemo(() => (esquema ? camposDe(esquema) : []), [esquema]);
     const [borrador, setBorrador] = useState(doc.borrador);
     const [guardando, setGuardando] = useState(false);
     const cambios = cambiosEntre(doc.borrador, borrador, campos);
     const escribe = permisos.editar && !permisos.verComo && !!esquema;
+    // Un documento solo de fotos (bloque 3a) no tiene nada que «Guardar»: cada foto se sube y se aprueba sola.
+    const soloFotos = campos.length > 0 && campos.every(c => c.tipo === 'medio');
     const grupos = useMemo(() => {
         const m = new Map<string, CampoTexto[]>();
         for (const c of campos) { const g = c.grupo || ''; if (!m.has(g)) m.set(g, []); m.get(g)!.push(c); }
@@ -152,7 +160,10 @@ const FormDocumento: React.FC<{ doc: Documento; esquema: EsquemaJson | undefined
                     <fieldset key={grupo || 'raiz'} className="flex flex-col gap-3">
                         {grupo && <legend className="mb-1 text-sm font-semibold text-brand-dark">{grupo}</legend>}
                         <div className="grid gap-3 md:grid-cols-2">
-                            {lista.map(c => (
+                            {lista.map(c => c.tipo === 'medio' ? (
+                                <CampoMedio key={c.puntero} campo={c} documento={doc.clave} fotos={medios.de(doc.clave, c.puntero)}
+                                    puedeEditar={escribe} puedePublicar={permisos.publicar && !permisos.verComo} onCambio={onFoto} />
+                            ) : (
                                 <Campo key={c.puntero} campo={c} valor={leer(borrador, c.puntero)}
                                     bloqueado={!escribe || (c.admin && !permisos.administrar)}
                                     onChange={v => setBorrador(b => escribir(b, c.puntero, v))} />
@@ -161,7 +172,7 @@ const FormDocumento: React.FC<{ doc: Documento; esquema: EsquemaJson | undefined
                     </fieldset>
                 ))}
             </div>
-            {escribe && (
+            {escribe && !soloFotos && (
                 <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-border px-4 py-3">
                     {cambios.length > 0 && <span className="mr-auto text-caption text-muted-foreground">{cambios.length} cambio{cambios.length === 1 ? '' : 's'} sin guardar</span>}
                     {cambios.length > 0 && <Button variant="ghost" onClick={() => setBorrador(doc.borrador)} disabled={guardando}>Deshacer</Button>}

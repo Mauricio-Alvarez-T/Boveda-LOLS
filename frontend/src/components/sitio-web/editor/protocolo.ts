@@ -175,9 +175,13 @@ export const msgFoto = (slug: string, bytes: ArrayBuffer) => ({ p: P, v: V, tipo
 export type TextoParaPuente = { valores: Record<string, unknown>; max: Record<string, number>; bloqueados: string[] };
 export const msgTextos = (documentos: Record<string, TextoParaPuente>) => ({ p: P, v: V, tipo: 'textos' as const, documentos });
 
+/** Bloque 3a: la foto aprobada (y todavía no publicada) de un lugar del sitio, como bytes transferidos. */
+export const msgMedio = (doc: string, campo: string, bytes: ArrayBuffer) => ({ p: P, v: V, tipo: 'medio' as const, doc, campo, bytes });
+
 export type MensajeBoveda =
     | ReturnType<typeof msgIniciar> | ReturnType<typeof msgBorrador> | ReturnType<typeof msgCampo>
-    | ReturnType<typeof msgModo> | ReturnType<typeof msgMostrar> | ReturnType<typeof msgFoto> | ReturnType<typeof msgTextos>;
+    | ReturnType<typeof msgModo> | ReturnType<typeof msgMostrar> | ReturnType<typeof msgFoto> | ReturnType<typeof msgTextos>
+    | ReturnType<typeof msgMedio>;
 
 /** Las páginas que se pueden editar en la etapa A1 (selector de la barra). */
 export const PAGINAS: readonly { ruta: string; etiqueta: string }[] = [

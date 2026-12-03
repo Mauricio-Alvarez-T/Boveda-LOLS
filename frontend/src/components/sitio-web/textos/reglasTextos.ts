@@ -25,6 +25,8 @@ export type EsquemaJson = {
     pattern?: string;
     'x-formato'?: string;
     'x-permiso'?: string;
+    /** Bloque 3a: ancho mínimo (px) de la foto de un medio. */
+    'x-ancho-min'?: number;
 };
 
 export type Valor = string | number | boolean | null | string[];
@@ -35,8 +37,13 @@ export type CampoTexto = {
     ayuda?: string;
     /** Título del grupo (objeto o tupla) que lo contiene, si no es la raíz. */
     grupo?: string;
-    /** `lista`: arreglo de textos de largo variable (bloque 4: ítems del equipamiento). `max` = largo de cada texto. */
-    tipo: 'texto' | 'entero' | 'booleano' | 'opcion' | 'lista';
+    /**
+     * `lista`: arreglo de textos de largo variable (bloque 4: ítems del equipamiento). `max` = largo de cada texto.
+     * `medio`: una foto del sitio (bloque 3a, `x-formato: "medio"`): no se escribe, se sube y se aprueba (CampoMedio).
+     */
+    tipo: 'texto' | 'entero' | 'booleano' | 'opcion' | 'lista' | 'medio';
+    /** Solo medios: ancho mínimo de la foto en px. */
+    anchoMin?: number;
     opciones?: Valor[];
     max?: number;
     min?: number;
@@ -63,6 +70,10 @@ export function camposDe(esquema: EsquemaJson): CampoTexto[] {
     const visitar = (s: EsquemaJson, puntero: string, grupo: string | undefined, obligatorio: boolean, admin: boolean) => {
         const esAdmin = admin || s['x-permiso'] === 'administrar';
         const t = tipoDe(s);
+        if (s['x-formato'] === 'medio') {
+            out.push({ puntero, titulo: s.title || puntero, ayuda: s.description, grupo, obligatorio, admin: esAdmin, tipo: 'medio', anchoMin: s['x-ancho-min'] ?? 800 });
+            return;
+        }
         if (t === 'object' && s.properties) {
             const g = puntero ? s.title || grupo : grupo;
             for (const [k, sub] of Object.entries(s.properties)) visitar(sub, `${puntero}/${escapar(k)}`, g, (s.required || []).includes(k), esAdmin);
@@ -113,15 +124,17 @@ export function escribir<T>(valor: T, puntero: string, nuevo: Valor): T {
 export const pendientesDe = (campos: CampoTexto[], valores: unknown) =>
     campos.filter(c => c.pendienteSiVacio && (leer(valores, c.puntero) ?? '') === '');
 
-/** Los cambios de `borrador` contra `original` (lo guardado), solo en los campos del formulario. */
+/** Los cambios de `borrador` contra `original` (lo guardado), solo en los campos del formulario (no las fotos). */
 export function cambiosEntre(original: unknown, borrador: unknown, campos: CampoTexto[]) {
     return campos
+        .filter(c => c.tipo !== 'medio')
         .map(c => ({ ruta: c.puntero, antes: leer(original, c.puntero) ?? null, despues: leer(borrador, c.puntero) ?? null }))
         .filter(c => JSON.stringify(c.antes) !== JSON.stringify(c.despues));
 }
 
 /** Qué le pasa a un valor antes de guardarlo (la misma regla que el backend, para avisar al escribir). */
 export function problemaDe(c: CampoTexto, v: Valor | undefined): string | null {
+    if (c.tipo === 'medio') return null;
     if (c.tipo === 'lista') {
         const lista = Array.isArray(v) ? v : [];
         if (c.minItems !== undefined && lista.length < c.minItems) return `Al menos ${c.minItems} ítem${c.minItems === 1 ? '' : 's'}.`;

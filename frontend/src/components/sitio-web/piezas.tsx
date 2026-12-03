@@ -5,7 +5,7 @@ import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { cn } from '../../utils/cn';
 import { Skeleton, SkeletonCirculo, Cargando } from '../ui/Skeleton';
-import { useFotoUrl, type AnchoFoto } from './useFotoUrl';
+import { useFotoUrl, type AnchoFoto, type RecursoFoto } from './useFotoUrl';
 import type { EstadoObra } from './tipos';
 
 /**
@@ -25,9 +25,11 @@ export const Miniatura: React.FC<{
     ancho?: AnchoFoto;
     className?: string;
     alt?: string;
-}> = ({ fotoId, referencia, estado, ancho = 800, className, alt = '' }) => {
+    /** `medios`: una foto del sitio (bloque 3a) en vez de la portada de una obra. */
+    recurso?: RecursoFoto;
+}> = ({ fotoId, referencia, estado, ancho = 800, className, alt = '', recurso = 'fotos' }) => {
     const { ref, inView } = useInView({ triggerOnce: true, rootMargin: '200px' });
-    const { url, error } = useFotoUrl(fotoId, ancho, inView);
+    const { url, error } = useFotoUrl(fotoId, ancho, inView, recurso);
     const base = cn('relative flex shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted', className);
     if (fotoId) {
         return (

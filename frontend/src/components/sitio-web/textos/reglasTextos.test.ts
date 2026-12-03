@@ -143,3 +143,25 @@ describe('bloque 5 — cargos', () => {
         expect(pendientesDe(campos, fix('cargos.json'))).toEqual([]);
     });
 });
+
+describe('bloque 3a — fotos del sitio', () => {
+    const campos = camposDe(contrato.documentos.fotos);
+    const fotos = fix('fotos.json');
+    test('cada lugar es un campo «medio» con su ancho mínimo; no se baja a archivo/alt/ancho/alto', () => {
+        expect(campos).toHaveLength(6 + 3 + 6 + 3);
+        expect(campos.every(c => c.tipo === 'medio')).toBe(true);
+        expect(campos.find(c => c.puntero === '/banners/proyectos')).toMatchObject({ tipo: 'medio', anchoMin: 1600 });
+        expect(campos.find(c => c.puntero === '/andamios/movil')).toMatchObject({ tipo: 'medio', anchoMin: 800 });
+        expect(campos.some(c => c.puntero.endsWith('/archivo') || c.puntero.endsWith('/alt'))).toBe(false);
+    });
+    test('las fotos no son cambios del borrador, ni problemas, ni pendientes, ni van al puente como texto', () => {
+        const b = JSON.parse(JSON.stringify(fotos));
+        b.banners.proyectos = { archivo: 'banners-proyectos.0123abcd', alt: 'x', ancho: 1600, alto: 900 };
+        expect(cambiosEntre(fotos, b, campos)).toEqual([]);
+        expect(campos.every(c => problemaDe(c, leer(fotos, c.puntero)) === null)).toBe(true);
+        expect(pendientesDe(campos, fotos)).toEqual([]);
+        const p = paraPuente(campos, fotos, { editar: true, administrar: true });
+        expect(p.max).toEqual({});
+        expect(campoDePuntero(campos, '/servicios/electricidad')!.campo.tipo).toBe('medio');
+    });
+});
