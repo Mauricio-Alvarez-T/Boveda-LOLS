@@ -232,27 +232,6 @@ module.exports = {
         return { marcadas: res.affectedRows || 0 };
     },
 
-    /**
-     * Lo último que se hizo gracias a una idea, para todos: es lo que hace que la gente
-     * siga proponiendo. Solo `hecha`, con el nombre de pila + inicial del autor.
-     */
-    async hechasRecientes(limite = 6) {
-        const [rows] = await db.query(
-            `SELECT i.id, i.tipo, i.resumen, i.respuesta, i.hecha_en, u.nombre AS autor_nombre
-               FROM ideas i JOIN usuarios u ON u.id = i.usuario_id
-              WHERE i.estado = 'hecha'
-              ORDER BY i.hecha_en DESC
-              LIMIT ?`,
-            [limite]
-        );
-        return rows.map(r => {
-            const partes = String(r.autor_nombre || '').trim().split(/\s+/);
-            const credito = partes.length > 1 ? `${partes[0]} ${partes[1][0]}.` : partes[0] || '';
-            const { autor_nombre, ...resto } = r;
-            return { ...resto, autor: credito };
-        });
-    },
-
     /** Bandeja completa (revisores). Pendientes primero, de la más antigua a la más nueva. */
     async bandeja({ estado, tipo } = {}) {
         const where = [];
