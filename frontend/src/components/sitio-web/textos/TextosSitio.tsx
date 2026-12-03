@@ -134,7 +134,7 @@ const FormDocumento: React.FC<{ doc: Documento; esquema: EsquemaJson | undefined
             <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
                 <h2 className="mr-auto text-base font-semibold text-brand-dark">{doc.titulo}</h2>
                 {estado}
-                {pendientes > 0 && <Chip tone="warning" label={`${pendientes} pendiente${pendientes === 1 ? '' : 's'} [PENDIENTE]`} />}
+                {pendientes > 0 && <Chip tone="warning" label={`${pendientes} pendiente${pendientes === 1 ? '' : 's'}`} />}
                 {doc.publicado_at && <span className="text-caption text-muted-foreground">Publicado {fmtFecha(doc.publicado_at)}</span>}
             </header>
             <div className="flex flex-col gap-5 px-4 py-4">
