@@ -417,6 +417,469 @@
       ],
       "additionalProperties": false,
       "title": "Portada"
+    },
+    "servicios": {
+      "type": "object",
+      "properties": {
+        "construccion": {
+          "type": "object",
+          "properties": {
+            "problema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+              "title": "Titular de Construcción",
+              "description": "El problema del cliente que este servicio resuelve. Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+              "x-formato": "linea"
+            },
+            "resumen": {
+              "type": "string",
+              "maxLength": 220,
+              "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+              "title": "Resumen de Construcción",
+              "description": "Cómo lo resuelve LOLS, en dos líneas. Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+              "x-formato": "linea"
+            }
+          },
+          "required": [
+            "problema",
+            "resumen"
+          ],
+          "additionalProperties": false,
+          "title": "Construcción"
+        },
+        "montaje-industrial": {
+          "type": "object",
+          "properties": {
+            "problema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+              "title": "Titular de Montaje industrial",
+              "description": "El problema del cliente que este servicio resuelve. Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+              "x-formato": "linea"
+            },
+            "resumen": {
+              "type": "string",
+              "maxLength": 220,
+              "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+              "title": "Resumen de Montaje industrial",
+              "description": "Cómo lo resuelve LOLS, en dos líneas. Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+              "x-formato": "linea"
+            }
+          },
+          "required": [
+            "problema",
+            "resumen"
+          ],
+          "additionalProperties": false,
+          "title": "Montaje industrial"
+        },
+        "electricidad": {
+          "type": "object",
+          "properties": {
+            "problema": {
+              "type": "string",
+              "maxLength": 120,
+              "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+              "title": "Titular de Electricidad",
+              "description": "El problema del cliente que este servicio resuelve. Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+              "x-formato": "linea"
+            },
+            "resumen": {
+              "type": "string",
+              "maxLength": 220,
+              "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+              "title": "Resumen de Electricidad",
+              "description": "Cómo lo resuelve LOLS, en dos líneas. Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+              "x-formato": "linea"
+            }
+          },
+          "required": [
+            "problema",
+            "resumen"
+          ],
+          "additionalProperties": false,
+          "title": "Electricidad"
+        }
+      },
+      "required": [
+        "construccion",
+        "montaje-industrial",
+        "electricidad"
+      ],
+      "additionalProperties": false,
+      "title": "Servicios"
+    },
+    "comun": {
+      "type": "object",
+      "properties": {
+        "contacto": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+          "title": "Título de la franja de contacto",
+          "description": "Va al final de casi todas las páginas, junto a «Solicitar cotización».",
+          "x-formato": "linea"
+        },
+        "proceso": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "titulo": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+                  "title": "Paso 1",
+                  "description": "Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+                  "x-formato": "linea"
+                },
+                "texto": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+                  "title": "Detalle del paso 1",
+                  "description": "Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+                  "x-formato": "linea"
+                }
+              },
+              "required": [
+                "titulo",
+                "texto"
+              ],
+              "additionalProperties": false,
+              "title": "Paso 1 de «Cómo trabajamos»"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "titulo": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+                  "title": "Paso 2",
+                  "description": "Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+                  "x-formato": "linea"
+                },
+                "texto": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+                  "title": "Detalle del paso 2",
+                  "description": "Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+                  "x-formato": "linea"
+                }
+              },
+              "required": [
+                "titulo",
+                "texto"
+              ],
+              "additionalProperties": false,
+              "title": "Paso 2 de «Cómo trabajamos»"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "titulo": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+                  "title": "Paso 3",
+                  "description": "Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+                  "x-formato": "linea"
+                },
+                "texto": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+                  "title": "Detalle del paso 3",
+                  "description": "Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+                  "x-formato": "linea"
+                }
+              },
+              "required": [
+                "titulo",
+                "texto"
+              ],
+              "additionalProperties": false,
+              "title": "Paso 3 de «Cómo trabajamos»"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "titulo": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+                  "title": "Paso 4",
+                  "description": "Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+                  "x-formato": "linea"
+                },
+                "texto": {
+                  "type": "string",
+                  "maxLength": 200,
+                  "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+                  "title": "Detalle del paso 4",
+                  "description": "Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+                  "x-formato": "linea"
+                }
+              },
+              "required": [
+                "titulo",
+                "texto"
+              ],
+              "additionalProperties": false,
+              "title": "Paso 4 de «Cómo trabajamos»"
+            }
+          ],
+          "items": false,
+          "minItems": 4,
+          "maxItems": 4,
+          "title": "Cómo trabajamos (Cotizar)"
+        }
+      },
+      "required": [
+        "contacto",
+        "proceso"
+      ],
+      "additionalProperties": false,
+      "title": "Textos comunes"
+    },
+    "paginas": {
+      "type": "object",
+      "properties": {
+        "proyectos": {
+          "type": "object",
+          "properties": {
+            "titulo": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+              "title": "Título de Proyectos",
+              "x-formato": "linea"
+            },
+            "bajada": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+              "title": "Bajada de Proyectos",
+              "description": "Una frase sobre el portafolio. Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+              "x-formato": "linea"
+            }
+          },
+          "required": [
+            "titulo",
+            "bajada"
+          ],
+          "additionalProperties": false,
+          "title": "Página Proyectos"
+        },
+        "servicios": {
+          "type": "object",
+          "properties": {
+            "titulo": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+              "title": "Título de Servicios",
+              "x-formato": "linea"
+            },
+            "bajada": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+              "title": "Bajada de Servicios",
+              "description": "Una frase que presente los servicios. Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+              "x-formato": "linea"
+            }
+          },
+          "required": [
+            "titulo",
+            "bajada"
+          ],
+          "additionalProperties": false,
+          "title": "Página Servicios"
+        },
+        "contacto": {
+          "type": "object",
+          "properties": {
+            "titulo": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+              "title": "Título de Contacto",
+              "x-formato": "linea"
+            }
+          },
+          "required": [
+            "titulo"
+          ],
+          "additionalProperties": false,
+          "title": "Página Contacto"
+        },
+        "cotizar": {
+          "type": "object",
+          "properties": {
+            "titulo": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+              "title": "Título de Cotizar",
+              "x-formato": "linea"
+            },
+            "bajada": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300,
+              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+              "title": "Bajada de Cotizar",
+              "x-formato": "linea"
+            }
+          },
+          "required": [
+            "titulo",
+            "bajada"
+          ],
+          "additionalProperties": false,
+          "title": "Página Cotizar"
+        },
+        "trabaja": {
+          "type": "object",
+          "properties": {
+            "titulo": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+              "title": "Título de Trabaja con nosotros",
+              "description": "Con un punto verde al final (no lo escribas).",
+              "x-formato": "linea"
+            },
+            "bajada": {
+              "type": "string",
+              "maxLength": 200,
+              "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+              "title": "Bajada de Trabaja con nosotros",
+              "description": "Una frase para postulantes. Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+              "x-formato": "linea"
+            },
+            "motivos": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "titulo": {
+                      "type": "string",
+                      "maxLength": 60,
+                      "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+                      "title": "Beneficio 1",
+                      "description": "Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+                      "x-formato": "linea"
+                    },
+                    "texto": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+                      "title": "Detalle del beneficio 1",
+                      "description": "Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+                      "x-formato": "linea"
+                    }
+                  },
+                  "required": [
+                    "titulo",
+                    "texto"
+                  ],
+                  "additionalProperties": false,
+                  "title": "Beneficio 1 (Trabaja con nosotros)"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "titulo": {
+                      "type": "string",
+                      "maxLength": 60,
+                      "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+                      "title": "Beneficio 2",
+                      "description": "Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+                      "x-formato": "linea"
+                    },
+                    "texto": {
+                      "type": "string",
+                      "maxLength": 200,
+                      "pattern": "^(?:|\\S(?:[^\\n\\r]*\\S)?)$",
+                      "title": "Detalle del beneficio 2",
+                      "description": "Vacío: el sitio muestra un ejemplo marcado [PENDIENTE] y no puede salir a lols.cl.",
+                      "x-formato": "linea"
+                    }
+                  },
+                  "required": [
+                    "titulo",
+                    "texto"
+                  ],
+                  "additionalProperties": false,
+                  "title": "Beneficio 2 (Trabaja con nosotros)"
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2,
+              "title": "Lo que ofrecemos"
+            }
+          },
+          "required": [
+            "titulo",
+            "bajada",
+            "motivos"
+          ],
+          "additionalProperties": false,
+          "title": "Página Trabaja con nosotros"
+        },
+        "error404": {
+          "type": "object",
+          "properties": {
+            "titulo": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+              "title": "Título de la página de error",
+              "x-formato": "linea"
+            },
+            "bajada": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160,
+              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+              "title": "Bajada de la página de error",
+              "x-formato": "linea"
+            }
+          },
+          "required": [
+            "titulo",
+            "bajada"
+          ],
+          "additionalProperties": false,
+          "title": "Página de error (404)"
+        }
+      },
+      "required": [
+        "proyectos",
+        "servicios",
+        "contacto",
+        "cotizar",
+        "trabaja",
+        "error404"
+      ],
+      "additionalProperties": false,
+      "title": "Páginas"
     }
   }
 }
