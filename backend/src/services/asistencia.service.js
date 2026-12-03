@@ -403,15 +403,6 @@ const asistenciaService = {
     },
 
     /**
-     * Batch save — upsert transaccional multi-obra / multi-fecha en un único request.
-     *
-     * Wrapper sobre bulkCreate('ALL', ...) que valida que cada registro traiga
-     * trabajador_id, obra_id y fecha. Devuelve el mismo shape que bulkCreate.
-     *
-     * Pensado para flujos tipo "Repetir día anterior" y futuras cargas bulk de
-     * múltiples días / obras en un único POST.
-     */
-    /**
      * Lista COMPLETA de lo borrable en una fecha (alimenta el modal de la goma).
      * La grilla del Registro Diario NO sirve como fuente: deja invisibles
      * (caso real TOESCA 2026-08-27) a
@@ -603,24 +594,6 @@ const asistenciaService = {
             con_periodo: conPeriodo,
             traslados_restantes: trasladosRestantes,
         };
-    },
-
-    async batchSave(registros, registradoPor, req) {
-        if (!Array.isArray(registros) || registros.length === 0) return [];
-
-        for (const [i, reg] of registros.entries()) {
-            if (!reg || typeof reg !== 'object') {
-                throw new Error(`Registro #${i} inválido`);
-            }
-            if (!reg.trabajador_id || !reg.obra_id || !reg.fecha) {
-                throw new Error(`Registro #${i}: trabajador_id, obra_id y fecha son requeridos`);
-            }
-            if (!reg.estado_id) {
-                throw new Error(`Registro #${i}: estado_id es requerido`);
-            }
-        }
-
-        return this.bulkCreate('ALL', registros, registradoPor, req);
     },
 
     /**
@@ -1127,60 +1100,6 @@ const asistenciaService = {
     },
 
     /**
-     * Modificar asistencia con log de auditoría
-     */
-    async update(asistenciaId, data, modificadoPor) {
-        // ── SEGURIDAD: Solo permitir campos válidos de la tabla ──
-        const ALLOWED_FIELDS = new Set([
-            'estado_id', 'tipo_ausencia_id', 'observacion',
-            'hora_entrada', 'hora_salida', 'hora_colacion_inicio', 'hora_colacion_fin',
-            'horas_extra'
-        ]);
-        const safeData = {};
-        for (const key of Object.keys(data)) {
-            if (ALLOWED_FIELDS.has(key)) safeData[key] = data[key];
-        }
-        if (Object.keys(safeData).length === 0) {
-            throw Object.assign(new Error('No se proporcionaron campos válidos para actualizar'), { statusCode: 400 });
-        }
-
-        const conn = await db.getConnection();
-
-        try {
-            await conn.beginTransaction();
-
-            const [current] = await conn.query('SELECT * FROM asistencias WHERE id = ?', [asistenciaId]);
-            if (current.length === 0) {
-                throw Object.assign(new Error('Asistencia no encontrada'), { statusCode: 404 });
-            }
-
-            const old = current[0];
-
-            // Log each changed field
-            for (const [campo, valorNuevo] of Object.entries(safeData)) {
-                if (old[campo] !== undefined && String(old[campo]) !== String(valorNuevo)) {
-                    await conn.query(
-                        `INSERT INTO log_asistencia (asistencia_id, campo_modificado, valor_anterior, valor_nuevo, modificado_por)
-                         VALUES (?, ?, ?, ?, ?)`,
-                        [asistenciaId, campo, String(old[campo]), String(valorNuevo), modificadoPor]
-                    );
-                }
-            }
-
-            const fields = Object.keys(safeData).map(f => `${f} = ?`).join(', ');
-            await conn.query(`UPDATE asistencias SET ${fields} WHERE id = ?`, [...Object.values(safeData), asistenciaId]);
-
-            await conn.commit();
-            return { id: asistenciaId, ...safeData };
-        } catch (err) {
-            await conn.rollback();
-            throw err;
-        } finally {
-            conn.release();
-        }
-    },
-
-    /**
      * Reporte de asistencia por rango de fechas
      */
     async getReporte(query = {}) {
@@ -1304,114 +1223,11 @@ const asistenciaService = {
     },
 
     /**
-     * Resumen diario para una obra (KPIs)
-     */
-    async getResumenDiario(obraId, fecha) {
-        // Consultar si es feriado
-        const [feriados] = await db.query('SELECT * FROM feriados WHERE fecha = ? AND activo = 1', [fecha]);
-        const feriado = feriados.length > 0 ? feriados[0] : null;
-
-        const [rows] = await db.query(
-            `SELECT ea.nombre, ea.codigo, ea.color, ea.es_presente, COUNT(*) as cantidad
-             FROM asistencias a
-             JOIN estados_asistencia ea ON a.estado_id = ea.id
-             JOIN trabajadores t ON a.trabajador_id = t.id
-             WHERE a.obra_id = ? AND a.fecha = ? AND t.activo = 1 AND t.es_prueba = 0
-             GROUP BY ea.id, ea.nombre, ea.codigo, ea.color, ea.es_presente`,
-            [obraId, fecha]
-        );
-
-        const total = rows.reduce((sum, r) => sum + r.cantidad, 0);
-        const presentes = rows.filter(r => r.es_presente).reduce((sum, r) => sum + r.cantidad, 0);
-
-        // Total horas extra
-        const [horasResult] = await db.query(
-            `SELECT COALESCE(SUM(horas_extra), 0) as total_horas_extra
-             FROM asistencias a
-             JOIN trabajadores t ON a.trabajador_id = t.id
-             WHERE a.obra_id = ? AND a.fecha = ? AND t.activo = 1 AND t.es_prueba = 0`,
-            [obraId, fecha]
-        );
-
-        return {
-            fecha,
-            total_trabajadores: total,
-            presentes,
-            porcentaje_asistencia: total > 0 ? Math.round((presentes / total) * 100) : 0,
-            desglose: rows,
-            total_horas_extra: parseFloat(horasResult[0].total_horas_extra),
-            feriado
-        };
-    },
-
-    /**
      * Obtener estados de asistencia activos
      */
     async getEstados() {
         const [rows] = await db.query(
             'SELECT * FROM estados_asistencia WHERE activo = TRUE ORDER BY id'
-        );
-        return rows;
-    },
-
-    /**
-     * Obtener configuración de horarios de una obra
-     */
-    async getHorarios(obraId) {
-        const [rows] = await db.query(
-            'SELECT * FROM configuracion_horarios WHERE obra_id = ? AND activo = TRUE ORDER BY FIELD(dia_semana, "lun","mar","mie","jue","vie","sab")',
-            [obraId]
-        );
-        return rows;
-    },
-
-    /**
-     * Guardar configuración de horarios (upsert)
-     */
-    async saveHorarios(obraId, horarios) {
-        const conn = await db.getConnection();
-        try {
-            await conn.beginTransaction();
-            for (const h of horarios) {
-                await conn.query(
-                    `INSERT INTO configuracion_horarios (obra_id, dia_semana, hora_entrada, hora_salida, hora_colacion_inicio, hora_colacion_fin)
-                     VALUES (?, ?, ?, ?, ?, ?)
-                     ON DUPLICATE KEY UPDATE
-                        hora_entrada = VALUES(hora_entrada),
-                        hora_salida = VALUES(hora_salida),
-                        hora_colacion_inicio = VALUES(hora_colacion_inicio),
-                        hora_colacion_fin = VALUES(hora_colacion_fin)`,
-                    [
-                        obraId,
-                        h.dia_semana,
-                        h.hora_entrada,
-                        h.hora_salida,
-                        h.hora_colacion_inicio || '13:00:00',
-                        h.hora_colacion_fin || '14:00:00'
-                    ]
-                );
-            }
-            await conn.commit();
-            return { obra_id: obraId, saved: horarios.length };
-        } catch (err) {
-            await conn.rollback();
-            throw err;
-        } finally {
-            conn.release();
-        }
-    },
-
-    /**
-     * Obtener log de auditoría de una asistencia
-     */
-    async getLog(asistenciaId) {
-        const [rows] = await db.query(
-            `SELECT la.*, u.nombre as modificado_por_nombre
-             FROM log_asistencia la
-             LEFT JOIN usuarios u ON la.modificado_por = u.id
-             WHERE la.asistencia_id = ?
-             ORDER BY la.fecha_modificacion DESC`,
-            [asistenciaId]
         );
         return rows;
     },
