@@ -21,6 +21,8 @@ describe('directivasCsp', () => {
         const d = directivasCsp({});
         expect(d['img-src']).toEqual(["'self'", 'data:', 'blob:']);
         expect(d['object-src']).toEqual(["'self'", 'blob:', 'data:']);
+        // Bloque 6: vista previa y portada de un video del sitio (URL.createObjectURL de un MP4).
+        expect(d['media-src']).toEqual(["'self'", 'blob:']);
         expect(d['script-src']).toEqual(["'self'"]);
         expect(d['frame-ancestors']).toEqual(["'self'"]);
     });

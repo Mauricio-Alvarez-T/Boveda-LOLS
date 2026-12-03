@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const db = require('../config/db');
 const logger = require('../utils/logger-structured');
 const cfg = require('../config/sitioWeb.config');
@@ -8,6 +9,7 @@ const fotosSvc = require('./sitioWebFotos.service');
 const esquemaJson = require('../utils/esquemaJson');
 const { gitBlobSha } = require('./sitioWebGithub.service');
 const { limpiarTmp } = require('../middleware/upload-sitio-web');
+const mp4 = require('../utils/mp4Limpio');
 
 /**
  * Sitio web, bloque 3a — las FOTOS DEL SITIO (mig 169, docs/reglas/sitio-web.md § Fotos del sitio): banners de las
@@ -33,6 +35,13 @@ const UPLOADS_DIR = sitio._h.UPLOADS_DIR;
 const VACIO = Object.freeze({ archivo: '', alt: '', ancho: 0, alto: 0 });
 const ARCHIVO_RE = /^([a-z0-9]+(?:-[a-z0-9]+)*)\.([0-9a-f]{8})$/;
 const rutaPublica = (clave, archivo, ancho) => `public/sitio/${clave}/${archivo}-${ancho}.webp`;
+/** Bloque 6: el MP4 publicado de un video del sitio (su póster va con rutaPublica, como una foto). */
+const rutaVideo = (clave, archivo) => `public/sitio/${clave}/${archivo}.mp4`;
+const esVideo = (f) => f.tipo === 'video';
+/** Todas las rutas publicadas de un lugar: las dos WebP (foto o póster) y, si es video, el MP4. */
+const rutasDe = (clave, archivo, video) => [...cfg.ANCHOS.map(a => rutaPublica(clave, archivo, a)), ...(video ? [rutaVideo(clave, archivo)] : [])];
+/** El archivo cuyo sha256 es el `hash` de la fila: el MP4 limpio de un video, la maestra de una foto. */
+const archivoDelHash = (f) => fotosSvc.rutaAbsoluta(f.ruta, esVideo(f) ? cfg.VIDEO.ARCHIVO : cfg.ARCHIVOS_FOTO.maestra);
 
 const errSinMigrar = () => err(409, 'Las fotos del sitio todavía no están instaladas en esta base (falta la migración 169). Avisa a Mauricio.',
     { code: 'SITIO_WEB_SIN_MIGRAR' });
@@ -61,7 +70,8 @@ function nombradaEn(publicado, f) {
  * `ruta` ni hash completo (nunca salen de la Bóveda). `publicados` = Map documento → JSON publicado; `nombres` = Map id → nombre.
  */
 const vista = (f, publicados = new Map(), nombres = new Map()) => ({
-    id: f.id, documento: f.documento, campo: f.campo, rol: 'medio', alt: f.alt, ancho: f.ancho, alto: f.alto, tamano_bytes: f.tamano_bytes,
+    id: f.id, documento: f.documento, campo: f.campo, rol: 'medio', tipo: esVideo(f) ? 'video' : 'foto',
+    duracion_ms: esVideo(f) ? Number(f.duracion_ms) || 0 : null, alt: f.alt, ancho: f.ancho, alto: f.alto, tamano_bytes: f.tamano_bytes,
     hash8: String(f.hash).slice(0, 8), heredada: false, estado: estadoDe(f), vigente: estadoDe(f) === 'vigente',
     publicada: nombradaEn(publicados.get(f.documento), f), publicable: sitio.fotoPublicable(f),
     sin_personas_confirmado: !!f.sin_personas_confirmado,
@@ -88,7 +98,7 @@ async function lugarOFalla(documento, campo) {
     const l = s && esquemaJson.mediosDe(s).find(x => x.puntero === campo);
     const nombre = l && esquemaJson.lugarDe(campo);
     if (!l || !nombre) throw err(404, 'Ese lugar del sitio no lleva foto (o el sitio ya no lo tiene).', { code: 'SITIO_WEB_LUGAR_NO_EXISTE' });
-    return { titulo: l.titulo, anchoMin: l.anchoMin, nombre };
+    return { titulo: l.titulo, anchoMin: l.anchoMin, nombre, video: !!l.video };
 }
 
 async function filaOFalla(medioId) {
@@ -103,7 +113,7 @@ async function borrarArchivosSiHuerfanos(ruta, sinFilaId) {
     if (!fotosSvc._interno.RUTA_RE.test(String(ruta || '')) || !String(ruta).startsWith('sitio-web/medios/')) return;
     const [[otra]] = await db.query('SELECT id FROM sitio_medios WHERE ruta = ? AND id <> ? LIMIT 1', [ruta, sinFilaId || 0]);
     if (otra) return;
-    for (const suf of Object.values(cfg.ARCHIVOS_FOTO)) {
+    for (const suf of [...Object.values(cfg.ARCHIVOS_FOTO), cfg.VIDEO.ARCHIVO]) {
         const full = fotosSvc.rutaAbsoluta(ruta, suf);
         if (full) await fs.promises.unlink(full).catch(() => { /* ya no estaba */ });
     }
@@ -145,6 +155,7 @@ const api = {
                 throw err(400, `La descripción de la foto tiene que tener entre ${cfg.ALT_MIN} y ${cfg.LARGOS.alt} letras.`, { code: 'SITIO_WEB_FOTO_ALT' });
             }
             const l = await lugarOFalla(documento, campo);
+            if (l.video) throw err(400, 'Ese lugar del sitio lleva un video, no una foto.', { code: 'SITIO_WEB_LUGAR_ES_VIDEO' });
             const img = await fotosSvc.procesarImagen(await fs.promises.readFile(file.path), { minAncho: l.anchoMin });
             if (await fotosSvc.hashRechazado(img.hash)) throw errFotoYaRechazada();   // antes de escribir nada
 
@@ -176,6 +187,93 @@ const api = {
         }
     },
 
+    /**
+     * POST /medios/video (bloque 6; multipart: video, poster, documento, campo, alt). El MP4 tiene que ser H.264 (no se
+     * recomprime: no hay ffmpeg en el hosting); se limpia (utils/mp4Limpio: sin audio, sin GPS ni datos del teléfono) y el
+     * hash es el del MP4 limpio. El póster es un cuadro del video que saca el navegador: pasa por sharp como cualquier
+     * foto y tiene que tener la forma del video. «No se reconoce a nadie» no aplica (dueño 03-12-2026): queda marcada.
+     * Los archivos subidos se borran siempre.
+     */
+    async subirVideo(files = {}, campos = {}, userId) {
+        const video = files.video && files.video[0];
+        const poster = files.poster && files.poster[0];
+        try {
+            if (!video || !video.path) throw err(400, 'No llegó el video.', { code: 'SITIO_WEB_SIN_VIDEO' });
+            if (!poster || !poster.path) throw err(400, 'No llegó la imagen de portada del video.', { code: 'SITIO_WEB_SIN_POSTER' });
+            const documento = String(campos.documento || '');
+            const campo = String(campos.campo || '');
+            if (!cfg.CLAVE_DOCUMENTO_RE.test(documento) || documento.length > cfg.MAX_CLAVE_DOCUMENTO || !esquemaJson.partesDe(campo)) {
+                throw err(400, 'Falta el lugar del sitio del video.', { code: 'SITIO_WEB_LUGAR_NO_EXISTE' });
+            }
+            const alt = linea(campos.alt);
+            if (!alt || alt.length < cfg.ALT_MIN || alt.length > cfg.LARGOS.alt) {
+                throw err(400, `Escribe qué se ve en el video (entre ${cfg.ALT_MIN} y ${cfg.LARGOS.alt} letras).`, { code: 'SITIO_WEB_FOTO_ALT' });
+            }
+            const l = await lugarOFalla(documento, campo);
+            if (!l.video) throw err(400, 'Ese lugar del sitio lleva una foto, no un video.', { code: 'SITIO_WEB_LUGAR_NO_ES_VIDEO' });
+
+            let a;
+            let limpio;
+            try {
+                const crudo = await fs.promises.readFile(video.path);
+                a = mp4.analizar(crudo);
+                limpio = mp4.limpiar(crudo);
+            } catch (e) {
+                if (e instanceof mp4.ErrorVideo) throw err(400, e.message, { code: e.code });
+                throw e;
+            }
+            const V = cfg.VIDEO;
+            if (a.ancho < l.anchoMin) {
+                throw err(400, `El video mide ${a.ancho}×${a.alto}: este lugar necesita al menos ${l.anchoMin} de ancho.`, { code: 'SITIO_WEB_VIDEO_CHICO' });
+            }
+            if (a.duracionMs < V.MIN_DURACION_MS || a.duracionMs > V.MAX_DURACION_MS) {
+                throw err(400, `El video dura ${Math.round(a.duracionMs / 100) / 10} s: tiene que durar entre ${V.MIN_DURACION_MS / 1000} y ${V.MAX_DURACION_MS / 1000} segundos.`,
+                    { code: 'SITIO_WEB_VIDEO_DURACION' });
+            }
+            if (limpio.length > V.MAX_BYTES) {
+                const mb = (limpio.length / 1024 / 1024).toFixed(1).replace('.', ',');
+                throw err(400, `El video pesa ${mb} MB sin el audio: el tope es ${V.MAX_BYTES / 1024 / 1024} MB. Acórtalo o expórtalo en 720p (en el teléfono: «Editar» → recortar, o compartir en tamaño «Mediano»).`,
+                    { code: 'SITIO_WEB_VIDEO_PESADO' });
+            }
+            const hash = crypto.createHash('sha256').update(limpio).digest('hex');
+            if (await fotosSvc.hashRechazado(hash)) throw err(409, 'Este video ya fue rechazado para el sitio: no puede volver a salir. Elige otro.', { code: 'SITIO_WEB_FOTO_RECHAZADA' });
+
+            const img = await fotosSvc.procesarImagen(await fs.promises.readFile(poster.path), { minAncho: Math.min(800, l.anchoMin) });
+            if (await fotosSvc.hashRechazado(img.hash)) throw err(409, 'La imagen de portada ya fue rechazada para el sitio. Elige otro cuadro del video.', { code: 'SITIO_WEB_FOTO_RECHAZADA' });
+            const formaVideo = a.ancho / a.alto;
+            const formaPoster = img.v1600.info.width / img.v1600.info.height;
+            if (Math.abs(formaPoster / formaVideo - 1) > V.TOLERANCIA_FORMA) {
+                throw err(400, 'La imagen de portada no tiene la forma del video. Vuelve a elegir el cuadro.', { code: 'SITIO_WEB_POSTER_FORMA' });
+            }
+
+            const ruta = `sitio-web/medios/${hash}`;
+            await fs.promises.mkdir(path.join(UPLOADS_DIR, 'sitio-web', 'medios'), { recursive: true });
+            const salidas = [[V.ARCHIVO, limpio], [cfg.ARCHIVOS_FOTO.maestra, img.maestra.data], [cfg.ARCHIVOS_FOTO[800], img.v800.data], [cfg.ARCHIVOS_FOTO[1600], img.v1600.data]];
+            for (const [suf, datos] of salidas) await fs.promises.writeFile(fotosSvc.rutaAbsoluta(ruta, suf), datos);
+
+            let r;
+            try {
+                [r] = await db.query(
+                    `INSERT INTO sitio_medios (documento, campo, tipo, alt, ruta, hash, ancho, alto, duracion_ms, tamano_bytes, subido_por,
+                                               sin_personas_confirmado, confirmado_por, confirmado_at)
+                     VALUES (?, ?, 'video', ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+                    [documento, campo, alt, ruta, hash, a.ancho, a.alto, a.duracionMs, limpio.length, userId, userId, new Date()]
+                );
+            } catch (e) {
+                await borrarArchivosSiHuerfanos(ruta, 0).catch(() => {});
+                throw e;
+            }
+            await registrar(null, { documento, entidad: 'medio', entidad_id: r.insertId, accion: 'subir',
+                resumen: `Subió un video para «${l.titulo}» (sin audio ni datos del teléfono; espera aprobación)`,
+                detalle: { campo, hash: hash.slice(0, 8), ancho: a.ancho, alto: a.alto, duracion_ms: a.duracionMs, bytes: limpio.length }, usuario_id: userId });
+            const [[nueva]] = await db.query('SELECT * FROM sitio_medios WHERE id = ?', [r.insertId]);
+            return vista(nueva, new Map(), await nombresDe([userId]));
+        } finally {
+            for (const f of [video, poster]) if (f && f.path) await fs.promises.unlink(f.path).catch(() => { /* ya no estaba */ });
+            limpiarTmp();
+        }
+    },
+
     /** PUT /medios/:id: descripción y confirmación. Cualquier cambio en la confirmación ANULA la aprobación. */
     async editar(medioId, data, userId) {
         const f = await filaOFalla(medioId);
@@ -189,7 +287,8 @@ const api = {
             if (alt !== f.alt) sets.alt = alt;
         }
         let anulada = false;
-        if (typeof data.sin_personas_confirmado === 'boolean' && data.sin_personas_confirmado !== !!f.sin_personas_confirmado) {
+        // Un video no lleva «no se reconoce a nadie» (dueño 03-12-2026): queda marcada desde que se sube.
+        if (!esVideo(f) && typeof data.sin_personas_confirmado === 'boolean' && data.sin_personas_confirmado !== !!f.sin_personas_confirmado) {
             Object.assign(sets, data.sin_personas_confirmado
                 ? { sin_personas_confirmado: true, confirmado_por: userId, confirmado_at: new Date() }
                 : { sin_personas_confirmado: false, confirmado_por: null, confirmado_at: null });
@@ -226,8 +325,12 @@ const api = {
         if (sitio.fotoPublicable(f)) return { id: medioId, sin_cambios: true };
         if (await fotosSvc.hashRechazado(f.hash)) throw errFotoYaRechazada();
         const l = await lugarOFalla(f.documento, f.campo);
-        const maestra = fotosSvc.rutaAbsoluta(f.ruta, cfg.ARCHIVOS_FOTO.maestra);
-        const intacta = maestra && await fotosSvc.sha256Archivo(maestra).then(h => h === f.hash, () => false);
+        if (l.video !== esVideo(f)) {
+            throw err(409, l.video ? 'Ese lugar del sitio ahora lleva un video: esta foto ya no sirve ahí.' : 'Ese lugar del sitio ahora lleva una foto: este video ya no sirve ahí.',
+                { code: 'SITIO_WEB_LUGAR_CAMBIO' });
+        }
+        const delHash = archivoDelHash(f);
+        const intacta = delHash && await fotosSvc.sha256Archivo(delHash).then(h => h === f.hash, () => false);
         if (!intacta) throw err(409, 'El archivo de la foto no coincide con lo que se subió: súbela de nuevo.', { code: 'SITIO_WEB_FOTO_ALTERADA' });
         const [r] = await db.query(
             `UPDATE sitio_medios SET aprobada_por = ?, aprobada_at = ?, aprobada_hash = hash
@@ -288,11 +391,13 @@ const api = {
     /** GET /medios/:id/archivo?ancho=800|1600|maestra → { rel, root } para res.sendFile (la ruta sale SOLO de la BD). */
     async archivo(medioId, ancho) {
         const clave = typeof ancho === 'string' ? ancho : '';
-        if (!Object.prototype.hasOwnProperty.call(cfg.ARCHIVOS_FOTO, clave)) {
-            throw err(400, 'ancho tiene que ser 800, 1600 o maestra.', { code: 'SITIO_WEB_ANCHO' });
+        const esClaveVideo = clave === 'video';
+        if (!esClaveVideo && !Object.prototype.hasOwnProperty.call(cfg.ARCHIVOS_FOTO, clave)) {
+            throw err(400, 'ancho tiene que ser 800, 1600, maestra o video.', { code: 'SITIO_WEB_ANCHO' });
         }
         const f = await filaOFalla(medioId);
-        const full = fotosSvc.rutaAbsoluta(f.ruta, cfg.ARCHIVOS_FOTO[clave]);
+        if (esClaveVideo && !esVideo(f)) throw err(404, 'Esa fila es una foto, no un video.');
+        const full = fotosSvc.rutaAbsoluta(f.ruta, esClaveVideo ? cfg.VIDEO.ARCHIVO : cfg.ARCHIVOS_FOTO[clave]);
         if (!full || !fs.existsSync(full)) throw err(404, 'El archivo de la foto ya no está.');
         return { rel: path.relative(UPLOADS_DIR, full), root: UPLOADS_DIR };
     },
@@ -316,10 +421,12 @@ async function rechazados8(q) {
 
 /** null si la aprobada se puede publicar tal cual (maestra intacta y las dos WebP); si no, el aviso. */
 async function problemaDe(f, l) {
-    const maestra = fotosSvc.rutaAbsoluta(f.ruta, cfg.ARCHIVOS_FOTO.maestra);
-    const intacta = !!maestra && await fotosSvc.sha256Archivo(maestra).then(h => h === f.hash, () => false);
+    const que = esVideo(f) ? 'El video aprobado' : 'La foto aprobada';
+    if (l.video !== esVideo(f)) return `${que} de «${l.titulo}» ya no corresponde a ese lugar del sitio: sube ${l.video ? 'un video' : 'una foto'}.`;
+    const delHash = archivoDelHash(f);
+    const intacta = !!delHash && await fotosSvc.sha256Archivo(delHash).then(h => h === f.hash, () => false);
     const derivadas = cfg.ANCHOS.every(a => { const p = fotosSvc.rutaAbsoluta(f.ruta, cfg.ARCHIVOS_FOTO[a]); return !!p && fs.existsSync(p); });
-    return intacta && derivadas ? null : `La foto aprobada de «${l.titulo}» no está completa en la Bóveda o cambió desde que se aprobó: súbela de nuevo.`;
+    return intacta && derivadas ? null : `${que} de «${l.titulo}» no está completo en la Bóveda o cambió desde que se aprobó: súbelo de nuevo.`;
 }
 
 /**
@@ -355,6 +462,10 @@ async function aplicarAFoto(foto, { clave, esquema, obj, publicado, base }, q = 
                 const bytes = await fs.promises.readFile(fotosSvc.rutaAbsoluta(f.ruta, cfg.ARCHIVOS_FOTO[a]));
                 entradas.push([rutaPublica(clave, archivo, a), { sha: gitBlobSha(bytes), bytes, tipo: 'medio' }]);
             }
+            if (l.video) {   // bloque 6: el MP4 limpio, tal cual se aprobó (su sha256 es el hash de la fila)
+                const bytes = await fs.promises.readFile(archivoDelHash(f));
+                entradas.push([rutaVideo(clave, archivo), { sha: gitBlobSha(bytes), bytes, tipo: 'medio' }]);
+            }
             for (const [r, a] of entradas) foto.archivos.set(r, a);
             valor = { archivo, alt: linea(f.alt), ancho: Number(f.ancho), alto: Number(f.alto) };
             break;
@@ -363,7 +474,7 @@ async function aplicarAFoto(foto, { clave, esquema, obj, publicado, base }, q = 
             const previo = esquemaJson.leer(publicado ?? obj, l.puntero);
             const archivo = previo && typeof previo.archivo === 'string' ? previo.archivo : '';
             const m = archivo.match(ARCHIVO_RE);
-            const rutas = m ? cfg.ANCHOS.map(a => rutaPublica(clave, archivo, a)) : [];
+            const rutas = m ? rutasDe(clave, archivo, l.video) : [];
             if (m && m[1] === nombre && !rechazados.has(m[2]) && rutas.every(r => hasOwn(base, r))) {
                 for (const r of rutas) foto.archivos.set(r, { sha: base[r], bytes: null, tipo: 'conservada' });
                 valor = { archivo, alt: String(previo.alt ?? ''), ancho: Number(previo.ancho) || 0, alto: Number(previo.alto) || 0 };
@@ -397,7 +508,7 @@ async function rechazarAusentes(conn, fuente, { publicados, userId, ahora }) {
     const rechazadas = [];
     let filas = [];
     try {
-        [filas] = await conn.query('SELECT id, documento, campo, hash FROM sitio_medios WHERE rechazada_at IS NULL AND aprobada_at IS NOT NULL');
+        [filas] = await conn.query('SELECT * FROM sitio_medios WHERE rechazada_at IS NULL AND aprobada_at IS NOT NULL');
     } catch (e) {
         if (sitio._h.sinTablas(e)) return rechazadas;
         throw e;
@@ -408,7 +519,7 @@ async function rechazarAusentes(conn, fuente, { publicados, userId, ahora }) {
         const archivo = v && typeof v.archivo === 'string' ? v.archivo : '';
         const m = archivo.match(ARCHIVO_RE);
         if (!m || m[2] !== String(f.hash).slice(0, 8)) continue;   // no era la publicada
-        if (cfg.ANCHOS.every(a => fuente.rutas.has(rutaPublica(f.documento, archivo, a)))) continue;
+        if (rutasDe(f.documento, archivo, esVideo(f)).every(r => fuente.rutas.has(r))) continue;
         await conn.query('UPDATE sitio_medios SET rechazada_por = ?, rechazada_at = ?, aprobada_por = NULL, aprobada_at = NULL, aprobada_hash = NULL WHERE id = ?',
             [userId, ahora, f.id]);
         await registrar(conn, { documento: f.documento, entidad: 'medio', entidad_id: f.id, accion: 'rechazar',
@@ -420,4 +531,4 @@ async function rechazarAusentes(conn, fuente, { publicados, userId, ahora }) {
 
 const envuelto = Object.fromEntries(Object.entries(api).map(([k, fn]) => [k, conTablas(fn)]));
 
-module.exports = { ...envuelto, aplicarAFoto, conMediosDe, rechazarAusentes, estadoDe, VACIO, _h: { rutaPublica, rechazados8, ARCHIVO_RE } };
+module.exports = { ...envuelto, aplicarAFoto, conMediosDe, rechazarAusentes, estadoDe, VACIO, _h: { rutaPublica, rutaVideo, rechazados8, ARCHIVO_RE } };

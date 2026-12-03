@@ -77,7 +77,7 @@ function crearCliente({ env = process.env, fetchImpl = globalThis.fetch, esperar
      * Errores: 401 → 424 TOKEN_INVALIDO; 403/404/3xx → 424 SIN_ACCESO; 429 o límite → espera una vez (≤ 10 s) o
      * 503 GITHUB_LIMITE; 422 → 409 GITHUB_RECHAZO (moverRef lo traduce); 5xx → 502; timeout → 504.
      */
-    async function gh(metodo, ruta, body, { permitir404 = false } = {}) {
+    async function gh(metodo, ruta, body, { permitir404 = false, timeoutMs = TIMEOUT_MS } = {}) {
         const token = guarda.tokenSitio(env);
         if (!token || !TOKEN_RE.test(token)) {
             throw err(424, 'El token del sitio falta o no tiene la forma de un token de GitHub. Avisa a Mauricio para renovarlo.', 'SITIO_WEB_TOKEN_INVALIDO');
@@ -97,11 +97,11 @@ function crearCliente({ env = process.env, fetchImpl = globalThis.fetch, esperar
                     },
                     body: body ? JSON.stringify(body) : undefined,
                     redirect: 'manual',
-                    signal: AbortSignal.timeout(TIMEOUT_MS),
+                    signal: AbortSignal.timeout(timeoutMs),
                 });
             } catch (e) {
                 if (e && (e.name === 'TimeoutError' || e.name === 'AbortError')) {
-                    throw err(504, 'GitHub no respondió a tiempo (30 s). Vuelve a intentar en unos minutos.', 'SITIO_WEB_GITHUB_TIMEOUT');
+                    throw err(504, `GitHub no respondió a tiempo (${Math.round(timeoutMs / 1000)} s). Vuelve a intentar en unos minutos.`, 'SITIO_WEB_GITHUB_TIMEOUT');
                 }
                 // Solo el tipo: el mensaje de un error de red podría traer los headers.
                 logger.warn('Sitio web: no se pudo conectar con GitHub', { metodo, tipo: (e && e.name) || 'desconocido' });
@@ -177,7 +177,9 @@ function crearCliente({ env = process.env, fetchImpl = globalThis.fetch, esperar
         /** Sube un archivo y verifica que GitHub le dio el SHA esperado. */
         async crearBlob(contenido) {
             const buf = Buffer.isBuffer(contenido) ? contenido : Buffer.from(String(contenido), 'utf8');
-            const r = await gh('POST', '/git/blobs', { content: buf.toString('base64'), encoding: 'base64' });
+            // Un video del sitio (bloque 6) pesa hasta 5 MB (~6,7 MB en base64): más plazo que una llamada corriente.
+            const timeoutMs = buf.length > 1024 * 1024 ? TIMEOUT_MS * 4 : TIMEOUT_MS;
+            const r = await gh('POST', '/git/blobs', { content: buf.toString('base64'), encoding: 'base64' }, { timeoutMs });
             const sha = shaOFalla(r && r.sha, 'archivo');
             if (sha !== gitBlobSha(buf)) throw err(502, 'GitHub guardó un archivo distinto al enviado. No se publicó nada.', 'SITIO_WEB_GITHUB_ERROR');
             return sha;

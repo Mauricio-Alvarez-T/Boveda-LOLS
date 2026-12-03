@@ -18,7 +18,9 @@ const VALIDACION = new Set([
 ]);
 const TIPOS = new Set(['object', 'array', 'string', 'integer', 'number', 'boolean', 'null']);
 // 'medio' (bloque 3a): un objeto {archivo, alt, ancho, alto} que la Bóveda escribe sola al publicar una foto aprobada.
-const FORMATOS = new Set(['linea', 'medio']);
+const FORMATOS = new Set(['linea', 'medio', 'video']);
+/** Un medio del sitio: una foto (bloque 3a) o un video con su póster (bloque 6). Los dos tienen la misma forma. */
+const esMedio = (s) => s['x-formato'] === 'medio' || s['x-formato'] === 'video';
 const PERMISOS = new Set(['administrar']);
 
 class EsquemaNoSoportado extends Error {
@@ -43,7 +45,7 @@ function compilar(esquema, ruta = '') {
     if (!tipos.length && !('enum' in esquema)) throw new EsquemaNoSoportado(ruta, 'falta «type»');
     for (const t of tipos) if (!TIPOS.has(t)) throw new EsquemaNoSoportado(ruta, `tipo desconocido «${t}»`);
     if ('x-formato' in esquema && !FORMATOS.has(esquema['x-formato'])) throw new EsquemaNoSoportado(ruta, `x-formato desconocido «${esquema['x-formato']}»`);
-    if (esquema['x-formato'] === 'medio') {
+    if (esMedio(esquema)) {
         const p = esquema.properties;
         const ok = [].concat(esquema.type ?? []).join() === 'object' && esObjeto(p)
             && ['archivo', 'alt', 'ancho', 'alto'].every((k) => esObjeto(p[k])) && Object.keys(p).length === 4;
@@ -52,7 +54,7 @@ function compilar(esquema, ruta = '') {
     }
     if ('x-ancho-min' in esquema) {
         const a = esquema['x-ancho-min'];
-        if (esquema['x-formato'] !== 'medio' || !(Number.isInteger(a) && a >= 1 && a <= 4000)) throw new EsquemaNoSoportado(ruta, '«x-ancho-min» inválido');
+        if (!esMedio(esquema) || !(Number.isInteger(a) && a >= 1 && a <= 4000)) throw new EsquemaNoSoportado(ruta, '«x-ancho-min» inválido');
     }
     if ('x-permiso' in esquema && !PERMISOS.has(esquema['x-permiso'])) throw new EsquemaNoSoportado(ruta, `x-permiso desconocido «${esquema['x-permiso']}»`);
     if ('enum' in esquema && (!Array.isArray(esquema.enum) || !esquema.enum.length)) throw new EsquemaNoSoportado(ruta, '«enum» vacío');
@@ -205,11 +207,12 @@ function lugarDe(puntero) {
     return nombre.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(nombre) ? nombre : null;
 }
 
-/** Los medios que declara un esquema de documento: [{ puntero, esquema, anchoMin, titulo }] (no entra en listas). */
+/** Los medios que declara un esquema de documento: [{ puntero, esquema, anchoMin, titulo, video }] (no entra en listas). */
 function mediosDe(esquema, ruta = '') {
     if (!esObjeto(esquema)) return [];
-    if (esquema['x-formato'] === 'medio') {
-        return [{ puntero: ruta, esquema, anchoMin: esquema['x-ancho-min'] ?? 800, titulo: esquema.title || ruta }];
+    if (esMedio(esquema)) {
+        const video = esquema['x-formato'] === 'video';
+        return [{ puntero: ruta, esquema, anchoMin: esquema['x-ancho-min'] ?? (video ? 1280 : 800), titulo: esquema.title || ruta, video }];
     }
     const hijos = [
         ...Object.entries(esquema.properties ?? {}).map(([k, s]) => [s, `${ruta}/${escapar(k)}`]),

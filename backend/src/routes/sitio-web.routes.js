@@ -313,6 +313,11 @@ router.post('/medios', ...editar, uploadSitioWeb.single('foto'), async (req, res
     try { res.status(201).json({ data: await medios.subir(req.file, req.body || {}, req.user.id) }); } catch (e) { next(e); }
 });
 
+// Bloque 6: un video del sitio (multipart: video + poster + documento, campo, alt).
+router.post('/medios/video', ...editar, uploadSitioWeb.video, async (req, res, next) => {
+    try { res.status(201).json({ data: await medios.subirVideo(req.files || {}, req.body || {}, req.user.id) }); } catch (e) { next(e); }
+});
+
 router.put('/medios/:medioId', ...editar, validateBody(schemas.editarFoto, { strip: true }), async (req, res, next) => {
     try { res.json({ data: await medios.editar(id(req.params.medioId), req.body, req.user.id) }); } catch (e) { next(e); }
 });

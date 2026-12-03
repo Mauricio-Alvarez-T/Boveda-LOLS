@@ -1,0 +1,126 @@
+{
+  "type": "object",
+  "properties": {
+    "portada": {
+      "type": "object",
+      "properties": {
+        "archivo": {
+          "type": "string",
+          "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+          "title": "Archivo publicado"
+        },
+        "alt": {
+          "type": "string",
+          "maxLength": 200,
+          "title": "Qué se ve en el video"
+        },
+        "ancho": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4000,
+          "title": "Ancho (px)"
+        },
+        "alto": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4000,
+          "title": "Alto (px)"
+        }
+      },
+      "required": [
+        "archivo",
+        "alt",
+        "ancho",
+        "alto"
+      ],
+      "additionalProperties": false,
+      "title": "Video de la portada",
+      "description": "El fondo de la primera pantalla de Inicio. MP4 de 2 a 60 segundos, de al menos 1280 px de ancho y hasta 5 MB, sin sonido (la Bóveda le saca el audio).",
+      "x-formato": "video",
+      "x-ancho-min": 1280
+    },
+    "empresa": {
+      "type": "object",
+      "properties": {
+        "archivo": {
+          "type": "string",
+          "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+          "title": "Archivo publicado"
+        },
+        "alt": {
+          "type": "string",
+          "maxLength": 200,
+          "title": "Qué se ve en el video"
+        },
+        "ancho": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4000,
+          "title": "Ancho (px)"
+        },
+        "alto": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4000,
+          "title": "Alto (px)"
+        }
+      },
+      "required": [
+        "archivo",
+        "alt",
+        "ancho",
+        "alto"
+      ],
+      "additionalProperties": false,
+      "title": "Video de Empresa",
+      "description": "El fondo de arriba de la página Empresa. MP4 de 2 a 60 segundos, de al menos 1280 px de ancho y hasta 5 MB, sin sonido (la Bóveda le saca el audio).",
+      "x-formato": "video",
+      "x-ancho-min": 1280
+    },
+    "trabaja": {
+      "type": "object",
+      "properties": {
+        "archivo": {
+          "type": "string",
+          "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+          "title": "Archivo publicado"
+        },
+        "alt": {
+          "type": "string",
+          "maxLength": 200,
+          "title": "Qué se ve en el video"
+        },
+        "ancho": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4000,
+          "title": "Ancho (px)"
+        },
+        "alto": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4000,
+          "title": "Alto (px)"
+        }
+      },
+      "required": [
+        "archivo",
+        "alt",
+        "ancho",
+        "alto"
+      ],
+      "additionalProperties": false,
+      "title": "Video de Trabaja con nosotros",
+      "description": "El fondo de arriba de Trabaja con nosotros. MP4 de 2 a 60 segundos, de al menos 1280 px de ancho y hasta 5 MB, sin sonido (la Bóveda le saca el audio).",
+      "x-formato": "video",
+      "x-ancho-min": 1280
+    }
+  },
+  "required": [
+    "portada",
+    "empresa",
+    "trabaja"
+  ],
+  "additionalProperties": false,
+  "title": "Videos del sitio"
+}
