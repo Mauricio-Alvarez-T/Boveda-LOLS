@@ -41,7 +41,7 @@ export const CampoMedio: React.FC<{
     const muestra = esVideo ? 'video de muestra' : 'imagen de muestra';
 
     const estado = vigente
-        ? (vigente.publicada ? <Chip tone="success" label="En el sitio" /> : <Chip tone="info" label="Aprobada · sale al publicar" />)
+        ? (vigente.publicada ? <Chip tone="success" label="En el sitio" /> : <Chip tone="info" label={esVideo ? 'Aprobado · sale al publicar' : 'Aprobada · sale al publicar'} />)
         : <Chip tone="neutral" label={esVideo ? 'Video de muestra' : 'Imagen de muestra'} />;
 
     return (
@@ -50,7 +50,7 @@ export const CampoMedio: React.FC<{
                 {vigente
                     ? <Miniatura fotoId={vigente.id} referencia={null} estado="terminado" alt={vigente.alt || ''} className="h-14 w-20" recurso="medios" />
                     : (
-                        <span className="flex h-14 w-20 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-muted px-1 text-center" title="El sitio muestra una imagen de muestra marcada como referencial">
+                        <span className="flex h-14 w-20 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl bg-muted px-1 text-center" title={esVideo ? 'El sitio muestra un video de muestra marcado como referencial' : 'El sitio muestra una imagen de muestra marcada como referencial'}>
                             <ImageIcon className="h-4 w-4 text-muted-foreground" />
                             <span className="text-micro font-semibold leading-tight text-muted-foreground">Muestra</span>
                         </span>
@@ -111,8 +111,10 @@ export const CampoMedio: React.FC<{
 
             <ModalesFoto acc={acc} recurso="medios" nombreObra={c.titulo} titulo={c.titulo} puedePublicar={puedePublicar} textos={{
                 vigenteRechazo: vigente?.publicada
-                    ? `Hoy está en el sitio: la próxima publicación lo saca y el lugar vuelve a la ${muestra}.`
-                    : 'Está aprobada pero todavía no sale al sitio: queda descartada y el sitio sigue como está.',
+                    ? `Hoy está en el sitio: la próxima publicación ${esVideo ? 'lo' : 'la'} saca y el lugar vuelve ${esVideo ? 'al video' : 'a la imagen'} de muestra.`
+                    : esVideo
+                        ? 'Está aprobado pero todavía no sale al sitio: queda descartado y el sitio sigue como está.'
+                        : 'Está aprobada pero todavía no sale al sitio: queda descartada y el sitio sigue como está.',
             }} />
         </div>
     );

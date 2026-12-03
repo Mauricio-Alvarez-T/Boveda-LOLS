@@ -147,12 +147,14 @@ export const ModalesFoto: React.FC<{
                     onAprobar={() => aprobar(accion.foto)} onRechazar={() => setAccion({ tipo: 'rechazar', foto: accion.foto })} onClose={() => setAccion(null)} />
             )}
             {accion?.tipo === 'rechazar' && (
-                <ConfirmarModal titulo="Rechazar la foto" textoAccion="Rechazar" peligro icon={XCircle} cargando={trabajando}
+                <ConfirmarModal titulo={accion.foto.tipo === 'video' ? 'Rechazar el video' : 'Rechazar la foto'} textoAccion="Rechazar" peligro icon={XCircle} cargando={trabajando}
                     onConfirmar={() => rechazar(accion.foto)} onClose={() => setAccion(null)}>
-                    <p>Rechazar es el bloqueo de emergencia: <strong>esta foto no vuelve a salir al sitio</strong>, ni aunque alguien la confirme o la suba de nuevo. Queda registrada (no se puede borrar) para que eso se cumpla.</p>
+                    {accion.foto.tipo === 'video'
+                        ? <p>Rechazar es el bloqueo de emergencia: <strong>este video no vuelve a salir al sitio</strong>, ni aunque alguien lo suba de nuevo. Queda registrado (no se puede borrar) para que eso se cumpla.</p>
+                        : <p>Rechazar es el bloqueo de emergencia: <strong>esta foto no vuelve a salir al sitio</strong>, ni aunque alguien la confirme o la suba de nuevo. Queda registrada (no se puede borrar) para que eso se cumpla.</p>}
                     {accion.foto.vigente
                         ? <p>{textos.vigenteRechazo}</p>
-                        : <p>No está publicada: solo queda descartada.</p>}
+                        : <p>{accion.foto.tipo === 'video' ? 'No está publicado: solo queda descartado.' : 'No está publicada: solo queda descartada.'}</p>}
                     {accion.foto.heredada && <p className="text-muted-foreground">Es la foto que traía el sitio. Si también aparece en «Han confiado en nosotros», la publicación avisa y Mauricio la saca de ahí.</p>}
                 </ConfirmarModal>
             )}
@@ -235,13 +237,13 @@ export const FilaFoto: React.FC<{
             </button>
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                    <StatusBadge domain="sitioWebFoto" status={f.estado} showIcon />
+                    <StatusBadge domain={esVideo ? 'sitioWebVideo' : 'sitioWebFoto'} status={f.estado} showIcon />
                     {f.heredada && <StatusBadge tone="neutral" label="Del sitio" />}
                     <span className="text-caption text-muted-foreground tabular-nums">{f.ancho}×{f.alto}{esVideo && f.duracion_ms ? ` · ${Math.round(f.duracion_ms / 1000)} s` : ''}{f.tamano_bytes ? ` · ${formatearTamano(f.tamano_bytes)}` : ''}</span>
                 </div>
                 {editandoAlt ? (
                     <div className="flex flex-col gap-2">
-                        <Input value={alt} onChange={e => setAlt(e.target.value)} maxLength={LARGOS.alt} aria-label="Descripción de la foto" autoFocus />
+                        <Input value={alt} onChange={e => setAlt(e.target.value)} maxLength={LARGOS.alt} aria-label={esVideo ? 'Descripción del video' : 'Descripción de la foto'} autoFocus />
                         <div className="flex gap-2">
                             <Button size="sm" className="h-11 md:h-9" onClick={guardarAlt} isLoading={guardandoAlt} disabled={alt.trim().length < ALT_MIN} leftIcon={<Check className="h-4 w-4" />}>Guardar</Button>
                             <Button size="sm" className="h-11 md:h-9" variant="ghost" onClick={() => { setAlt(f.alt || ''); setEditandoAlt(false); }}>Cancelar</Button>
@@ -282,7 +284,9 @@ export const FilaFoto: React.FC<{
                 )}
                 {rechazada && (
                     <p className="text-xs text-muted-foreground">
-                        Queda registrada para que nunca vuelva a salir (no se borra).{f.publicada ? ' La próxima publicación la saca del sitio.' : ''}
+                        {esVideo
+                            ? <>Queda registrado para que nunca vuelva a salir (no se borra).{f.publicada ? ' La próxima publicación lo saca del sitio.' : ''}</>
+                            : <>Queda registrada para que nunca vuelva a salir (no se borra).{f.publicada ? ' La próxima publicación la saca del sitio.' : ''}</>}
                     </p>
                 )}
             </div>

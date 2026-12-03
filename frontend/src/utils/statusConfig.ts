@@ -185,6 +185,15 @@ export const sitioWebFotoConfig: StatusMap<EstadoFoto> = {
     rechazada:     { label: 'Rechazada',     classes: RED,   icon: XCircle },
 };
 
+/** Los mismos estados para un video del sitio (bloque 6), en masculino. */
+export const sitioWebVideoConfig: StatusMap<EstadoFoto> = {
+    vigente:       { label: 'En uso',        classes: GREEN, icon: CheckCircle2 },
+    aprobada:      { label: 'Aprobado',      classes: GREEN, icon: CheckCircle2 },
+    por_aprobar:   { label: 'Por aprobar',   classes: AMBER, icon: Clock },
+    sin_confirmar: { label: 'Por aprobar',   classes: AMBER, icon: Clock },
+    rechazada:     { label: 'Rechazado',     classes: RED,   icon: XCircle },
+};
+
 export const sitioWebPublicacionConfig: StatusMap<EstadoPublicacion> = {
     en_curso:     { label: 'En curso',     classes: BLUE,    icon: CloudUpload },
     ok:           { label: 'Publicada',    classes: GREEN,   icon: CheckCircle2 },
@@ -209,6 +218,7 @@ export const statusDomains = {
     documentoEstado: documentoEstadoConfig,
     sitioWeb: sitioWebEstadoConfig,
     sitioWebFoto: sitioWebFotoConfig,
+    sitioWebVideo: sitioWebVideoConfig,
     sitioWebPublicacion: sitioWebPublicacionConfig,
 } as const;
 
