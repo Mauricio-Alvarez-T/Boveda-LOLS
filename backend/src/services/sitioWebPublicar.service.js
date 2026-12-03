@@ -60,6 +60,8 @@ const SHA_RE = /^[0-9a-f]{40}$/;
 const DIR_PAQUETES = path.join(UPLOADS_DIR, 'sitio-web', 'paquetes');
 const PAQUETES_A_GUARDAR = 10;
 const MAX_JSON_BYTES = 64 * 1024;
+/** El contrato de los textos del sitio (src/esquemas/sitio.schema.json) crece con cada documento: 74 KB con cargos. */
+const MAX_ESQUEMA_BYTES = 512 * 1024;
 const MAX_ENTRADAS_ZIP = 5000;
 const MAX_TOTAL_ZIP = 200 * 1024 * 1024;
 /** Fecha fija dentro del ZIP: el mismo contenido da el mismo paquete. */
@@ -997,16 +999,17 @@ async function fuenteZip(rutaArchivo, { exigirObras = true } = {}) {
     const bytes = new Map();
     let total = 0;
     const leerEntrada = async (r) => {
-        const maximo = esJsonDelZip(r) ? MAX_JSON_BYTES : cfg.MAX_BYTES;
+        const maximo = r === cfg.RUTA_ESQUEMA_SITIO ? MAX_ESQUEMA_BYTES : esJsonDelZip(r) ? MAX_JSON_BYTES : cfg.MAX_BYTES;
+        const tope = maximo === MAX_JSON_BYTES ? '64 KB' : maximo === MAX_ESQUEMA_BYTES ? '512 KB' : '10 MB';
         const f = entradas.get(r);
         // Lo que el ZIP DICE que mide, antes de descomprimir (y después, el tope que corta en el camino).
         const declarado = Number(f._data && f._data.uncompressedSize);
-        if (!Number.isFinite(declarado) || declarado > maximo) throw invalido(`${r} pasa de ${maximo === MAX_JSON_BYTES ? '64 KB' : '10 MB'}.`);
+        if (!Number.isFinite(declarado) || declarado > maximo) throw invalido(`${r} pasa de ${tope}.`);
         let b;
         try {
             b = await descomprimir(f, Math.min(maximo, MAX_TOTAL_ZIP - total));
         } catch (e) {
-            if (e && e.grande) throw invalido(total + maximo > MAX_TOTAL_ZIP ? 'El ZIP es demasiado grande.' : `${r} pasa de ${maximo === MAX_JSON_BYTES ? '64 KB' : '10 MB'}.`);
+            if (e && e.grande) throw invalido(total + maximo > MAX_TOTAL_ZIP ? 'El ZIP es demasiado grande.' : `${r} pasa de ${tope}.`);
             throw invalido(`${r} está dañado dentro del ZIP.`);
         }
         total += b.length;
