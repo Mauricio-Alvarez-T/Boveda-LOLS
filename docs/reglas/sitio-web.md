@@ -508,11 +508,43 @@ Además de las obras, la Bóveda edita **documentos** de lols.cl: un JSON por cl
   Si la Bóveda no tenía cambios pendientes (borrador = publicado), el borrador también toma lo del repo (el cambio a
   mano se respeta); si los tenía, manda la Bóveda y se avisa.
 
+## Fotos del sitio — medios (Etapa B bloque 3a, mig 169, 2026-12-03)
+
+18 lugares del documento `fotos` de lols.cl: 6 banners de página (servicios, proyectos, cotizar, contacto, privacidad,
+404), 3 fotos de servicio, 6 categorías del equipamiento y 3 tipos de andamio. **Mismas reglas que la portada de una
+obra** (§ Fotos): quien sube marca «no se reconoce a nadie» y escribe la descripción; quien tiene `sitio_web.publicar`
+la revisa con zoom y aprueba ese hash (puede ser la misma persona, D4); **Rechazar** = bloqueo para siempre, también
+cruzado con `sitio_obra_fotos` (el mismo hash rechazado en una tabla no sale por la otra). Sin foto aprobada, el
+sitio sigue con su imagen de muestra marcada «referencial».
+
+- **Contrato:** un lugar es `{archivo, alt, ancho, alto}` con `x-formato: "medio"` y `x-ancho-min` (1600 banners y
+  servicios, 800 equipamiento y andamios). `archivo` = `''` o `<lugar>.<hash8>` (`lugar` = el puntero con guiones,
+  `banners-proyectos`); los archivos son `public/sitio/<doc>/<archivo>-<800|1600>.webp`; `ancho/alto` son los de la
+  versión 1600 (nunca agrandada). `esquemaJson` valida la forma exacta (fail-closed) y no deja un medio dentro de una lista.
+- **Tabla** `sitio_medios` (documento, campo, hash, ruta `sitio-web/medios/<hash>`, confirmación, aprobación,
+  rechazo). Sin permisos nuevos: `editar` sube/edita/borra, `publicar` aprueba/rechaza.
+- **Endpoints:** `GET /medios`, `POST /medios` (multipart `foto, documento, campo, alt, sin_personas`), `PUT
+  /medios/:id` (alt, confirmación), `POST /medios/:id/aprobar|rechazar`, `DELETE /medios/:id`, `GET /medios/:id/archivo`.
+  El lugar tiene que ser un medio del contrato vigente (404 `SITIO_WEB_LUGAR_NO_EXISTE`). Aprobar una borra la
+  aprobada anterior del mismo lugar. **Borrar** solo las que esperan aprobación: una aprobada se cambia aprobando otra o
+  se rechaza (409 `SITIO_WEB_FOTO_APROBADA`); una rechazada queda para siempre (409 `SITIO_WEB_FOTO_RECHAZADA_QUEDA`).
+- **No se escriben con `PUT /documentos`** (400): el borrador del documento nunca cambia por una foto.
+- **Publicar** (`medios.aplicarAFoto`, también en el camino «se mantiene lo publicado»), por lugar: (1) la última fila
+  aprobada y publicable → escribe las dos webp; (2) si no, lo publicado si sus dos archivos están en el manifiesto base y
+  su hash8 no está rechazado → se arrastra con el sha base; (3) si no, vacío (muestra). Las webp viejas las borra
+  `calcularCambios` (`RUTA_MEDIO_RE` es ruta dueña). Commit «sitio: publicar … fotos del sitio».
+- **Resincronizar:** una foto aprobada y publicada cuyos archivos alguien sacó del repo a mano queda rechazada.
+- **Pantalla:** «Textos» muestra cada lugar como fila (miniatura, «En el sitio» / «Aprobada · sale al publicar» /
+  «Imagen de muestra», «N por aprobar»); «Cambiar» abre la foto actual, las que esperan y Subir. En el editor visual,
+  tocar una foto del sitio abre su lugar en el panel; la aprobada y aún no publicada se ve en la vista previa
+  (mensaje `medio` del puente) y si deja de valer el sitio se recarga.
+
 ## Incidente «persona reconocible» (plan 7.3)
 
 1. Quien lo detecte avisa a quien tiene `sitio_web.publicar` y a Mauricio.
 2. Quien tiene `publicar`: **Rechazar** la foto → **Quitar del sitio** la obra, o subir otra portada → Publicar. El
-   sitio queda limpio en 5 a 10 minutos. (Si a la obra le faltan datos, rechazar basta: la versión publicada con esa
+   sitio queda limpio en 5 a 10 minutos. Una foto del sitio (banner, servicio, equipamiento): Rechazar y Publicar, el
+   lugar vuelve a la imagen de muestra. (Si a la obra le faltan datos, rechazar basta: la versión publicada con esa
    foto no se reusa y la obra sale.) **Ojo**: si la foto es el `1.jpg` de una carpeta compartida, también la muestra
    «Han confiado en nosotros», que es código del sitio: la publicación lo avisa y Mauricio la saca del repo.
 3. Si la Bóveda no responde, Mauricio hace `git revert` en lols.cl (sin `--force`) y después Resincronizar.

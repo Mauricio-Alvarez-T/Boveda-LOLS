@@ -15,9 +15,9 @@ import { compressImage } from '../../utils/compressImage';
 import { formatearTamano } from '../../utils/archivos';
 import { fmtFecha } from '../../utils/format';
 import { cn } from '../../utils/cn';
-import { recargarPendientesSitioWeb } from '../../hooks/useSitioWebPendientes';
 import { Casilla, ConfirmarModal, Miniatura } from './piezas';
-import { useFotoUrl } from './useFotoUrl';
+import { useFotoUrl, type RecursoFoto } from './useFotoUrl';
+import { useAccionesFoto, type AccionesFoto } from './useAccionesFoto';
 import { REGLA_NADIE_RECONOCIBLE, TEXTO_CONFIRMA_SIN_PERSONAS, mensajeError } from './sitioWebConfig';
 import { ALT_MIN, LARGOS, MAX_BYTES_FOTO, MIN_ANCHO_FOTO } from './reglas';
 import type { EstadoObra, FotoSitio } from './tipos';
@@ -36,7 +36,7 @@ interface Props {
 
 const FORMATOS = ['image/jpeg', 'image/png', 'image/webp'];
 
-type Accion =
+export type Accion =
     | { tipo: 'revisar'; foto: FotoSitio }
     | { tipo: 'rechazar'; foto: FotoSitio }
     | { tipo: 'borrar'; foto: FotoSitio }
@@ -63,30 +63,8 @@ const leerAncho = (archivo: File): Promise<{ ancho: number; alto: number }> => n
 export const FotoPortada: React.FC<Props> = ({ obraId, nombreObra, estado, fotos, referencia, puedeEditar, puedePublicar, onCambio }) => {
     const vigente = fotos.find(f => f.vigente) || null;
     const otras = fotos.filter(f => !f.vigente);
-    const [accion, setAccion] = useState<Accion>(null);
-    const [trabajando, setTrabajando] = useState(false);
-
-    const despues = () => { setAccion(null); onCambio(); recargarPendientesSitioWeb(); };
-    const ejecutar = async (fn: () => Promise<unknown>, ok: string, falla: string) => {
-        setTrabajando(true);
-        try {
-            await fn();
-            toast.success(ok);
-            despues();
-        } catch (e) {
-            toast.error(mensajeError(e, falla));
-        } finally {
-            setTrabajando(false);
-        }
-    };
-
-    const aprobar = (f: FotoSitio) => ejecutar(() => api.post(`/sitio-web/fotos/${f.id}/aprobar`),
-        'Foto aprobada: es la portada desde la próxima publicación.', 'No se pudo aprobar la foto.');
-    const rechazar = (f: FotoSitio) => ejecutar(() => api.post(`/sitio-web/fotos/${f.id}/rechazar`),
-        f.vigente ? 'Foto rechazada: la próxima publicación la saca del sitio.' : 'Foto rechazada: no va a salir al sitio.', 'No se pudo rechazar la foto.');
-    const borrar = (f: FotoSitio) => ejecutar(() => api.delete(`/sitio-web/fotos/${f.id}`), 'Foto borrada.', 'No se pudo borrar la foto.');
-    const cambiarConfirmacion = (f: FotoSitio, v: boolean) => ejecutar(() => api.put(`/sitio-web/fotos/${f.id}`, { sin_personas_confirmado: v }),
-        v ? 'Confirmación guardada.' : 'Confirmación quitada: la foto tiene que volver a aprobarse.', 'No se pudo cambiar la confirmación.');
+    const acc = useAccionesFoto('fotos', onCambio);
+    const { setAccion, despues } = acc;
 
     return (
         <div className="flex flex-col gap-5">
@@ -114,7 +92,13 @@ export const FotoPortada: React.FC<Props> = ({ obraId, nombreObra, estado, fotos
                 )}
             </section>
 
-            {puedeEditar && <SubirPortada obraId={obraId} puedePublicar={puedePublicar} onSubida={despues} />}
+            {puedeEditar && (
+                <SubirFoto puedePublicar={puedePublicar} onSubida={despues} destino={{
+                    url: `/sitio-web/obras/${obraId}/fotos`, minAncho: MIN_ANCHO_FOTO, nombreArchivo: 'portada',
+                    titulo: 'Subir una portada nueva', ayuda: 'Queda esperando aprobación; al aprobarse reemplaza a la actual.',
+                    okPublica: 'Foto subida. Revísala con zoom y apruébala para que sea la portada.', okEdita: 'Foto subida. Espera la aprobación de quien publica.',
+                }} />
+            )}
 
             {otras.length > 0 && (
                 <section className="flex flex-col gap-3 rounded-card border border-border bg-card p-4 md:p-5">
@@ -129,8 +113,32 @@ export const FotoPortada: React.FC<Props> = ({ obraId, nombreObra, estado, fotos
                 </section>
             )}
 
+            <ModalesFoto acc={acc} recurso="fotos" nombreObra={nombreObra} puedePublicar={puedePublicar} textos={{
+                vigenteRechazo: 'Hoy es la portada: la próxima publicación la saca del sitio. Si la obra se queda sin portada, sale del sitio hasta tener otra aprobada.',
+                vigenteBorrar: 'Es la portada aprobada, pero todavía no está en el sitio: sin ella, la próxima publicación no la usa.',
+            }} />
+        </div>
+    );
+};
+
+/* ──────────────── acciones sobre una foto (portada de obra o foto del sitio) ──────────────── */
+
+
+/** Los modales de cada acción (revisar con zoom, rechazar, borrar, confirmar, quitar confirmación). */
+export const ModalesFoto: React.FC<{
+    acc: AccionesFoto;
+    recurso: RecursoFoto;
+    nombreObra: string;
+    /** Título del visor (por defecto «Portada de <obra>»). */
+    titulo?: string;
+    puedePublicar: boolean;
+    textos: { vigenteRechazo: string; vigenteBorrar?: string };
+}> = ({ acc, recurso, nombreObra, titulo, puedePublicar, textos }) => {
+    const { accion, setAccion, trabajando, aprobar, rechazar, borrar, cambiarConfirmacion } = acc;
+    return (
+        <>
             {accion?.tipo === 'revisar' && (
-                <RevisarFoto foto={accion.foto} nombreObra={nombreObra} puedePublicar={puedePublicar} trabajando={trabajando}
+                <RevisarFoto foto={accion.foto} nombreObra={nombreObra} titulo={titulo} recurso={recurso} puedePublicar={puedePublicar} trabajando={trabajando}
                     onAprobar={() => aprobar(accion.foto)} onRechazar={() => setAccion({ tipo: 'rechazar', foto: accion.foto })} onClose={() => setAccion(null)} />
             )}
             {accion?.tipo === 'rechazar' && (
@@ -138,7 +146,7 @@ export const FotoPortada: React.FC<Props> = ({ obraId, nombreObra, estado, fotos
                     onConfirmar={() => rechazar(accion.foto)} onClose={() => setAccion(null)}>
                     <p>Rechazar es el bloqueo de emergencia: <strong>esta foto no vuelve a salir al sitio</strong>, ni aunque alguien la confirme o la suba de nuevo. Queda registrada (no se puede borrar) para que eso se cumpla.</p>
                     {accion.foto.vigente
-                        ? <p>Hoy es la portada: la próxima publicación la saca del sitio. Si la obra se queda sin portada, sale del sitio hasta tener otra aprobada.</p>
+                        ? <p>{textos.vigenteRechazo}</p>
                         : <p>No está publicada: solo queda descartada.</p>}
                     {accion.foto.heredada && <p className="text-muted-foreground">Es la foto que traía el sitio. Si también aparece en «Han confiado en nosotros», la publicación avisa y Mauricio la saca de ahí.</p>}
                 </ConfirmarModal>
@@ -147,7 +155,7 @@ export const FotoPortada: React.FC<Props> = ({ obraId, nombreObra, estado, fotos
                 <ConfirmarModal titulo="Borrar la foto" textoAccion="Borrar" peligro icon={Trash2} cargando={trabajando}
                     onConfirmar={() => borrar(accion.foto)} onClose={() => setAccion(null)}>
                     <p>Se borra de la Bóveda. Queda anotado en el historial de la obra.</p>
-                    {accion.foto.vigente && <p>Es la portada aprobada, pero todavía no está en el sitio: sin ella, la próxima publicación no la usa.</p>}
+                    {accion.foto.vigente && textos.vigenteBorrar && <p>{textos.vigenteBorrar}</p>}
                 </ConfirmarModal>
             )}
             {accion?.tipo === 'quitar_confirmacion' && (
@@ -160,23 +168,25 @@ export const FotoPortada: React.FC<Props> = ({ obraId, nombreObra, estado, fotos
                 </ConfirmarModal>
             )}
             {accion?.tipo === 'confirmar' && (
-                <ConfirmarSinPersonas foto={accion.foto} nombreObra={nombreObra} cargando={trabajando}
+                <ConfirmarSinPersonas foto={accion.foto} nombreObra={nombreObra} titulo={titulo} recurso={recurso} cargando={trabajando}
                     onConfirmar={() => cambiarConfirmacion(accion.foto, true)} onClose={() => setAccion(null)} />
             )}
-        </div>
+        </>
     );
 };
 
 /* ──────────────── una foto ──────────────── */
 
-const FilaFoto: React.FC<{
+export const FilaFoto: React.FC<{
     foto: FotoSitio;
     grande?: boolean;
     puedeEditar: boolean;
     puedePublicar: boolean;
     onAccion: (a: Accion) => void;
     onCambio: () => void;
-}> = ({ foto: f, grande, puedeEditar, puedePublicar, onAccion, onCambio }) => {
+    /** `medios`: una foto del sitio (bloque 3a), con sus propios endpoints. */
+    recurso?: RecursoFoto;
+}> = ({ foto: f, grande, puedeEditar, puedePublicar, onAccion, onCambio, recurso = 'fotos' }) => {
     const [editandoAlt, setEditandoAlt] = useState(false);
     const [alt, setAlt] = useState(f.alt || '');
     const [guardandoAlt, setGuardandoAlt] = useState(false);
@@ -186,7 +196,7 @@ const FilaFoto: React.FC<{
     const guardarAlt = async () => {
         setGuardandoAlt(true);
         try {
-            await api.put(`/sitio-web/fotos/${f.id}`, { alt: alt.trim() });
+            await api.put(`/sitio-web/${recurso}/${f.id}`, { alt: alt.trim() });
             toast.success('Descripción guardada');
             setEditandoAlt(false);
             onCambio();
@@ -211,7 +221,7 @@ const FilaFoto: React.FC<{
             <button type="button" onClick={() => onAccion({ tipo: 'revisar', foto: f })} title="Ver con zoom"
                 className={cn('group relative shrink-0 cursor-zoom-in overflow-hidden rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40',
                     grande ? 'aspect-[4/3] w-full sm:w-72' : 'h-16 w-24', rechazada && 'opacity-60')}>
-                <Miniatura fotoId={f.id} referencia={null} estado="terminado" ancho={grande ? 1600 : 800} alt={f.alt || ''} className="h-full w-full" />
+                <Miniatura fotoId={f.id} referencia={null} estado="terminado" ancho={grande ? 1600 : 800} alt={f.alt || ''} className="h-full w-full" recurso={recurso} />
                 <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded-full border border-border bg-card/90 px-2 py-0.5 text-micro font-semibold text-brand-dark">
                     <Maximize2 className="h-3 w-3" /> {grande ? 'Ver con zoom' : 'Ver'}
                 </span>
@@ -254,7 +264,8 @@ const FilaFoto: React.FC<{
                             <Button size="sm" className="h-11 md:h-9" variant="destructive" onClick={() => onAccion({ tipo: 'rechazar', foto: f })} leftIcon={<XCircle className="h-4 w-4" />}>Rechazar</Button>
                         )}
                         {/* La que el sitio muestra no se borra (borrarla no la saca de ahí): se rechaza y se publica. */}
-                        {puedeEditar && !f.publicada && (
+                        {/* Una foto del sitio aprobada tampoco se borra: se cambia aprobando otra o se rechaza (sitioWebMedios.borrar). */}
+                        {puedeEditar && !f.publicada && !(recurso === 'medios' && f.vigente) && (
                             <IconButton icon={<Trash2 className="h-4 w-4" />} variant="danger" aria-label="Borrar la foto" title="Borrar la foto" onClick={() => onAccion({ tipo: 'borrar', foto: f })} />
                         )}
                     </div>
@@ -274,7 +285,7 @@ const FilaFoto: React.FC<{
 
 /* ──────────────── revisar con zoom (y aprobar) ──────────────── */
 
-const RevisarFoto: React.FC<{
+export const RevisarFoto: React.FC<{
     foto: FotoSitio;
     nombreObra: string;
     puedePublicar: boolean;
@@ -282,9 +293,12 @@ const RevisarFoto: React.FC<{
     onAprobar: () => void;
     onRechazar: () => void;
     onClose: () => void;
-}> = ({ foto: f, nombreObra, puedePublicar, trabajando, onAprobar, onRechazar, onClose }) => {
+    recurso?: RecursoFoto;
+    /** Título del visor (por defecto «Portada de <obra>»). */
+    titulo?: string;
+}> = ({ foto: f, nombreObra, puedePublicar, trabajando, onAprobar, onRechazar, onClose, recurso = 'fotos', titulo }) => {
     // La maestra (hasta 2400 px): la más grande, para buscar caras, nombres en cascos y patentes.
-    const { url, error, cargando } = useFotoUrl(f.id, 'maestra');
+    const { url, error, cargando } = useFotoUrl(f.id, 'maestra', true, recurso);
     const porAprobar = f.estado === 'por_aprobar' || f.estado === 'sin_confirmar';
     const sinConfirmar = !f.sin_personas_confirmado;
     const pie = puedePublicar && f.estado !== 'rechazada' ? (
@@ -307,7 +321,7 @@ const RevisarFoto: React.FC<{
         </div>
     ) : undefined;
     return (
-        <VisorAdjunto url={url} mime="image/jpeg" nombre={`Portada de ${nombreObra}`} cargando={cargando} onClose={onClose}
+        <VisorAdjunto url={url} mime="image/jpeg" nombre={titulo ?? `Portada de ${nombreObra}`} cargando={cargando} onClose={onClose}
             error={error ? 'No se pudo abrir la foto. Vuelve a intentarlo.' : null}
             descripcion={<span>{f.alt || 'Sin descripción'} · {f.ancho}×{f.alto}</span>} pie={pie} />
     );
@@ -315,7 +329,9 @@ const RevisarFoto: React.FC<{
 
 /* ──────────────── confirmar «sin personas» de una foto ya subida ──────────────── */
 
-const ConfirmarSinPersonas: React.FC<{ foto: FotoSitio; nombreObra: string; cargando: boolean; onConfirmar: () => void; onClose: () => void }> = ({ foto, nombreObra, cargando, onConfirmar, onClose }) => {
+export const ConfirmarSinPersonas: React.FC<{
+    foto: FotoSitio; nombreObra: string; cargando: boolean; onConfirmar: () => void; onClose: () => void; recurso?: RecursoFoto; titulo?: string;
+}> = ({ foto, nombreObra, cargando, onConfirmar, onClose, recurso = 'fotos', titulo }) => {
     const [marcado, setMarcado] = useState(false);
     const [verFoto, setVerFoto] = useState(false);
     return (
@@ -327,14 +343,27 @@ const ConfirmarSinPersonas: React.FC<{ foto: FotoSitio; nombreObra: string; carg
                 <Casilla checked={marcado} onChange={setMarcado}>{TEXTO_CONFIRMA_SIN_PERSONAS}</Casilla>
                 {!marcado && <p className="text-xs text-muted-foreground">Marca la casilla para confirmar.</p>}
             </ConfirmarModal>
-            {verFoto && <RevisarFoto foto={foto} nombreObra={nombreObra} puedePublicar={false} trabajando={false} onAprobar={() => {}} onRechazar={() => {}} onClose={() => setVerFoto(false)} />}
+            {verFoto && <RevisarFoto foto={foto} nombreObra={nombreObra} puedePublicar={false} trabajando={false} onAprobar={() => {}} onRechazar={() => {}} onClose={() => setVerFoto(false)} recurso={recurso} titulo={titulo} />}
         </>
     );
 };
 
 /* ──────────────── subir una portada nueva ──────────────── */
 
-const SubirPortada: React.FC<{ obraId: number; puedePublicar: boolean; onSubida: () => void }> = ({ obraId, puedePublicar, onSubida }) => {
+/** A dónde sube (y con qué textos): la portada de una obra o una foto del sitio (bloque 3a). */
+export type DestinoSubida = {
+    url: string;
+    /** Campos extra del formulario (las fotos del sitio mandan documento y campo). */
+    campos?: Record<string, string>;
+    minAncho: number;
+    titulo: string;
+    ayuda: string;
+    nombreArchivo: string;
+    okPublica: string;
+    okEdita: string;
+};
+
+export const SubirFoto: React.FC<{ destino: DestinoSubida; puedePublicar: boolean; onSubida: () => void }> = ({ destino, puedePublicar, onSubida }) => {
     const camaraRef = useRef<HTMLInputElement>(null);
     const galeriaRef = useRef<HTMLInputElement>(null);
     const [archivo, setArchivo] = useState<File | null>(null);
@@ -368,8 +397,8 @@ const SubirPortada: React.FC<{ obraId: number; puedePublicar: boolean; onSubida:
             if (!FORMATOS.includes(listo.type)) { setError('Formato no permitido: sube una foto JPG, PNG o WEBP.'); return; }
             if (listo.size > MAX_BYTES_FOTO) { setError('La foto pesa más de 10 MB.'); return; }
             const m = await leerAncho(listo).catch(() => null);
-            if (m && m.ancho < MIN_ANCHO_FOTO) {
-                setError(`La foto es muy chica (${m.ancho} px de ancho): tiene que tener al menos ${MIN_ANCHO_FOTO} px para verse bien en el sitio.`);
+            if (m && m.ancho < destino.minAncho) {
+                setError(`La foto es muy chica (${m.ancho} px de ancho): tiene que tener al menos ${destino.minAncho} px para verse bien en el sitio.`);
                 return;
             }
             setArchivo(listo);
@@ -410,11 +439,12 @@ const SubirPortada: React.FC<{ obraId: number; puedePublicar: boolean; onSubida:
             const fd = new FormData();
             // Nombre fijo: el del teléfono puede traer el nombre de una persona (el servidor igual lo descarta).
             const ext = archivo.type === 'image/png' ? 'png' : archivo.type === 'image/webp' ? 'webp' : 'jpg';
-            fd.append('foto', archivo, `portada.${ext}`);
+            fd.append('foto', archivo, `${destino.nombreArchivo}.${ext}`);
+            for (const [k, v] of Object.entries(destino.campos ?? {})) fd.append(k, v);
             fd.append('alt', alt.trim());
             fd.append('sin_personas', 'true');
-            await api.post(`/sitio-web/obras/${obraId}/fotos`, fd);
-            toast.success(puedePublicar ? 'Foto subida. Revísala con zoom y apruébala para que sea la portada.' : 'Foto subida. Espera la aprobación de quien publica.');
+            await api.post(destino.url, fd);
+            toast.success(puedePublicar ? destino.okPublica : destino.okEdita);
             quitar();
             setAlt('');
             onSubida();
@@ -428,8 +458,8 @@ const SubirPortada: React.FC<{ obraId: number; puedePublicar: boolean; onSubida:
     return (
         <section className="flex flex-col gap-4 rounded-card border border-border bg-card p-4 md:p-5">
             <div>
-                <h3 className="text-sm font-semibold text-foreground">Subir una portada nueva</h3>
-                <p className="mt-0.5 text-xs text-muted-foreground">Queda esperando aprobación; al aprobarse reemplaza a la actual. Mínimo {MIN_ANCHO_FOTO} px de ancho, hasta 10 MB.</p>
+                <h3 className="text-sm font-semibold text-foreground">{destino.titulo}</h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">{destino.ayuda} Mínimo {destino.minAncho} px de ancho, hasta 10 MB.</p>
             </div>
             <input ref={camaraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={elegir} />
             <input ref={galeriaRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={elegir} />

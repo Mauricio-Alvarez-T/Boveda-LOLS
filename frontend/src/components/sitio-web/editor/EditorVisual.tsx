@@ -23,6 +23,7 @@ import { GuardarModal } from './GuardarModal';
 import { MarcoSitio, type AnchoMarco, type Enviar, type EstadoMarco } from './MarcoSitio';
 import { PanelSeleccion, type LugarObra } from './PanelSeleccion';
 import { PanelTexto } from './PanelTexto';
+import { useMediosSitio } from '../textos/useMediosSitio';
 import { useTextosEditor } from './useTextosEditor';
 import { campoDePuntero, leer } from '../textos/reglasTextos';
 import {
@@ -33,7 +34,7 @@ import {
 } from './borradorSitio';
 import { useBorradorSitio, type ResultadoEstructura, type Transicion } from './useBorradorSitio';
 import {
-    ESTADO_DE_REGLA, esCampoEnLugar, msgBorrador, msgCampo, msgFoto, msgModo, msgMostrar, msgTextos, rutaInterna, slugDeItem, validarCambio, validarMover,
+    ESTADO_DE_REGLA, esCampoEnLugar, msgBorrador, msgCampo, msgFoto, msgMedio, msgModo, msgMostrar, msgTextos, rutaInterna, slugDeItem, validarCambio, validarMover,
     type MensajeBoveda, type MensajePuente, type MsgHola, type Regla,
 } from './protocolo';
 
@@ -97,6 +98,8 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
     const tRef = useRef(t);
     useLayoutEffect(() => { tRef.current = t; });
     const [selTexto, setSelTexto] = useState<{ doc: string; campo: string } | null>(null);
+    // Bloque 3a: las fotos del sitio (banners, servicios, equipamiento, andamios).
+    const medios = useMediosSitio();
     useEffect(() => { if (seleccion !== null) setSelTexto(null); }, [seleccion]);
 
     // ── Hablarle al puente ──
@@ -116,6 +119,17 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
                 .catch(() => { /* sin la vista previa de la foto: el sitio muestra la publicada */ });
         }
     }, [enviar]);
+
+    /** La foto aprobada y todavía no publicada de cada lugar del sitio (bloque 3a), como bytes transferidos. */
+    const mandarMedios = useCallback((lista = medios.medios) => {
+        for (const m of lista) {
+            if (!m.vigente || m.publicada) continue;
+            pedirBlob(m.id, 1600, 'medios').catch(() => pedirBlob(m.id, 'maestra', 'medios'))
+                .then(blob => blob.arrayBuffer())
+                .then(bytes => enviar(msgMedio(m.documento, m.campo, bytes), [bytes]))
+                .catch(() => { /* sin la vista previa: el sitio muestra lo publicado */ });
+        }
+    }, [enviar, medios.medios]);
 
     /** Los textos del borrador al puente (al saludar, al cargarlos y tras un cambio del panel). */
     const mandarTextos = useCallback(() => {
@@ -157,6 +171,19 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
         mandarFotos(estadoRef.current);
         if (mostrarAlCargar.current) { enviar(msgMostrar(mostrarAlCargar.current)); mostrarAlCargar.current = null; }
     }, [conexion, cargado, mandarBorrador, mandarFotos, enviar]);
+    // Las fotos del sitio en vista previa: al saludar cada página y cuando cambia la lista (subir, aprobar, rechazar).
+    // Si una que ya se mostró deja de valer (rechazada, reemplazada), se recarga el sitio para volver a lo publicado.
+    const mediosMostrados = useRef<Set<number>>(new Set());
+    useEffect(() => { mediosMostrados.current = new Set(); }, [conexion]);
+    useEffect(() => {
+        if (!conexion) return;
+        const ahora = medios.medios.filter(m => m.vigente && !m.publicada);
+        const ids = new Set(ahora.map(m => m.id));
+        if ([...mediosMostrados.current].some(id => !ids.has(id))) { mediosMostrados.current = new Set(); setRecarga(n => n + 1); return; }
+        const nuevos = ahora.filter(m => !mediosMostrados.current.has(m.id));
+        for (const m of nuevos) mediosMostrados.current.add(m.id);
+        if (nuevos.length) mandarMedios(nuevos);
+    }, [conexion, medios.medios, mandarMedios]);
     useEffect(() => {
         if (conexion) enviar(msgModo(mirar ? 'mirar' : 'editar'));
     }, [conexion, mirar, enviar]);
@@ -473,6 +500,7 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
     const panelTexto = !obraSel && selTexto ? (
         <PanelTexto key={`${selTexto.doc}:${selTexto.campo}`} t={t} doc={selTexto.doc} campo={selTexto.campo}
             puedeEditar={puedeEditar && !mirar} puedeAdministrar={puedeEditar && !!permisos.administrar}
+            medios={medios} puedePublicar={puedePublicar && !mirar}
             onCambio={() => window.setTimeout(mandarTextos, 0)} onCerrar={() => (escritorio ? setSelTexto(null) : setHoja(false))} />
     ) : null;
     const panel = obraSel && formSel ? (

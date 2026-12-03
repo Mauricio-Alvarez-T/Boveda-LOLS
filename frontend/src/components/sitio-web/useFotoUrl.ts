@@ -11,6 +11,8 @@ import api from '../../services/api';
  */
 
 export type AnchoFoto = 800 | 1600 | 'maestra';
+/** De dónde sale la foto: la portada de una obra (`fotos`) o una foto del sitio (`medios`, bloque 3a). */
+export type RecursoFoto = 'fotos' | 'medios';
 
 const MAX = 60;
 const cache = new Map<string, Promise<string>>();
@@ -19,12 +21,12 @@ const cache = new Map<string, Promise<string>>();
  * Los bytes de la foto (descarga autenticada). Sin caché propia: la usan `pedir` (que guarda la URL local) y el editor
  * visual, que se los pasa al puente del sitio como ArrayBuffer transferido (`foto`, docs/editor-visual.md).
  */
-export function pedirBlob(id: number, ancho: AnchoFoto): Promise<Blob> {
-    return api.get<Blob>(`/sitio-web/fotos/${id}/archivo`, { params: { ancho }, responseType: 'blob' }).then(res => res.data);
+export function pedirBlob(id: number, ancho: AnchoFoto, recurso: RecursoFoto = 'fotos'): Promise<Blob> {
+    return api.get<Blob>(`/sitio-web/${recurso}/${id}/archivo`, { params: { ancho }, responseType: 'blob' }).then(res => res.data);
 }
 
-function pedir(id: number, ancho: AnchoFoto): Promise<string> {
-    const clave = `${id}:${ancho}`;
+function pedir(id: number, ancho: AnchoFoto, recurso: RecursoFoto): Promise<string> {
+    const clave = `${recurso}:${id}:${ancho}`;
     const hay = cache.get(clave);
     if (hay) {
         // Recién usada: al final de la cola.
@@ -32,7 +34,7 @@ function pedir(id: number, ancho: AnchoFoto): Promise<string> {
         cache.set(clave, hay);
         return hay;
     }
-    const p = pedirBlob(id, ancho).then(blob => URL.createObjectURL(blob));
+    const p = pedirBlob(id, ancho, recurso).then(blob => URL.createObjectURL(blob));
     p.catch(() => cache.delete(clave));
     cache.set(clave, p);
     while (cache.size > MAX) {
@@ -43,18 +45,19 @@ function pedir(id: number, ancho: AnchoFoto): Promise<string> {
     return p;
 }
 
-export function useFotoUrl(id: number | null, ancho: AnchoFoto, activo = true) {
+export function useFotoUrl(id: number | null, ancho: AnchoFoto, activo = true, recurso: RecursoFoto = 'fotos') {
     const [estado, setEstado] = useState<{ clave: string; url: string | null; error: boolean }>({ clave: '', url: null, error: false });
-    const clave = id ? `${id}:${ancho}` : '';
+    const clave = id ? `${recurso}:${id}:${ancho}` : '';
 
     useEffect(() => {
         if (!id || !activo) return;
         let vivo = true;
-        pedir(id, ancho)
-            .then(url => { if (vivo) setEstado({ clave: `${id}:${ancho}`, url, error: false }); })
-            .catch(() => { if (vivo) setEstado({ clave: `${id}:${ancho}`, url: null, error: true }); });
+        const c = `${recurso}:${id}:${ancho}`;
+        pedir(id, ancho, recurso)
+            .then(url => { if (vivo) setEstado({ clave: c, url, error: false }); })
+            .catch(() => { if (vivo) setEstado({ clave: c, url: null, error: true }); });
         return () => { vivo = false; };
-    }, [id, ancho, activo]);
+    }, [id, ancho, activo, recurso]);
 
     // Lo de otra foto (cambió el id) no se muestra mientras llega la nueva.
     const propio = estado.clave === clave;

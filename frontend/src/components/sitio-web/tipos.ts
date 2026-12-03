@@ -123,6 +123,14 @@ export interface FotoSitio {
     created_at: string;
 }
 
+/** Una foto del sitio (bloque 3a, GET /sitio-web/medios): la misma forma que una portada, más su lugar. */
+export interface MedioSitio extends FotoSitio {
+    /** El documento del sitio (`fotos`) y el puntero del lugar (`/banners/proyectos`). */
+    documento: string;
+    campo: string;
+    hash8: string;
+}
+
 export interface EntradaHistorial {
     id: number;
     entidad: string;

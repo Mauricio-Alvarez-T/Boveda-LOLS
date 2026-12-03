@@ -1,0 +1,118 @@
+{
+  "banners": {
+    "servicios": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    },
+    "proyectos": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    },
+    "cotizar": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    },
+    "contacto": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    },
+    "privacidad": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    },
+    "error": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    }
+  },
+  "servicios": {
+    "construccion": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    },
+    "montaje-industrial": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    },
+    "electricidad": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    }
+  },
+  "equipamiento": {
+    "alzaprimas": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    },
+    "moldajes": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    },
+    "andamios": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    },
+    "maquinaria": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    },
+    "vehiculos": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    },
+    "seguridad": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    }
+  },
+  "andamios": {
+    "multidireccional": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    },
+    "saliente": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    },
+    "movil": {
+      "archivo": "",
+      "alt": "",
+      "ancho": 0,
+      "alto": 0
+    }
+  }
+}
