@@ -24,6 +24,7 @@ import { MarcoSitio, type AnchoMarco, type Enviar, type EstadoMarco } from './Ma
 import { PanelSeleccion, type LugarObra } from './PanelSeleccion';
 import { PanelTexto } from './PanelTexto';
 import { useTextosEditor } from './useTextosEditor';
+import { campoDePuntero, leer } from '../textos/reglasTextos';
 import {
     REGLA_PRINCIPAL, avisosDeLugar, cambiarEstado, cambioEstructura, camposTocados, contarCambios, crearNueva, descartarNueva, diferencias,
     erroresGuardar, esCampoTexto, estadoDe, faltantesDe, formActual, fueraDelSitio, idsDeLista, incluirDe, incluirEnSitio, mover, moverPaso,
@@ -235,15 +236,17 @@ export const EditorVisual: React.FC<Props> = ({ config, permisos, destinoLista, 
                 setSeleccion(null);
                 setSelTexto({ doc: m.doc, campo: m.campo });
                 // Teléfono: un texto que se escribe en el sitio no abre la hoja (la taparía); un derivado, sí.
-                const c = tRef.current.campos[m.doc].find(x => x.puntero === m.campo);
-                if (!c || c.tipo !== 'texto') setHoja(true);
+                const c = campoDePuntero(tRef.current.campos[m.doc], m.campo);
+                if (!c || (c.campo.tipo !== 'texto' && c.indice === null)) setHoja(true);
                 return;
             }
             case 'cambioTexto': {
                 if (!puedeEditar || mirar) return;
                 // Solo campos de TEXTO que el contrato declara (y que esta persona puede cambiar): lo demás es una propuesta inválida.
-                const c = tRef.current.campos[m.doc]?.find(x => x.puntero === m.campo);
-                if (!c || c.tipo !== 'texto') return;
+                const r = campoDePuntero(tRef.current.campos[m.doc] ?? [], m.campo);
+                // Un texto, o un ítem de una lista por su índice (existente: agregar ítems va por el panel).
+                const lista = r && r.campo.tipo === 'lista' ? leer(tRef.current.borradores[m.doc], r.campo.puntero) : null;
+                if (!r || !(r.campo.tipo === 'texto' || (r.indice !== null && Array.isArray(lista) && r.indice < lista.length))) return;
                 tRef.current.cambiar(m.doc, m.campo, m.valor);   // no se le devuelve al sitio: ya está ahí
                 setSelTexto(s => s ?? { doc: m.doc, campo: m.campo });
                 return;

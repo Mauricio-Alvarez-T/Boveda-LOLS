@@ -201,6 +201,10 @@ async function main() {
         if (!obra) throw new Error(`El sitio muestra ${item}, que no está en el borrador simulado`);
         const nuevo = `${obra.json.nombre} (editado)`;
         const version = obra.meta.updated_at;
+        // El borrador simulado puede traer otro orden que el sitio publicado (el carrusel queda en otra obra): se la lleva
+        // a la vista con «Obras en esta página», como haría una persona.
+        await page.locator('aside[aria-label="Obra seleccionada"]').getByRole('button', { name: obra.json.nombre, exact: true }).click();
+        await page.waitForTimeout(800);
         log(`Escribiendo en el título de ${item}…`);
         await titulo.click();
         await titulo.press('End');

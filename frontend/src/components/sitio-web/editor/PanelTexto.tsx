@@ -2,7 +2,7 @@ import React from 'react';
 import { FileText, X } from 'lucide-react';
 import { IconButton } from '../../ui/IconButton';
 import { Campo } from '../textos/TextosSitio';
-import { leer } from '../textos/reglasTextos';
+import { campoDePuntero, leer } from '../textos/reglasTextos';
 import type { TextosEditor } from './useTextosEditor';
 
 /**
@@ -21,7 +21,8 @@ export const PanelTexto: React.FC<{
 }> = ({ t, doc, campo, puedeEditar, puedeAdministrar, onCambio, onCerrar }) => {
     const campos = t.campos[doc] ?? [];
     // Un derivado de una línea del manifiesto apunta a la línea entera (/manifiesto/2): sus campos son los de adentro.
-    const elegido = campos.find(c => c.puntero === campo) ?? campos.find(c => c.puntero.startsWith(`${campo}/`));
+    // El campo tocado; un ítem de lista abre su lista; un derivado de una línea entera (/manifiesto/2), sus campos.
+    const elegido = campoDePuntero(campos, campo)?.campo ?? campos.find(c => c.puntero.startsWith(`${campo}/`));
     const grupo = elegido?.grupo;
     const lista = elegido ? (grupo ? campos.filter(c => c.grupo === grupo) : [elegido]) : [];
     const pendientes = t.cambiosDe(doc).length;

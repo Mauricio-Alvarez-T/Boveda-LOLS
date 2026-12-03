@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { camposDe, cambiosEntre, escribir, leer, paraPuente, pendientesDe, problemaDe, type EsquemaJson } from './reglasTextos';
+import { campoDePuntero, camposDe, cambiosEntre, escribir, leer, paraPuente, pendientesDe, problemaDe, type EsquemaJson } from './reglasTextos';
 
 // El contrato y los documentos reales de lols.cl (src/esquemas/sitio.schema.json, src/content/sitio/*.json).
 const fix = (f: string) => JSON.parse(fs.readFileSync(path.join(__dirname, '__fixtures__', f), 'utf8'));
@@ -96,5 +96,39 @@ describe('paraPuente — lo que el sitio necesita para editar en el lugar', () =
         expect(sin.bloqueados).toEqual(['/razonSocial', '/rut', '/direccion', '/telefono', '/correo']);
         expect(paraPuente(campos, empresa, { editar: true, administrar: true }).bloqueados).toEqual([]);
         expect(paraPuente(campos, empresa, { editar: false, administrar: true }).bloqueados).toHaveLength(Object.keys(sin.max).length);
+    });
+});
+
+describe('bloque 4 — listas (equipamiento)', () => {
+    const equipamiento = fix('equipamiento.json');
+    const campos = camposDe(contrato.documentos.equipamiento);
+    const items = campos.find(c => c.puntero === '/categorias/vehiculos/items')!;
+
+    test('cada lista de ítems es un campo «lista» con su largo y cantidad', () => {
+        expect(items).toMatchObject({ tipo: 'lista', max: 80, minItems: 1, maxItems: 15, grupo: 'Vehículos' });
+        expect(campos.filter(c => c.tipo === 'lista')).toHaveLength(6);
+        expect(campos.find(c => c.puntero === '/categorias/andamios/tipos/2/nombre')!.tipo).toBe('texto');
+    });
+
+    test('cambiosEntre manda la lista entera cuando cambia (no por referencia)', () => {
+        expect(cambiosEntre(equipamiento, structuredClone(equipamiento), campos)).toEqual([]);
+        const b = escribir(equipamiento, '/categorias/vehiculos/items', ['Camionetas']);
+        expect(cambiosEntre(equipamiento, b, campos)).toEqual([{ ruta: '/categorias/vehiculos/items', antes: equipamiento.categorias.vehiculos.items, despues: ['Camionetas'] }]);
+    });
+
+    test('problemaDe: cantidad y cada ítem', () => {
+        expect(problemaDe(items, ['Camionetas'])).toBeNull();
+        expect(problemaDe(items, [])).toMatch(/Al menos 1/);
+        expect(problemaDe(items, Array(16).fill('x'))).toMatch(/Máximo 15/);
+        expect(problemaDe(items, ['Camionetas', ''])).toMatch(/Ítem 2/);
+    });
+
+    test('el puente escribe cada ítem por su índice; un puntero de ítem lleva a su lista', () => {
+        const p = paraPuente(campos, equipamiento, { editar: true, administrar: false });
+        expect(p.max['/categorias/vehiculos/items/0']).toBe(80);
+        expect(p.max['/categorias/vehiculos/items']).toBeUndefined();
+        expect(campoDePuntero(campos, '/categorias/vehiculos/items/2')).toEqual({ campo: items, indice: 2 });
+        expect(campoDePuntero(campos, '/categorias/vehiculos/items')).toEqual({ campo: items, indice: null });
+        expect(campoDePuntero(campos, '/categorias/vehiculos/nada/2')).toBeNull();
     });
 });
