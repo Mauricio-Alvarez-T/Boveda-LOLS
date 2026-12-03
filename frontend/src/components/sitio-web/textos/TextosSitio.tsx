@@ -142,9 +142,11 @@ const FormDocumento: React.FC<{
     };
 
     const pendientes = pendientesDe(campos, doc.borrador).length;
+    // Una foto aprobada que todavía no sale al sitio no cambia el borrador (bloque 3a), pero sí es algo por publicar.
+    const fotoPorPublicar = campos.some(c => c.tipo === 'medio' && medios.de(doc.clave, c.puntero).some(m => m.vigente && !m.publicada));
     const estado = !doc.en_el_sitio ? <Chip tone="danger" label="El sitio ya no lo usa" />
         : doc.faltantes.length ? <Chip tone="warning" label={`Le falta${doc.faltantes.length === 1 ? '' : 'n'} ${doc.faltantes.length}`} />
-            : doc.cambiado ? <Chip tone="info" label="Cambios sin publicar" />
+            : doc.cambiado || fotoPorPublicar ? <Chip tone="info" label="Cambios sin publicar" />
                 : <Chip tone="success" label="Publicado" />;
 
     return (

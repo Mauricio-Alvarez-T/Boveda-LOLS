@@ -76,7 +76,7 @@ export const CampoMedio: React.FC<{
                         </Aviso>
                     )}
                     {vigente ? (
-                        <FilaFoto foto={vigente} grande puedeEditar={puedeEditar} puedePublicar={puedePublicar} onAccion={acc.setAccion} onCambio={acc.despues} recurso="medios" />
+                        <FilaFoto foto={vigente} grande={!abierto} puedeEditar={puedeEditar} puedePublicar={puedePublicar} onAccion={acc.setAccion} onCambio={acc.despues} recurso="medios" />
                     ) : (
                         <p className="text-sm text-muted-foreground">Sin foto propia: el sitio muestra una imagen de muestra marcada como referencial. Al aprobarse una foto, la reemplaza.</p>
                     )}
