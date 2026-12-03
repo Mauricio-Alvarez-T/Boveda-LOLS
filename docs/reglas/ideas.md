@@ -85,9 +85,10 @@ seleccionada en ese momento), `dispositivo` (celular/computador por ancho) y `na
 
 ## Crédito público
 
-`GET /api/ideas/hechas`: las últimas ideas `hecha`, con **nombre de pila + inicial** del autor
-("Idea de Paula R."). **Sacado del formulario el 20-10-2026** (Marcos: no le interesa); el endpoint
-sigue en el backend por si se quiere volver a mostrar en otro lugar.
+Las últimas ideas `hecha` con **nombre de pila + inicial** del autor ("Idea de Paula R."). **Sacado del
+formulario el 20-10-2026** (Marcos: no le interesa). El endpoint `GET /api/ideas/hechas` quedó sin uso y **se
+retiró el 03-12-2026** (simplificación); para volver a mostrarlo, `hechasRecientes` está en el historial de git
+(`ideas.service.js` antes del 03-12-2026).
 
 ## UI
 

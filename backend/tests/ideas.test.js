@@ -181,17 +181,6 @@ describe('ideasService — Mis ideas y crédito', () => {
         expect(rows[1].novedad).toBe(false);
         expect(db.query.mock.calls[0][1]).toEqual([7]);   // solo las del usuario
     });
-
-    test('hechas recientes da crédito con nombre de pila + inicial', async () => {
-        db.query.mockResolvedValueOnce([[
-            { id: 9, resumen: 'Guardar siempre visible', autor_nombre: 'Paula Andrea Rojas', hecha_en: '2026-10-10' },
-            { id: 8, resumen: 'Otra', autor_nombre: 'Daphne', hecha_en: '2026-10-09' },
-        ]]);
-        const r = await svc.hechasRecientes();
-        expect(r[0].autor).toBe('Paula A.');
-        expect(r[1].autor).toBe('Daphne');
-        expect(r[0]).not.toHaveProperty('autor_nombre');
-    });
 });
 
 describe('ideasService.revisar — transiciones', () => {

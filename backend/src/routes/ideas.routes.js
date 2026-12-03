@@ -33,11 +33,6 @@ router.post('/mias/vistas', auth, async (req, res, next) => {
     catch (e) { next(e); }
 });
 
-router.get('/hechas', auth, async (req, res, next) => {
-    try { res.json({ data: await svc.hechasRecientes() }); }
-    catch (e) { next(e); }
-});
-
 router.get('/pendientes/count', auth, checkPermission('ideas.revisar'), async (req, res, next) => {
     try { res.json({ data: await svc.pendientesCount() }); }
     catch (e) { next(e); }
