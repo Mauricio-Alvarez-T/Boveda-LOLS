@@ -202,3 +202,18 @@ describe('bloque 6 — privacidad (lista de objetos)', () => {
         expect(campoDePuntero(campos, '/seccionesX/0')).toBeNull();
     });
 });
+
+describe('bloque 6 — videos (medios de video)', () => {
+    const campos = camposDe(contrato.documentos.videos);
+    test('tres lugares de video: medios con video y ancho mínimo 1280; no se escriben', () => {
+        expect(campos.map(c => [c.puntero, c.tipo, c.video, c.anchoMin])).toEqual([
+            ['/portada', 'medio', true, 1280], ['/empresa', 'medio', true, 1280], ['/trabaja', 'medio', true, 1280],
+        ]);
+        expect(campos.every(c => problemaDe(c, undefined as never) === null)).toBe(true);
+        // Al puente no va ningún campo editable de video (los medios se cambian subiendo, no escribiendo).
+        expect(paraPuente(campos, fix('videos.json'), { editar: true, administrar: true })).toMatchObject({ bloqueados: [], max: {} });
+    });
+    test('una foto del sitio sigue siendo foto (sin `video`)', () => {
+        expect(camposDe(contrato.documentos.fotos).every(c => c.tipo === 'medio' && !c.video)).toBe(true);
+    });
+});

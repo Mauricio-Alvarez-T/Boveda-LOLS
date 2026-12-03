@@ -121,6 +121,9 @@ export interface FotoSitio {
     rechazada_por_nombre: string | null;
     rechazada_at: string | null;
     created_at: string;
+    /** Bloque 6: un video del sitio (el resto de la fila es su portada). Las portadas de obra no lo traen. */
+    tipo?: 'foto' | 'video';
+    duracion_ms?: number | null;
 }
 
 /** Una foto del sitio (bloque 3a, GET /sitio-web/medios): la misma forma que una portada, más su lugar. */

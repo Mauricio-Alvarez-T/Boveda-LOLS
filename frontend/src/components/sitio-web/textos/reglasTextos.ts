@@ -51,6 +51,8 @@ export type CampoTexto = {
     tituloItem?: string;
     /** Solo medios: ancho mínimo de la foto en px. */
     anchoMin?: number;
+    /** Bloque 6: el medio es un video (`x-formato: "video"`): MP4 + portada, sin «no se reconoce a nadie». */
+    video?: boolean;
     opciones?: Valor[];
     max?: number;
     min?: number;
@@ -77,8 +79,11 @@ export function camposDe(esquema: EsquemaJson): CampoTexto[] {
     const visitar = (s: EsquemaJson, puntero: string, grupo: string | undefined, obligatorio: boolean, admin: boolean) => {
         const esAdmin = admin || s['x-permiso'] === 'administrar';
         const t = tipoDe(s);
-        if (s['x-formato'] === 'medio') {
-            out.push({ puntero, titulo: s.title || puntero, ayuda: s.description, grupo, obligatorio, admin: esAdmin, tipo: 'medio', anchoMin: s['x-ancho-min'] ?? 800 });
+        if (s['x-formato'] === 'medio' || s['x-formato'] === 'video') {
+            // Bloque 6: un video del sitio es un medio más (se sube y se aprueba, no se escribe), con su propia subida.
+            const video = s['x-formato'] === 'video';
+            out.push({ puntero, titulo: s.title || puntero, ayuda: s.description, grupo, obligatorio, admin: esAdmin, tipo: 'medio',
+                anchoMin: s['x-ancho-min'] ?? (video ? 1280 : 800), ...(video ? { video: true } : {}) });
             return;
         }
         if (t === 'object' && s.properties) {

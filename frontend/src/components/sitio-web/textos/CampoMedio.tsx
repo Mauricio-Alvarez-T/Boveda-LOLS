@@ -5,6 +5,7 @@ import { Chip } from '../../ui/Chip';
 import { Aviso } from '../../costos/piezas';
 import { cn } from '../../../utils/cn';
 import { FilaFoto, ModalesFoto, SubirFoto } from '../FotoPortada';
+import { SubirVideo } from './VideoSitio';
 import { useAccionesFoto } from '../useAccionesFoto';
 import { Miniatura } from '../piezas';
 import { REGLA_NADIE_RECONOCIBLE } from '../sitioWebConfig';
@@ -30,15 +31,18 @@ export const CampoMedio: React.FC<{
     abierto?: boolean;
 }> = ({ campo: c, documento, fotos, puedeEditar, puedePublicar, onCambio, abierto = false }) => {
     const [abierta, setAbierta] = useState(abierto);
-    const acc = useAccionesFoto('medios', onCambio, 'Foto aprobada: sale al sitio con la próxima publicación.');
+    const acc = useAccionesFoto('medios', onCambio, c.video ? 'Video aprobado: sale al sitio con la próxima publicación.' : 'Foto aprobada: sale al sitio con la próxima publicación.');
     const vigente = fotos.find(f => f.vigente) || null;
     const otras = fotos.filter(f => !f.vigente);
     const esperan = otras.filter(f => f.estado === 'por_aprobar' || f.estado === 'sin_confirmar').length;
     const anchoMin = c.anchoMin ?? 800;
+    // Bloque 6: un lugar de video (portada, Empresa, Trabaja con nosotros). Mismas filas y aprobación; otra subida.
+    const esVideo = !!c.video;
+    const muestra = esVideo ? 'video de muestra' : 'imagen de muestra';
 
     const estado = vigente
         ? (vigente.publicada ? <Chip tone="success" label="En el sitio" /> : <Chip tone="info" label="Aprobada · sale al publicar" />)
-        : <Chip tone="neutral" label="Imagen de muestra" />;
+        : <Chip tone="neutral" label={esVideo ? 'Video de muestra' : 'Imagen de muestra'} />;
 
     return (
         <div className="flex flex-col gap-3 rounded-xl border border-border p-3 md:col-span-2">
@@ -69,7 +73,7 @@ export const CampoMedio: React.FC<{
             {abierta && (
                 <div className={cn('flex flex-col gap-4', !abierto && 'border-t border-border pt-3')}>
                     {c.ayuda && <p className="text-caption text-muted-foreground">{c.ayuda}</p>}
-                    {puedeEditar && (
+                    {puedeEditar && !esVideo && (
                         <Aviso icon={ShieldAlert}>
                             <p className="font-semibold">{REGLA_NADIE_RECONOCIBLE}</p>
                             <p>Lo que se publica queda para siempre en el historial público del sitio. Si dudas, no la subas.</p>
@@ -78,7 +82,9 @@ export const CampoMedio: React.FC<{
                     {vigente ? (
                         <FilaFoto foto={vigente} grande={!abierto} puedeEditar={puedeEditar} puedePublicar={puedePublicar} onAccion={acc.setAccion} onCambio={acc.despues} recurso="medios" />
                     ) : (
-                        <p className="text-sm text-muted-foreground">Sin foto propia: el sitio muestra una imagen de muestra marcada como referencial. Al aprobarse una foto, la reemplaza.</p>
+                        <p className="text-sm text-muted-foreground">{esVideo
+                            ? `Sin video propio: el sitio muestra un ${muestra} marcado como referencial. Al aprobarse un video, lo reemplaza.`
+                            : `Sin foto propia: el sitio muestra una ${muestra} marcada como referencial. Al aprobarse una foto, la reemplaza.`}</p>
                     )}
                     {otras.length > 0 && (
                         <ul className="flex flex-col divide-y divide-border">
@@ -89,7 +95,10 @@ export const CampoMedio: React.FC<{
                             ))}
                         </ul>
                     )}
-                    {puedeEditar && (
+                    {puedeEditar && esVideo && (
+                        <SubirVideo documento={documento} campo={c.puntero} anchoMin={anchoMin} hayVigente={!!vigente} puedePublicar={puedePublicar} onSubida={acc.despues} />
+                    )}
+                    {puedeEditar && !esVideo && (
                         <SubirFoto puedePublicar={puedePublicar} onSubida={acc.despues} destino={{
                             url: '/sitio-web/medios', campos: { documento, campo: c.puntero }, minAncho: anchoMin, nombreArchivo: 'foto',
                             titulo: vigente ? 'Subir otra foto' : 'Subir una foto',
@@ -102,7 +111,7 @@ export const CampoMedio: React.FC<{
 
             <ModalesFoto acc={acc} recurso="medios" nombreObra={c.titulo} titulo={c.titulo} puedePublicar={puedePublicar} textos={{
                 vigenteRechazo: vigente?.publicada
-                    ? 'Hoy está en el sitio: la próxima publicación la saca y el lugar vuelve a la imagen de muestra.'
+                    ? `Hoy está en el sitio: la próxima publicación lo saca y el lugar vuelve a la ${muestra}.`
                     : 'Está aprobada pero todavía no sale al sitio: queda descartada y el sitio sigue como está.',
             }} />
         </div>
