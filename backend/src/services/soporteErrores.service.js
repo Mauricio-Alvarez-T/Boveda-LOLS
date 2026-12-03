@@ -4,6 +4,7 @@ const logger = require('../utils/logger-structured');
 const avisosCelular = require('./avisosCelular.service');
 const emailService = require('./email.service');
 const horarioHabil = require('../utils/horarioHabil');
+const { leerFotoDataUrl } = require('../utils/fotoDataUrl');
 
 /**
  * «Errores» de Soporte (mig 141, Marcos 2026-10-26; docs/reglas/seguridad-rbac.md § Errores).
@@ -234,23 +235,8 @@ async function limpiar(ahora = Date.now()) {
     }
 }
 
-/** Foto: data URL de una imagen que de verdad es lo que dice (como las de Ideas, mig 121). */
-const FOTO_RE = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/;
-function leerFoto(dataUrl) {
-    const m = FOTO_RE.exec(String(dataUrl || ''));
-    if (!m) throw httpError('La foto tiene que ser una imagen (WEBP, JPG o PNG).', 400, 'ERROR_FOTO_FORMATO');
-    const buf = Buffer.from(m[2], 'base64');
-    if (!buf.length) throw httpError('La foto llegó vacía.', 400, 'ERROR_FOTO_FORMATO');
-    if (buf.length > MAX_FOTO_BYTES) {
-        throw httpError(`La foto pesa ${Math.ceil(buf.length / 1024)} KB y el máximo es ${MAX_FOTO_BYTES / 1024} KB.`, 400, 'ERROR_FOTO_PESADA');
-    }
-    const esJpeg = buf[0] === 0xFF && buf[1] === 0xD8;
-    const esPng = buf[0] === 0x89 && buf.slice(1, 4).toString('latin1') === 'PNG';
-    const esWebp = buf.slice(0, 4).toString('latin1') === 'RIFF' && buf.slice(8, 12).toString('latin1') === 'WEBP';
-    const coincide = (m[1] === 'image/jpeg' && esJpeg) || (m[1] === 'image/png' && esPng) || (m[1] === 'image/webp' && esWebp);
-    if (!coincide) throw httpError('El archivo no es la imagen que dice ser.', 400, 'ERROR_FOTO_FORMATO');
-    return { buf, mime: m[1] };
-}
+/** Foto: data URL de una imagen que de verdad es lo que dice (mismo lector que Ideas, mig 121). */
+const leerFoto = (dataUrl) => leerFotoDataUrl(dataUrl, { maxBytes: MAX_FOTO_BYTES, prefijoCodigo: 'ERROR_FOTO' });
 
 /** ¿Se puede pedir una foto más? Una sola consulta con los tres topes. */
 async function hayCupoDeFoto(usuarioId) {

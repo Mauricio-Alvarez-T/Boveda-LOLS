@@ -1,6 +1,7 @@
 const db = require('../config/db');
 const { logManualActivity } = require('../middleware/logger');
 const logger = require('../utils/logger-structured');
+const { leerFotoDataUrl } = require('../utils/fotoDataUrl');
 const emailService = require('./email.service');
 
 /**
@@ -39,24 +40,7 @@ const unSoloTexto = (idea) => String(idea.detalle || '').startsWith(String(idea.
  * 400 KB como red de seguridad y verifica que los bytes sean de verdad la imagen que dice el data URL.
  */
 const MAX_FOTO_BYTES = 400 * 1024;
-const FOTO_RE = /^data:(image\/(?:webp|jpeg|png));base64,([A-Za-z0-9+/=]+)$/;
-
-function leerFoto(dataUrl) {
-    if (!dataUrl) return null;
-    const m = FOTO_RE.exec(String(dataUrl));
-    if (!m) throw err(400, 'La foto tiene que ser una imagen (WEBP, JPG o PNG).', { code: 'IDEA_FOTO_FORMATO' });
-    const buf = Buffer.from(m[2], 'base64');
-    if (!buf.length) throw err(400, 'La foto llegó vacía.', { code: 'IDEA_FOTO_FORMATO' });
-    if (buf.length > MAX_FOTO_BYTES) {
-        throw err(400, `La foto pesa ${Math.ceil(buf.length / 1024)} KB y el máximo es ${MAX_FOTO_BYTES / 1024} KB.`, { code: 'IDEA_FOTO_PESADA' });
-    }
-    const esJpeg = buf[0] === 0xFF && buf[1] === 0xD8;
-    const esPng = buf[0] === 0x89 && buf.slice(1, 4).toString('latin1') === 'PNG';
-    const esWebp = buf.slice(0, 4).toString('latin1') === 'RIFF' && buf.slice(8, 12).toString('latin1') === 'WEBP';
-    const coincide = (m[1] === 'image/jpeg' && esJpeg) || (m[1] === 'image/png' && esPng) || (m[1] === 'image/webp' && esWebp);
-    if (!coincide) throw err(400, 'El archivo no es la imagen que dice ser.', { code: 'IDEA_FOTO_FORMATO' });
-    return { buf, mime: m[1] };
-}
+const leerFoto = (dataUrl) => (dataUrl ? leerFotoDataUrl(dataUrl, { maxBytes: MAX_FOTO_BYTES, prefijoCodigo: 'IDEA_FOTO' }) : null);
 
 /** Transiciones permitidas. `hecha` y `desechada` se pueden reabrir por si fue un error. */
 const TRANSICIONES = {
