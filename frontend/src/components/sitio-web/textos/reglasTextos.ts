@@ -18,6 +18,8 @@ export type EsquemaJson = {
     enum?: (string | number | boolean | null)[];
     minLength?: number;
     maxLength?: number;
+    minItems?: number;
+    maxItems?: number;
     minimum?: number;
     maximum?: number;
     pattern?: string;
@@ -25,7 +27,7 @@ export type EsquemaJson = {
     'x-permiso'?: string;
 };
 
-export type Valor = string | number | boolean | null;
+export type Valor = string | number | boolean | null | string[];
 
 export type CampoTexto = {
     puntero: string;
@@ -33,11 +35,15 @@ export type CampoTexto = {
     ayuda?: string;
     /** Título del grupo (objeto o tupla) que lo contiene, si no es la raíz. */
     grupo?: string;
-    tipo: 'texto' | 'entero' | 'booleano' | 'opcion';
+    /** `lista`: arreglo de textos de largo variable (bloque 4: ítems del equipamiento). `max` = largo de cada texto. */
+    tipo: 'texto' | 'entero' | 'booleano' | 'opcion' | 'lista';
     opciones?: Valor[];
     max?: number;
     min?: number;
     patron?: string;
+    /** Solo listas: cuántos textos como mínimo y como máximo. */
+    minItems?: number;
+    maxItems?: number;
     obligatorio: boolean;
     /**
      * Texto que el sitio acepta vacío (sin `minLength`): vacío = PENDIENTE, el sitio muestra un ejemplo marcado y no
@@ -67,6 +73,10 @@ export function camposDe(esquema: EsquemaJson): CampoTexto[] {
             return;
         }
         const base = { puntero, titulo: s.title || puntero, ayuda: s.description, grupo, obligatorio, admin: esAdmin };
+        if (t === 'array' && s.items && tipoDe(s.items) === 'string') {
+            out.push({ ...base, tipo: 'lista', max: s.items.maxLength, patron: s.items.pattern, minItems: s.minItems, maxItems: s.maxItems });
+            return;
+        }
         if (s.enum) out.push({ ...base, tipo: 'opcion', opciones: s.enum });
         else if (t === 'integer' || t === 'number') out.push({ ...base, tipo: 'entero', min: s.minimum, max: s.maximum });
         else if (t === 'boolean') out.push({ ...base, tipo: 'booleano' });
@@ -107,11 +117,18 @@ export const pendientesDe = (campos: CampoTexto[], valores: unknown) =>
 export function cambiosEntre(original: unknown, borrador: unknown, campos: CampoTexto[]) {
     return campos
         .map(c => ({ ruta: c.puntero, antes: leer(original, c.puntero) ?? null, despues: leer(borrador, c.puntero) ?? null }))
-        .filter(c => c.antes !== c.despues);
+        .filter(c => JSON.stringify(c.antes) !== JSON.stringify(c.despues));
 }
 
 /** Qué le pasa a un valor antes de guardarlo (la misma regla que el backend, para avisar al escribir). */
 export function problemaDe(c: CampoTexto, v: Valor | undefined): string | null {
+    if (c.tipo === 'lista') {
+        const lista = Array.isArray(v) ? v : [];
+        if (c.minItems !== undefined && lista.length < c.minItems) return `Al menos ${c.minItems} ítem${c.minItems === 1 ? '' : 's'}.`;
+        if (c.maxItems !== undefined && lista.length > c.maxItems) return `Máximo ${c.maxItems} ítems.`;
+        const i = lista.findIndex(x => problemaDe({ ...c, tipo: 'texto', pendienteSiVacio: false }, x) !== null);
+        return i < 0 ? null : `Ítem ${i + 1}: ${problemaDe({ ...c, tipo: 'texto', pendienteSiVacio: false }, lista[i])}`;
+    }
     if (v === undefined || v === null || v === '') return c.obligatorio && !c.pendienteSiVacio ? 'Falta (no sale al sitio hasta completarlo).' : null;
     if (c.tipo === 'texto' && typeof v === 'string') {
         if (/[\r\n]/.test(v) || v !== v.trim()) return 'Una sola línea, sin espacios al principio ni al final.';
@@ -134,9 +151,27 @@ export function paraPuente(campos: CampoTexto[], valores: Record<string, unknown
     const max: Record<string, number> = {};
     const bloqueados: string[] = [];
     for (const c of campos) {
-        if (c.tipo !== 'texto') continue;
-        max[c.puntero] = c.max ?? 200;
-        if (!editar || (c.admin && !administrar)) bloqueados.push(c.puntero);
+        const bloqueado = !editar || (c.admin && !administrar);
+        // Una lista se escribe en el lugar ítem por ítem (su índice); agregar o quitar va por el panel.
+        const punteros = c.tipo === 'texto' ? [c.puntero]
+            : c.tipo === 'lista' ? (Array.isArray(leer(valores, c.puntero)) ? (leer(valores, c.puntero) as string[]).map((_, i) => `${c.puntero}/${i}`) : [])
+                : [];
+        for (const p of punteros) {
+            max[p] = c.max ?? 200;
+            if (bloqueado) bloqueados.push(p);
+        }
     }
     return { valores, max, bloqueados };
+}
+
+/**
+ * El campo del formulario al que apunta un puntero que manda el sitio: el campo mismo o, en una lista, uno de sus
+ * ítems (`/categorias/vehiculos/items/2` → la lista, índice 2). null si el contrato no lo declara.
+ */
+export function campoDePuntero(campos: CampoTexto[], puntero: string): { campo: CampoTexto; indice: number | null } | null {
+    const exacto = campos.find(c => c.puntero === puntero);
+    if (exacto) return { campo: exacto, indice: null };
+    const m = puntero.match(/^(.*)\/(0|[1-9]\d{0,2})$/);
+    const lista = m && campos.find(c => c.tipo === 'lista' && c.puntero === m[1]);
+    return lista ? { campo: lista, indice: Number(m![2]) } : null;
 }

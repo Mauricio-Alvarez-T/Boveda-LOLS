@@ -121,7 +121,9 @@ async function guardar(conn, { clave, updated_at: version, cambios }, { userId, 
     const detalle = {};
     for (const c of cambios) {
         const nodo = esquemaJson.nodoDe(s, c.ruta);
-        if (!nodo || nodo.esquema.type === 'object' || nodo.esquema.type === 'array') {
+        // Un campo es una hoja: texto, número, sí/no o (bloque 4) una LISTA de textos entera. Nunca un objeto ni una tupla.
+        const esLista = !!nodo && nodo.esquema.type === 'array' && !nodo.esquema.prefixItems && nodo.esquema.items && nodo.esquema.items.type === 'string';
+        if (!nodo || nodo.esquema.type === 'object' || (nodo.esquema.type === 'array' && !esLista)) {
             throw err(400, `«${clave}» no tiene un campo ${String(c.ruta).slice(0, 80)}.`, { code: 'SITIO_WEB_CAMPO_DESCONOCIDO' });
         }
         if (nodo.permiso === 'administrar' && !puedeAdministrar) {

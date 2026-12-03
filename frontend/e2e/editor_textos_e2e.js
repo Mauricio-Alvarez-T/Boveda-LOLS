@@ -35,7 +35,7 @@ async function esperarA(url, ms) {
 const FIX = path.resolve(FRONT, '../backend/tests/fixtures/sitio-web');
 const CONTRATO = JSON.parse(fs.readFileSync(path.join(FIX, 'sitio.schema.json'), 'utf8'));
 const DOC = (c) => JSON.parse(fs.readFileSync(path.join(FIX, 'sitio', `${c}.json`), 'utf8'));
-const DOCUMENTOS = ['empresa', 'inicio'].map((clave, i) => ({
+const DOCUMENTOS = ['empresa', 'inicio', 'equipamiento'].map((clave, i) => ({
     clave, titulo: CONTRATO.documentos[clave].title, borrador: DOC(clave), publicado: DOC(clave), faltantes: [], errores: [],
     en_el_sitio: true, cambiado: false, updated_at: `2026-12-02T12:00:0${i}.000Z`, publicado_at: '2026-12-02T11:00:00.000Z',
 }));
@@ -124,6 +124,31 @@ async function main() {
         ];
         if (JSON.stringify(puts) !== JSON.stringify(esperado)) throw new Error(`PUT inesperados:\n  ${JSON.stringify(puts)}\n  esperado ${JSON.stringify(esperado)}`);
         log('PUT /sitio-web/documentos:', JSON.stringify(puts));
+
+        // 5. Bloque 4: una lista del equipamiento (página Empresa). Un ítem se escribe en el sitio; otro se agrega en el panel.
+        await page.getByRole('button', { name: 'Empresa', exact: true }).click();
+        await page.locator('[data-estado-marco="listo"]').waitFor({ timeout: 20000 });
+        await sitio.locator('a[data-abre="equipo-vehiculos"] .foto').click();
+        const item = sitio.locator('[data-ed-doc="equipamiento"][data-ed-campo="/categorias/vehiculos/items/2"]').first();
+        await item.waitFor({ state: 'visible', timeout: 5000 });
+        await item.click();
+        await item.press('Control+End');
+        await item.pressSequentially(' 4x4', { delay: 30 });
+        await item.press('Tab');
+        await panel.getByRole('button', { name: 'Agregar ítem' }).waitFor({ timeout: 5000 });
+        await panel.getByRole('button', { name: 'Agregar ítem' }).click();
+        await panel.getByLabel(/ítem 4$/).fill('Grúa móvil');
+        await sitio.locator('[data-ed-derivado="/categorias/vehiculos/items"] > li', { hasText: 'Grúa móvil' }).first().waitFor({ timeout: 5000 });
+        log('La lista crece en el sitio al agregar un ítem en el panel.');
+        await page.getByRole('button', { name: /^Guardar \(1\)$/ }).click();
+        const fin2 = Date.now() + 5000;
+        while (puts.length < 3 && Date.now() < fin2) await new Promise(r => setTimeout(r, 100));
+        const lista = puts[2] && puts[2].cuerpo.cambios[0];
+        if (!lista || puts[2].clave !== 'equipamiento' || lista.ruta !== '/categorias/vehiculos/items'
+            || JSON.stringify(lista.despues) !== JSON.stringify(['Camión con pluma', 'Camiones', 'Camionetas 4x4', 'Grúa móvil'])) {
+            throw new Error(`PUT de la lista inesperado: ${JSON.stringify(puts[2])}`);
+        }
+        log('PUT equipamiento:', JSON.stringify(puts[2]));
         log('OK');
     } catch (e) {
         falla = e;

@@ -137,6 +137,22 @@ describe('importar textos', () => {
         expect(JSON.parse(enRepo(gh, 'src/content/sitio/servicios.json')).electricidad.problema).toBe('Energía segura para su obra');
     });
 
+    test('bloque 4: equipamiento — una lista entera o un ítem por su índice; nunca una tupla ni una lista vacía', async () => {
+        const gh = await prodDeHoy();
+        gh.empujar({ 'src/content/sitio/equipamiento.json': DOC('equipamiento') });
+        expect((await pub.importarTextos({ userId: 5, ...op(gh) })).importados).toContain('equipamiento');
+        const antes = JSON.parse(DOC('equipamiento')).categorias.vehiculos.items;
+        await docs.guardar(null, { clave: 'equipamiento', cambios: [{ ruta: '/categorias/vehiculos/items', antes, despues: [...antes, 'Grúa móvil'] }] }, EDITOR);
+        await docs.guardar(null, { clave: 'equipamiento', cambios: [{ ruta: '/categorias/vehiculos/items/0', antes: antes[0], despues: 'Camión pluma' }] }, EDITOR);
+        await expect(docs.guardar(null, { clave: 'equipamiento', cambios: [{ ruta: '/categorias/vehiculos/items', antes: ['Camión pluma', ...antes.slice(1), 'Grúa móvil'], despues: [] }] }, EDITOR))
+            .rejects.toMatchObject({ code: 'SITIO_WEB_VALOR_INVALIDO' });
+        await expect(docs.guardar(null, { clave: 'equipamiento', cambios: [{ ruta: '/categorias/andamios/tipos', antes: null, despues: [] }] }, EDITOR))
+            .rejects.toMatchObject({ code: 'SITIO_WEB_CAMPO_DESCONOCIDO' });
+        const p = await pub.publicar({ userId: 5, ...op(gh) });
+        expect(p.estado).toBe('ok');
+        expect(JSON.parse(enRepo(gh, 'src/content/sitio/equipamiento.json')).categorias.vehiculos.items).toEqual(['Camión pluma', ...antes.slice(1), 'Grúa móvil']);
+    });
+
     test('se puede importar después de una publicación real (a diferencia de las obras)', async () => {
         const gh = await prodDeHoy();
         db.tablas.sitio_obras.find(o => o.slug === 'maipu-40').titular = 'Locales y oficinas';

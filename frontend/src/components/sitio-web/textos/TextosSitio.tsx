@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { DownloadCloud, FileText, Lock, RefreshCw, RotateCcw, Save } from 'lucide-react';
+import { ArrowDown, ArrowUp, DownloadCloud, FileText, Lock, Plus, RefreshCw, RotateCcw, Save, X } from 'lucide-react';
 import api from '../../../services/api';
 import { Button } from '../../ui/Button';
 import { Chip } from '../../ui/Chip';
 import { EmptyState } from '../../ui/EmptyState';
+import { IconButton } from '../../ui/IconButton';
 import { Input } from '../../ui/Input';
 import { Select } from '../../ui/Select';
 import { Skeleton } from '../../ui/Skeleton';
@@ -178,6 +179,7 @@ export const Campo: React.FC<{ campo: CampoTexto; valor: Valor | undefined; bloq
     const problema = problemaDe(c, valor);
     const etiqueta = c.admin ? `${c.titulo} 🔒` : c.titulo;
     const ayuda = c.admin && bloqueado ? 'Lo cambia quien tiene «Datos legales y de contacto del sitio».' : c.ayuda;
+    if (c.tipo === 'lista') return <CampoLista campo={c} valor={Array.isArray(valor) ? valor : []} bloqueado={bloqueado} ayuda={ayuda} problema={problema} onChange={onChange} />;
     if (c.tipo === 'booleano') {
         return (
             <label className="flex items-start gap-2 rounded-xl border border-border px-3 py-2 text-sm">
@@ -208,6 +210,44 @@ export const Campo: React.FC<{ campo: CampoTexto; valor: Valor | undefined; bloq
         <Input label={etiqueta} value={typeof valor === 'string' ? valor : ''} disabled={bloqueado} maxLength={c.max}
             helperText={problema ? undefined : [ayuda, c.max ? `${largo}/${c.max}` : null].filter(Boolean).join(' · ')}
             error={problema || undefined} onChange={e => onChange(e.target.value)} />
+    );
+};
+
+/**
+ * Una lista de textos (bloque 4: ítems del equipamiento): cada ítem en su línea, con subir, bajar y quitar, y
+ * «Agregar ítem» hasta el máximo del contrato. En el sitio cada ítem también se escribe en el lugar.
+ */
+const CampoLista: React.FC<{ campo: CampoTexto; valor: string[]; bloqueado: boolean; ayuda?: string; problema: string | null; onChange: (v: Valor) => void }> = ({ campo: c, valor, bloqueado, ayuda, problema, onChange }) => {
+    const cambiar = (i: number, t: string) => onChange(valor.map((x, k) => (k === i ? t : x)));
+    const mover = (i: number, d: -1 | 1) => { const n = [...valor]; [n[i], n[i + d]] = [n[i + d], n[i]]; onChange(n); };
+    const lleno = c.maxItems !== undefined && valor.length >= c.maxItems;
+    const minimo = c.minItems !== undefined && valor.length <= c.minItems;
+    return (
+        <div className="flex flex-col gap-2 md:col-span-2">
+            <span className="ml-0.5 text-sm font-medium text-muted-foreground">{c.titulo}</span>
+            <ol className="flex flex-col gap-1.5">
+                {valor.map((t, i) => (
+                    <li key={i} className="flex items-center gap-1.5">
+                        <span className="w-5 shrink-0 text-right text-caption tabular-nums text-muted-foreground">{i + 1}</span>
+                        <input value={t} disabled={bloqueado} maxLength={c.max} onChange={e => cambiar(i, e.target.value)} aria-label={`${c.titulo}, ítem ${i + 1}`}
+                            className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm text-brand-dark disabled:opacity-60" />
+                        {!bloqueado && (
+                            <>
+                                <IconButton icon={<ArrowUp className="h-4 w-4" />} aria-label="Subir" onClick={() => mover(i, -1)} disabled={i === 0} />
+                                <IconButton icon={<ArrowDown className="h-4 w-4" />} aria-label="Bajar" onClick={() => mover(i, 1)} disabled={i === valor.length - 1} />
+                                <IconButton icon={<X className="h-4 w-4" />} variant="danger" aria-label="Quitar" onClick={() => onChange(valor.filter((_, k) => k !== i))} disabled={minimo} />
+                            </>
+                        )}
+                    </li>
+                ))}
+            </ol>
+            {!bloqueado && (
+                <Button variant="ghost" size="sm" className="self-start" disabled={lleno} onClick={() => onChange([...valor, ''])} leftIcon={<Plus className="h-4 w-4" />}>
+                    Agregar ítem
+                </Button>
+            )}
+            {problema ? <p className="text-caption text-destructive">{problema}</p> : ayuda && <p className="text-caption text-muted-foreground">{ayuda}</p>}
+        </div>
     );
 };
 

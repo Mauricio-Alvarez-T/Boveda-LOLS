@@ -1,0 +1,73 @@
+{
+  "titulo": "Equipamiento propio",
+  "categorias": {
+    "alzaprimas": {
+      "titulo": "Alzaprimas y vigas",
+      "items": [
+        "Cerradas de 1,9 a 3,5 m",
+        "Telescópicas de hasta 6,6 m",
+        "Vigas de 3 a 4 m",
+        "Vigas PERI"
+      ]
+    },
+    "moldajes": {
+      "titulo": "Moldajes",
+      "items": [
+        "Paneles fenólicos de 10 × 60 a 60 × 150 cm",
+        "Esquineros y ángulos",
+        "Alineadores de 3 y 6 m",
+        "Separadores de muro, pernos y tuercas",
+        "Cabezales, trípodes y escuadras de muro"
+      ]
+    },
+    "andamios": {
+      "titulo": "Andamios",
+      "items": [
+        "Patas regulables",
+        "Bandejas, tablones y escaleras",
+        "Malla de seguridad"
+      ],
+      "tipos": [
+        {
+          "nombre": "Multidireccional",
+          "texto": "Verticales, horizontales y diagonales para armar en altura alrededor de la obra."
+        },
+        {
+          "nombre": "Saliente",
+          "texto": "Apoyado en ménsulas, para trabajar en el borde de losas y fachadas."
+        },
+        {
+          "nombre": "Móvil",
+          "texto": "Torre sobre ruedas que se traslada por la obra, para interiores y terminaciones."
+        }
+      ]
+    },
+    "maquinaria": {
+      "titulo": "Maquinaria",
+      "items": [
+        "Grúa horquilla de 5 t",
+        "Bombas de hormigón y hormigoneras",
+        "Elevadores de 4 a 12 m",
+        "Mini retroexcavadora",
+        "Cortadora y dobladora de fierro",
+        "Placa compactadora y soldadora",
+        "Contenedores de oficina, baño y bodega para la faena"
+      ]
+    },
+    "vehiculos": {
+      "titulo": "Vehículos",
+      "items": [
+        "Camión con pluma",
+        "Camiones",
+        "Camionetas"
+      ]
+    },
+    "seguridad": {
+      "titulo": "Seguridad",
+      "items": [
+        "Elementos de protección personal (EPP)",
+        "Equipos de seguridad para faena"
+      ]
+    }
+  }
+}

@@ -880,6 +880,336 @@
       ],
       "additionalProperties": false,
       "title": "Páginas"
+    },
+    "equipamiento": {
+      "type": "object",
+      "properties": {
+        "titulo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+          "title": "Título de la sección",
+          "description": "En la página Empresa.",
+          "x-formato": "linea"
+        },
+        "categorias": {
+          "type": "object",
+          "properties": {
+            "alzaprimas": {
+              "type": "object",
+              "properties": {
+                "titulo": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre de la categoría (Alzaprimas y vigas)",
+                  "x-formato": "linea"
+                },
+                "items": {
+                  "minItems": 1,
+                  "maxItems": 15,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                    "title": "Ítem",
+                    "x-formato": "linea"
+                  },
+                  "title": "Qué incluye: Alzaprimas y vigas",
+                  "description": "Sin cantidades y sin repetir el nombre de la categoría."
+                }
+              },
+              "required": [
+                "titulo",
+                "items"
+              ],
+              "additionalProperties": false,
+              "title": "Alzaprimas y vigas"
+            },
+            "moldajes": {
+              "type": "object",
+              "properties": {
+                "titulo": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre de la categoría (Moldajes)",
+                  "x-formato": "linea"
+                },
+                "items": {
+                  "minItems": 1,
+                  "maxItems": 15,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                    "title": "Ítem",
+                    "x-formato": "linea"
+                  },
+                  "title": "Qué incluye: Moldajes",
+                  "description": "Sin cantidades y sin repetir el nombre de la categoría."
+                }
+              },
+              "required": [
+                "titulo",
+                "items"
+              ],
+              "additionalProperties": false,
+              "title": "Moldajes"
+            },
+            "andamios": {
+              "type": "object",
+              "properties": {
+                "titulo": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre de la categoría (Andamios)",
+                  "x-formato": "linea"
+                },
+                "items": {
+                  "minItems": 1,
+                  "maxItems": 15,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                    "title": "Ítem",
+                    "x-formato": "linea"
+                  },
+                  "title": "Qué incluye: Andamios",
+                  "description": "Sin cantidades y sin repetir el nombre de la categoría."
+                },
+                "tipos": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "nombre": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40,
+                          "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                          "title": "Tipo 1",
+                          "x-formato": "linea"
+                        },
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160,
+                          "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                          "title": "Detalle del tipo 1",
+                          "x-formato": "linea"
+                        }
+                      },
+                      "required": [
+                        "nombre",
+                        "texto"
+                      ],
+                      "additionalProperties": false,
+                      "title": "Tipo de andamio 1"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "nombre": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40,
+                          "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                          "title": "Tipo 2",
+                          "x-formato": "linea"
+                        },
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160,
+                          "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                          "title": "Detalle del tipo 2",
+                          "x-formato": "linea"
+                        }
+                      },
+                      "required": [
+                        "nombre",
+                        "texto"
+                      ],
+                      "additionalProperties": false,
+                      "title": "Tipo de andamio 2"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "nombre": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40,
+                          "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                          "title": "Tipo 3",
+                          "x-formato": "linea"
+                        },
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160,
+                          "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                          "title": "Detalle del tipo 3",
+                          "x-formato": "linea"
+                        }
+                      },
+                      "required": [
+                        "nombre",
+                        "texto"
+                      ],
+                      "additionalProperties": false,
+                      "title": "Tipo de andamio 3"
+                    }
+                  ],
+                  "items": false,
+                  "minItems": 3,
+                  "maxItems": 3,
+                  "title": "Tipos de andamio (con foto)"
+                }
+              },
+              "required": [
+                "titulo",
+                "items",
+                "tipos"
+              ],
+              "additionalProperties": false,
+              "title": "Andamios"
+            },
+            "maquinaria": {
+              "type": "object",
+              "properties": {
+                "titulo": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre de la categoría (Maquinaria)",
+                  "x-formato": "linea"
+                },
+                "items": {
+                  "minItems": 1,
+                  "maxItems": 15,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                    "title": "Ítem",
+                    "x-formato": "linea"
+                  },
+                  "title": "Qué incluye: Maquinaria",
+                  "description": "Sin cantidades y sin repetir el nombre de la categoría."
+                }
+              },
+              "required": [
+                "titulo",
+                "items"
+              ],
+              "additionalProperties": false,
+              "title": "Maquinaria"
+            },
+            "vehiculos": {
+              "type": "object",
+              "properties": {
+                "titulo": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre de la categoría (Vehículos)",
+                  "x-formato": "linea"
+                },
+                "items": {
+                  "minItems": 1,
+                  "maxItems": 15,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                    "title": "Ítem",
+                    "x-formato": "linea"
+                  },
+                  "title": "Qué incluye: Vehículos",
+                  "description": "Sin cantidades y sin repetir el nombre de la categoría."
+                }
+              },
+              "required": [
+                "titulo",
+                "items"
+              ],
+              "additionalProperties": false,
+              "title": "Vehículos"
+            },
+            "seguridad": {
+              "type": "object",
+              "properties": {
+                "titulo": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre de la categoría (Seguridad)",
+                  "x-formato": "linea"
+                },
+                "items": {
+                  "minItems": 1,
+                  "maxItems": 15,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80,
+                    "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                    "title": "Ítem",
+                    "x-formato": "linea"
+                  },
+                  "title": "Qué incluye: Seguridad",
+                  "description": "Sin cantidades y sin repetir el nombre de la categoría."
+                }
+              },
+              "required": [
+                "titulo",
+                "items"
+              ],
+              "additionalProperties": false,
+              "title": "Seguridad"
+            }
+          },
+          "required": [
+            "alzaprimas",
+            "moldajes",
+            "andamios",
+            "maquinaria",
+            "vehiculos",
+            "seguridad"
+          ],
+          "additionalProperties": false,
+          "title": "Categorías"
+        }
+      },
+      "required": [
+        "titulo",
+        "categorias"
+      ],
+      "additionalProperties": false,
+      "title": "Equipamiento"
     }
   }
 }

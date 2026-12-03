@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import api from '../../../services/api';
 import { codigoError, mensajeError } from '../sitioWebConfig';
-import { camposDe, cambiosEntre, escribir, paraPuente, type CampoTexto, type EsquemaJson, type Valor } from '../textos/reglasTextos';
+import { campoDePuntero, camposDe, cambiosEntre, escribir, paraPuente, type CampoTexto, type EsquemaJson, type Valor } from '../textos/reglasTextos';
 import type { TextoParaPuente } from './protocolo';
 
 type Documento = { clave: string; titulo: string; borrador: Record<string, unknown>; updated_at: string | null };
@@ -55,7 +55,8 @@ export function useTextosEditor({ editar, administrar }: { editar: boolean; admi
 
     /** Un campo, desde el sitio o el panel. Solo campos que el contrato declara y que esta persona puede cambiar. */
     const cambiar = useCallback((clave: string, puntero: string, valor: Valor): boolean => {
-        const c = campos[clave]?.find(x => x.puntero === puntero);
+        // El campo mismo o un ítem de una lista (`…/items/2`, lo que escribe el sitio en el lugar).
+        const c = campoDePuntero(campos[clave] ?? [], puntero)?.campo;
         if (!c || !editar || (c.admin && !administrar)) return false;
         setBorradores(b => ({ ...b, [clave]: escribir(b[clave] ?? {}, puntero, valor) }));
         return true;

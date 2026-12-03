@@ -197,13 +197,15 @@ const CLAVE_RE = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const clave = (v) => (typeof v === 'string' && v.length <= 40 && CLAVE_RE.test(v) ? v : null);
 /** Un valor de campo: texto, número, booleano o null (los documentos no guardan objetos por campo). */
 const valorSimple = (v) => v === null || v === undefined || typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))
-    || (typeof v === 'string' && v.length <= 2000);
+    || (typeof v === 'string' && v.length <= 2000)
+    // Bloque 4: una lista de textos (ítems del equipamiento), entera.
+    || (Array.isArray(v) && v.length <= 50 && v.every(x => typeof x === 'string' && x.length <= 2000));
 function cambiosDocumento(lista) {
     if (!lista.length || lista.length > 100) throw err400('Manda entre 1 y 100 cambios.', 'SITIO_WEB_CAMBIO_INVALIDO');
     return lista.map((c, i) => {
         if (!c || typeof c !== 'object' || Array.isArray(c)) throw err400(`El cambio ${i + 1} no es válido.`, 'SITIO_WEB_CAMBIO_INVALIDO');
         if (typeof c.ruta !== 'string' || !c.ruta.startsWith('/') || c.ruta.length > 200) throw err400(`El cambio ${i + 1} no dice qué campo.`, 'SITIO_WEB_CAMBIO_INVALIDO');
-        if (!valorSimple(c.antes) || !valorSimple(c.despues)) throw err400(`El cambio ${i + 1} trae un valor que no es texto, número ni sí/no.`, 'SITIO_WEB_CAMBIO_INVALIDO');
+        if (!valorSimple(c.antes) || !valorSimple(c.despues)) throw err400(`El cambio ${i + 1} trae un valor que no es texto, número, sí/no ni lista de textos.`, 'SITIO_WEB_CAMBIO_INVALIDO');
         return { ruta: c.ruta, antes: c.antes ?? null, despues: c.despues ?? null };
     });
 }
