@@ -2,7 +2,7 @@
  * Conteo del encabezado de la Bandeja del día ("N pendientes · M críticas"), separado del
  * componente para poder testearlo sin DOM.
  *
- * Los grupos externos (vehículos, solicitudes, documentos físicos, inventario) entran como una
+ * Los grupos externos (solicitudes, documentos físicos, inventario) entran como una
  * lista de listas. `BandejaDelDia` declara esos grupos UNA vez (`externos`) y de esa misma lista
  * salen este conteo y el render, así que un grupo nuevo no puede quedar pintado sin contar.
  * Antes cada grupo se sumaba a mano y los documentos físicos (B6/B7) quedaron fuera: el total no

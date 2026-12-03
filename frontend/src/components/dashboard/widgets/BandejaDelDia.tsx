@@ -37,8 +37,6 @@ interface Props {
     trabajadoresSinDocs?: number;
     /** Filas de inventario (diferidas, gated por inventario.ver). */
     inventoryItems?: BandejaItem[];
-    /** Vencimientos de vehículos (diferidos, gated por vehiculos.ver). Van bajo Asistencia. */
-    vehiculoItems?: BandejaItem[];
     /** Solicitudes de ingreso pendientes (ficha digital; gated por trabajadores.solicitud.aprobar). */
     solicitudItems?: BandejaItem[];
     /** Lotes de documentos físicos por confirmar / en terreno (B6; gated por documentos.entrega.*). */
@@ -48,7 +46,7 @@ interface Props {
     titulo?: string;
     /** Texto cuando no queda nada (por defecto «Bandeja vacía»). */
     vacio?: { titulo: string; descripcion: string };
-    /** Grupo que arranca desplegado (por defecto Vehículos). En el detalle de Inventario del Inicio, «inventario». */
+    /** Grupo que arranca desplegado (por defecto ninguno). En el detalle de Inventario del Inicio, «inventario». */
     grupoAbierto?: string;
 }
 
@@ -69,7 +67,7 @@ const GROUPS: { key: PendingTask['category']; label: string; icon: React.Element
     { key: 'ventas_vehiculos', label: 'Ventas de vehículos', icon: Banknote },
 ];
 
-/** Grupo de filas que no vienen de `tasks` (vehículos, solicitudes, documentos físicos, inventario). */
+/** Grupo de filas que no vienen de `tasks` (solicitudes, documentos físicos, inventario). */
 interface GrupoExterno {
     key: string;
     label: string;
@@ -80,9 +78,6 @@ interface GrupoExterno {
     /** Se pinta después de los grupos de tareas (Inventario). */
     despuesDeTareas?: boolean;
 }
-
-/** Único grupo desplegado al entrar; los demás arrancan cerrados. */
-const GRUPO_ABIERTO_POR_DEFECTO = 'vehiculos';
 
 const Row: React.FC<{ icon: React.ElementType; color: string; title: string; description: string; onClick: () => void }> =
     ({ icon: Icon, color, title, description, onClick }) => (
@@ -117,19 +112,19 @@ const GroupHeader: React.FC<{ collapsed: boolean; icon: React.ElementType; label
         );
     };
 
-const BandejaDelDia: React.FC<Props> = ({ tasks, trabajadoresSinDocs = 0, inventoryItems = [], vehiculoItems = [], solicitudItems = [], documentosFisicosItems = [], onNavigate, titulo = 'Bandeja del día', vacio, grupoAbierto = GRUPO_ABIERTO_POR_DEFECTO }) => {
-    // Solo Vehículos arranca abierto (pedido de obra 2026-08-24): es el aviso que
-    // se mira primero. El resto se abre al hacer clic. La clave ausente significa
-    // "usar el default", así que un grupo nuevo nace cerrado sin tocar nada más.
+const BandejaDelDia: React.FC<Props> = ({ tasks, trabajadoresSinDocs = 0, inventoryItems = [], solicitudItems = [], documentosFisicosItems = [], onNavigate, titulo = 'Bandeja del día', vacio, grupoAbierto }) => {
+    // Todos arrancan cerrados salvo `grupoAbierto` (Inventario en su detalle del Inicio); se
+    // abren al hacer clic. La clave ausente significa "usar el default", así que un grupo nuevo
+    // nace cerrado sin tocar nada más. (Hasta 2026-12 el default era Vehículos, un grupo que ya
+    // nadie llenaba: los vencimientos tienen su propia tarjeta en el Inicio.)
     const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
     const estaColapsado = (key: string) => collapsed[key] ?? key !== grupoAbierto;
 
     // Grupos externos declarados UNA vez: de esta lista salen el conteo del encabezado, el
     // "Bandeja vacía" y el render. Antes se listaban por separado y los documentos físicos
-    // quedaron pintados pero sin contar. Orden pedido por obra: Vehículos (desplegado) →
-    // Solicitudes → Documentos físicos → tareas (Asistencia primero) → Inventario al final.
+    // quedaron pintados pero sin contar. Orden pedido por obra: Solicitudes → Documentos
+    // físicos → tareas (Asistencia primero) → Inventario al final.
     const externos: GrupoExterno[] = [
-        { key: 'vehiculos', label: 'Vehículos', icon: Truck, items: vehiculoItems },
         // Solicitudes de ingreso (ficha digital): fichas de terreno esperando a la oficina.
         { key: 'solicitudes', label: 'Solicitudes de ingreso', icon: UserPlus, items: solicitudItems },
         // Documentos físicos (B6): al portador, sus lotes por confirmar; a RRHH, lo que está en terreno.
