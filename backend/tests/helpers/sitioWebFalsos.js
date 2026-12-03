@@ -125,6 +125,10 @@ const DEFAULTS = {
     sitio_web_historial: () => ({ sitio_obra_id: null, entidad_id: null, detalle: null, usuario_id: null, created_at: new Date() }),
     sitio_documentos: () => ({ faltantes_json: null, esquema_sha: null, publicado_hash: null, publicado_json: null, publicado_at: null, actualizado_por: null, created_at: new Date(), updated_at: new Date() }),
     sitio_web_esquema: () => ({ commit_sha: null, usuario_id: null, created_at: new Date() }),
+    sitio_medios: () => ({
+        alt: null, subido_por: null, sin_personas_confirmado: false, confirmado_por: null, confirmado_at: null, aprobada_por: null,
+        aprobada_at: null, aprobada_hash: null, rechazada_por: null, rechazada_at: null, created_at: new Date(), updated_at: new Date(),
+    }),
     usuarios: () => ({}),
 };
 
@@ -137,8 +141,8 @@ function crearBd({ usuarios = [{ id: 5, nombre: 'Ana Pérez' }], idInicial = 990
     const sentencias = [];
 
     function reiniciar() {
-        tablas = { sitio_obras: [], sitio_obra_fotos: [], sitio_publicaciones: [], sitio_web_historial: [], sitio_documentos: [], sitio_web_esquema: [], usuarios: usuarios.map(u => ({ ...u })) };
-        seq = { sitio_obras: idInicial, sitio_obra_fotos: idInicial, sitio_publicaciones: idInicial, sitio_web_historial: 0, sitio_documentos: 0, sitio_web_esquema: 0, usuarios: 1000 };
+        tablas = { sitio_obras: [], sitio_obra_fotos: [], sitio_publicaciones: [], sitio_web_historial: [], sitio_documentos: [], sitio_web_esquema: [], sitio_medios: [], usuarios: usuarios.map(u => ({ ...u })) };
+        seq = { sitio_obras: idInicial, sitio_obra_fotos: idInicial, sitio_publicaciones: idInicial, sitio_web_historial: 0, sitio_documentos: 0, sitio_web_esquema: 0, sitio_medios: idInicial, usuarios: 1000 };
         lockOcupado = false;
         fallas = [];
         copia = null;
@@ -240,6 +244,11 @@ function crearBd({ usuarios = [{ id: 5, nombre: 'Ana Pérez' }], idInicial = 990
             return [f && o ? [{ ...copiarFila(f), obra_nombre: o.nombre, obra_slug: o.slug }] : []];
         }
         // siguienteOrden: el mayor `orden` de un estado (0 si no hay).
+        // hashRechazado (sitioWebFotos): la misma imagen rechazada como portada o como foto del sitio (bloque 3a).
+        if (/^\(SELECT id FROM sitio_obra_fotos WHERE hash = \? AND rechazada_at IS NOT NULL LIMIT 1\) UNION ALL \(SELECT id FROM sitio_medios WHERE hash = \? AND rechazada_at IS NOT NULL LIMIT 1\)$/.test(sql)) {
+            const r = (t) => tablas[t].filter(f => f.hash === p[0] && f.rechazada_at).slice(0, 1).map(f => ({ id: f.id }));
+            return [[...r('sitio_obra_fotos'), ...r('sitio_medios')]];
+        }
         if ((m = sql.match(/^SELECT COALESCE\(MAX\((\w+)\), 0\) AS (\w+) FROM (\w+) WHERE (.+)$/))) {
             const cumple = condicion(m[4], p);
             const valores = tablas[m[3]].filter(cumple).map(f => Number(f[m[1]]) || 0);

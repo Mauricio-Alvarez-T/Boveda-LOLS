@@ -151,7 +151,7 @@ describe('subir la portada', () => {
         expect(fs.existsSync(file.path)).toBe(false);
 
         // Antes de escribir nada: ¿esa misma imagen ya fue rechazada (en cualquier obra)?
-        expect(db.query.mock.calls[1][0]).toBe('SELECT id FROM sitio_obra_fotos WHERE hash = ? AND rechazada_at IS NOT NULL LIMIT 1');
+        expect(db.query.mock.calls[1][0]).toMatch(/sitio_obra_fotos WHERE hash = \? AND rechazada_at IS NOT NULL LIMIT 1\)\s+UNION ALL \(SELECT id FROM sitio_medios WHERE hash = \? AND rechazada_at IS NOT NULL/);
         const [sql, params] = db.query.mock.calls[2];
         expect(sql).toMatch(/INSERT INTO sitio_obra_fotos/);
         const [obraId, alt, ruta, hash, ancho, , , subidoPor, confirmadoPor, confirmadoAt] = params;
@@ -177,7 +177,7 @@ describe('subir la portada', () => {
         const otraVez = binCon(await jpegConMetadatos(2400, 1600));
         await expect(fotos.subirPortada(OBRA_ID, otraVez, { sin_personas: 'true', alt: 'Nave central desde el acceso' }, 5))
             .rejects.toMatchObject({ statusCode: 409, code: 'SITIO_WEB_FOTO_RECHAZADA' });
-        expect(db.query.mock.calls[1][1]).toEqual([hash]);
+        expect(db.query.mock.calls[1][1]).toEqual([hash, hash]);
         expect(db.query).toHaveBeenCalledTimes(2);
         expect(fs.existsSync(path.join(UPLOADS, `${ruta}-maestra.jpg`))).toBe(false);
         expect(fs.existsSync(otraVez.path)).toBe(false);
@@ -274,7 +274,8 @@ describe('aprobar, confirmar y rechazar', () => {
     test('el rechazo es de la IMAGEN: otra fila con el mismo hash ya rechazado no se aprueba (409)', async () => {
         db.query.mockResolvedValueOnce([[fila({ id: 32 })]]).mockResolvedValueOnce([[{ id: 31 }]]);
         await expect(fotos.aprobarFoto(32, 5)).rejects.toMatchObject({ statusCode: 409, code: 'SITIO_WEB_FOTO_RECHAZADA' });
-        expect(db.query.mock.calls[1]).toEqual(['SELECT id FROM sitio_obra_fotos WHERE hash = ? AND rechazada_at IS NOT NULL LIMIT 1', [hash]]);
+        expect(db.query.mock.calls[1][0]).toMatch(/sitio_obra_fotos WHERE hash = \?.*UNION ALL.*sitio_medios WHERE hash = \?/s);
+        expect(db.query.mock.calls[1][1]).toEqual([hash, hash]);
         expect(db.query).toHaveBeenCalledTimes(2);   // nada se aprobó
     });
 

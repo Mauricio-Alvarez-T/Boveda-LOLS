@@ -15,7 +15,7 @@
  */
 const { BD_PRODUCCION } = require('./saneoStaging.service');
 const {
-    REPO_PUBLICO, CARPETAS_COMPARTIDAS, RUTA_JSON_RE, RUTA_PORTADA_RE, RUTA_HEREDADA_RE, LARGOS, RUTA_DOC_RE, MAX_CLAVE_DOCUMENTO,
+    REPO_PUBLICO, CARPETAS_COMPARTIDAS, RUTA_JSON_RE, RUTA_PORTADA_RE, RUTA_HEREDADA_RE, LARGOS, RUTA_DOC_RE, MAX_CLAVE_DOCUMENTO, RUTA_MEDIO_RE,
 } = require('../config/sitioWeb.config');
 
 const REPO_RE = /^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/;
@@ -102,6 +102,9 @@ function esRutaDuena(ruta) {
     if (slugDe(ruta.match(RUTA_JSON_RE)) || slugDe(ruta.match(RUTA_PORTADA_RE))) return true;
     const doc = ruta.match(RUTA_DOC_RE);
     if (doc) return doc[1].length <= MAX_CLAVE_DOCUMENTO;
+    // Bloque 3a: public/sitio/ es solo de la Bóveda (las fotos de los documentos del sitio).
+    const medio = ruta.match(RUTA_MEDIO_RE);
+    if (medio) return medio[1].length <= MAX_CLAVE_DOCUMENTO && medio[2].length <= 120;
     const heredada = slugDe(ruta.match(RUTA_HEREDADA_RE));
     return !!heredada && !CARPETAS_COMPARTIDAS.includes(heredada);
 }

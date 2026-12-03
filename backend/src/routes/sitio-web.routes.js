@@ -8,6 +8,7 @@ const uploadSitioWeb = require('../middleware/upload-sitio-web');
 const schemas = require('../schemas/sitioWeb.schema');
 const svc = require('../services/sitioWeb.service');
 const fotos = require('../services/sitioWebFotos.service');
+const medios = require('../services/sitioWebMedios.service');
 const pub = require('../services/sitioWebPublicar.service');
 const docs = require('../services/sitioWebDocumentos.service');
 
@@ -294,6 +295,49 @@ router.post('/fotos/:fotoId/rechazar', ...publicar, async (req, res, next) => {
 
 router.delete('/fotos/:fotoId', ...editar, async (req, res, next) => {
     try { res.json({ data: await fotos.borrarFoto(id(req.params.fotoId), req.user.id) }); } catch (e) { next(e); }
+});
+
+/* ──────────────── fotos del sitio (bloque 3a, mig 169): banners, servicios, equipamiento ──────────────── */
+
+router.get('/medios', ...ver, async (req, res, next) => {
+    try { res.json({ data: await medios.listar() }); } catch (e) { next(e); }
+});
+
+router.post('/medios', ...editar, uploadSitioWeb.single('foto'), async (req, res, next) => {
+    try { res.status(201).json({ data: await medios.subir(req.file, req.body || {}, req.user.id) }); } catch (e) { next(e); }
+});
+
+router.put('/medios/:medioId', ...editar, validateBody(schemas.editarFoto, { strip: true }), async (req, res, next) => {
+    try { res.json({ data: await medios.editar(id(req.params.medioId), req.body, req.user.id) }); } catch (e) { next(e); }
+});
+
+router.post('/medios/:medioId/aprobar', ...publicar, async (req, res, next) => {
+    try {
+        const r = await medios.aprobar(id(req.params.medioId), req.user.id);
+        if (!r.sin_cambios) await registrarActividad(req, 'UPDATE', r.id, 'Aprobó una foto del sitio web');
+        res.json({ data: r });
+    } catch (e) { next(e); }
+});
+
+router.post('/medios/:medioId/rechazar', ...publicar, async (req, res, next) => {
+    try {
+        const r = await medios.rechazar(id(req.params.medioId), req.user.id);
+        if (!r.sin_cambios) await registrarActividad(req, 'UPDATE', r.id, 'Rechazó una foto del sitio web');
+        res.json({ data: r });
+    } catch (e) { next(e); }
+});
+
+router.delete('/medios/:medioId', ...editar, async (req, res, next) => {
+    try { res.json({ data: await medios.borrar(id(req.params.medioId), req.user.id) }); } catch (e) { next(e); }
+});
+
+router.get('/medios/:medioId/archivo', ...ver, async (req, res, next) => {
+    try {
+        const { rel, root } = await medios.archivo(id(req.params.medioId), req.query.ancho);
+        res.sendFile(rel, { root, dotfiles: 'deny', headers: { 'Cache-Control': 'private, max-age=600', 'X-Content-Type-Options': 'nosniff' } }, (e) => {
+            if (e && !res.headersSent) next(e);
+        });
+    } catch (e) { next(e); }
 });
 
 /* ──────────────── publicación (plan 4.7, 4.11, 7.2) ──────────────── */
