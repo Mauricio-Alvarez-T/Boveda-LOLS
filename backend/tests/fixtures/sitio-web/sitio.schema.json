@@ -1210,6 +1210,859 @@
       ],
       "additionalProperties": false,
       "title": "Equipamiento"
+    },
+    "cargos": {
+      "type": "object",
+      "properties": {
+        "revisadas": {
+          "type": "boolean",
+          "title": "Preguntas revisadas por la jefatura",
+          "description": "Marcada: el formulario deja de mostrar el aviso [PENDIENTE] de las preguntas de ejemplo."
+        },
+        "grupos": {
+          "type": "object",
+          "properties": {
+            "en-obra": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre del grupo «En obra»",
+                  "x-formato": "linea"
+                },
+                "bajada": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Bajada del grupo «En obra»",
+                  "x-formato": "linea"
+                }
+              },
+              "required": [
+                "nombre",
+                "bajada"
+              ],
+              "additionalProperties": false,
+              "title": "Grupo «En obra»"
+            },
+            "profesionales": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre del grupo «Profesionales y oficina técnica»",
+                  "x-formato": "linea"
+                },
+                "bajada": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Bajada del grupo «Profesionales y oficina técnica»",
+                  "x-formato": "linea"
+                }
+              },
+              "required": [
+                "nombre",
+                "bajada"
+              ],
+              "additionalProperties": false,
+              "title": "Grupo «Profesionales y oficina técnica»"
+            }
+          },
+          "required": [
+            "en-obra",
+            "profesionales"
+          ],
+          "additionalProperties": false,
+          "title": "Grupos"
+        },
+        "aCargo": {
+          "type": "object",
+          "properties": {
+            "texto": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+              "title": "Pregunta: personas a cargo (todos los oficios de En obra)",
+              "x-formato": "linea"
+            },
+            "opciones": {
+              "type": "object",
+              "properties": {
+                "no": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Opción «no»",
+                  "x-formato": "linea"
+                },
+                "hasta-5": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Opción «hasta-5»",
+                  "x-formato": "linea"
+                },
+                "6-15": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Opción «6-15»",
+                  "x-formato": "linea"
+                },
+                "mas-15": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Opción «mas-15»",
+                  "x-formato": "linea"
+                }
+              },
+              "required": [
+                "no",
+                "hasta-5",
+                "6-15",
+                "mas-15"
+              ],
+              "additionalProperties": false,
+              "title": "Opciones: personas a cargo (todos los oficios de En obra)"
+            }
+          },
+          "required": [
+            "texto",
+            "opciones"
+          ],
+          "additionalProperties": false,
+          "title": "personas a cargo (todos los oficios de En obra)"
+        },
+        "cargos": {
+          "type": "object",
+          "properties": {
+            "capataz": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre del cargo «Capataz»",
+                  "x-formato": "linea"
+                }
+              },
+              "required": [
+                "nombre"
+              ],
+              "additionalProperties": false,
+              "title": "Cargo «Capataz»"
+            },
+            "carpintero": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre del cargo «Carpintero»",
+                  "x-formato": "linea"
+                }
+              },
+              "required": [
+                "nombre"
+              ],
+              "additionalProperties": false,
+              "title": "Cargo «Carpintero»"
+            },
+            "albanil": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre del cargo «Albañil»",
+                  "x-formato": "linea"
+                }
+              },
+              "required": [
+                "nombre"
+              ],
+              "additionalProperties": false,
+              "title": "Cargo «Albañil»"
+            },
+            "enfierrador": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre del cargo «Enfierrador»",
+                  "x-formato": "linea"
+                }
+              },
+              "required": [
+                "nombre"
+              ],
+              "additionalProperties": false,
+              "title": "Cargo «Enfierrador»"
+            },
+            "soldador": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre del cargo «Soldador»",
+                  "x-formato": "linea"
+                },
+                "preguntas": {
+                  "type": "object",
+                  "properties": {
+                    "certificacion": {
+                      "type": "object",
+                      "properties": {
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                          "title": "Pregunta: Soldador · certificacion",
+                          "x-formato": "linea"
+                        },
+                        "opciones": {
+                          "type": "object",
+                          "properties": {
+                            "si": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «si»",
+                              "x-formato": "linea"
+                            },
+                            "no": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «no»",
+                              "x-formato": "linea"
+                            }
+                          },
+                          "required": [
+                            "si",
+                            "no"
+                          ],
+                          "additionalProperties": false,
+                          "title": "Opciones: Soldador · certificacion"
+                        }
+                      },
+                      "required": [
+                        "texto",
+                        "opciones"
+                      ],
+                      "additionalProperties": false,
+                      "title": "Soldador · certificacion"
+                    }
+                  },
+                  "required": [
+                    "certificacion"
+                  ],
+                  "additionalProperties": false,
+                  "title": "Preguntas de «Soldador»"
+                }
+              },
+              "required": [
+                "nombre",
+                "preguntas"
+              ],
+              "additionalProperties": false,
+              "title": "Cargo «Soldador»"
+            },
+            "electricista": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre del cargo «Electricista»",
+                  "x-formato": "linea"
+                },
+                "preguntas": {
+                  "type": "object",
+                  "properties": {
+                    "licencia-sec": {
+                      "type": "object",
+                      "properties": {
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                          "title": "Pregunta: Electricista · licencia-sec",
+                          "x-formato": "linea"
+                        },
+                        "opciones": {
+                          "type": "object",
+                          "properties": {
+                            "a": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «a»",
+                              "x-formato": "linea"
+                            },
+                            "b": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «b»",
+                              "x-formato": "linea"
+                            },
+                            "c": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «c»",
+                              "x-formato": "linea"
+                            },
+                            "d": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «d»",
+                              "x-formato": "linea"
+                            },
+                            "no": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «no»",
+                              "x-formato": "linea"
+                            }
+                          },
+                          "required": [
+                            "a",
+                            "b",
+                            "c",
+                            "d",
+                            "no"
+                          ],
+                          "additionalProperties": false,
+                          "title": "Opciones: Electricista · licencia-sec"
+                        }
+                      },
+                      "required": [
+                        "texto",
+                        "opciones"
+                      ],
+                      "additionalProperties": false,
+                      "title": "Electricista · licencia-sec"
+                    }
+                  },
+                  "required": [
+                    "licencia-sec"
+                  ],
+                  "additionalProperties": false,
+                  "title": "Preguntas de «Electricista»"
+                }
+              },
+              "required": [
+                "nombre",
+                "preguntas"
+              ],
+              "additionalProperties": false,
+              "title": "Cargo «Electricista»"
+            },
+            "jornal": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre del cargo «Jornal»",
+                  "x-formato": "linea"
+                }
+              },
+              "required": [
+                "nombre"
+              ],
+              "additionalProperties": false,
+              "title": "Cargo «Jornal»"
+            },
+            "jefe-de-obra": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre del cargo «Jefe de obra»",
+                  "x-formato": "linea"
+                },
+                "texto": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Descripción de «Jefe de obra»",
+                  "x-formato": "linea"
+                },
+                "preguntas": {
+                  "type": "object",
+                  "properties": {
+                    "titulo": {
+                      "type": "object",
+                      "properties": {
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                          "title": "Pregunta: Jefe de obra · titulo",
+                          "x-formato": "linea"
+                        },
+                        "opciones": {
+                          "type": "object",
+                          "properties": {
+                            "constructor-civil": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «constructor-civil»",
+                              "x-formato": "linea"
+                            },
+                            "ingeniero-constructor": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «ingeniero-constructor»",
+                              "x-formato": "linea"
+                            },
+                            "arquitecto": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «arquitecto»",
+                              "x-formato": "linea"
+                            },
+                            "otro": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «otro»",
+                              "x-formato": "linea"
+                            }
+                          },
+                          "required": [
+                            "constructor-civil",
+                            "ingeniero-constructor",
+                            "arquitecto",
+                            "otro"
+                          ],
+                          "additionalProperties": false,
+                          "title": "Opciones: Jefe de obra · titulo"
+                        }
+                      },
+                      "required": [
+                        "texto",
+                        "opciones"
+                      ],
+                      "additionalProperties": false,
+                      "title": "Jefe de obra · titulo"
+                    },
+                    "anios-dirigiendo": {
+                      "type": "object",
+                      "properties": {
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                          "title": "Pregunta: Jefe de obra · anios-dirigiendo",
+                          "x-formato": "linea"
+                        },
+                        "opciones": {
+                          "type": "object",
+                          "properties": {
+                            "menos-2": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «menos-2»",
+                              "x-formato": "linea"
+                            },
+                            "2-5": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «2-5»",
+                              "x-formato": "linea"
+                            },
+                            "mas-5": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «mas-5»",
+                              "x-formato": "linea"
+                            }
+                          },
+                          "required": [
+                            "menos-2",
+                            "2-5",
+                            "mas-5"
+                          ],
+                          "additionalProperties": false,
+                          "title": "Opciones: Jefe de obra · anios-dirigiendo"
+                        }
+                      },
+                      "required": [
+                        "texto",
+                        "opciones"
+                      ],
+                      "additionalProperties": false,
+                      "title": "Jefe de obra · anios-dirigiendo"
+                    }
+                  },
+                  "required": [
+                    "titulo",
+                    "anios-dirigiendo"
+                  ],
+                  "additionalProperties": false,
+                  "title": "Preguntas de «Jefe de obra»"
+                }
+              },
+              "required": [
+                "nombre",
+                "texto",
+                "preguntas"
+              ],
+              "additionalProperties": false,
+              "title": "Cargo «Jefe de obra»"
+            },
+            "prevencionista": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre del cargo «Prevencionista de riesgos»",
+                  "x-formato": "linea"
+                },
+                "texto": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Descripción de «Prevencionista de riesgos»",
+                  "x-formato": "linea"
+                },
+                "preguntas": {
+                  "type": "object",
+                  "properties": {
+                    "titulo": {
+                      "type": "object",
+                      "properties": {
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                          "title": "Pregunta: Prevencionista de riesgos · titulo",
+                          "x-formato": "linea"
+                        },
+                        "opciones": {
+                          "type": "object",
+                          "properties": {
+                            "tecnico": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «tecnico»",
+                              "x-formato": "linea"
+                            },
+                            "ingeniero": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «ingeniero»",
+                              "x-formato": "linea"
+                            },
+                            "otro": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «otro»",
+                              "x-formato": "linea"
+                            }
+                          },
+                          "required": [
+                            "tecnico",
+                            "ingeniero",
+                            "otro"
+                          ],
+                          "additionalProperties": false,
+                          "title": "Opciones: Prevencionista de riesgos · titulo"
+                        }
+                      },
+                      "required": [
+                        "texto",
+                        "opciones"
+                      ],
+                      "additionalProperties": false,
+                      "title": "Prevencionista de riesgos · titulo"
+                    }
+                  },
+                  "required": [
+                    "titulo"
+                  ],
+                  "additionalProperties": false,
+                  "title": "Preguntas de «Prevencionista de riesgos»"
+                }
+              },
+              "required": [
+                "nombre",
+                "texto",
+                "preguntas"
+              ],
+              "additionalProperties": false,
+              "title": "Cargo «Prevencionista de riesgos»"
+            },
+            "arquitecto": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre del cargo «Arquitecto»",
+                  "x-formato": "linea"
+                },
+                "texto": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Descripción de «Arquitecto»",
+                  "x-formato": "linea"
+                },
+                "preguntas": {
+                  "type": "object",
+                  "properties": {
+                    "obras": {
+                      "type": "object",
+                      "properties": {
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                          "title": "Pregunta: Arquitecto · obras",
+                          "x-formato": "linea"
+                        },
+                        "opciones": {
+                          "type": "object",
+                          "properties": {
+                            "si": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «si»",
+                              "x-formato": "linea"
+                            },
+                            "no": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «no»",
+                              "x-formato": "linea"
+                            }
+                          },
+                          "required": [
+                            "si",
+                            "no"
+                          ],
+                          "additionalProperties": false,
+                          "title": "Opciones: Arquitecto · obras"
+                        }
+                      },
+                      "required": [
+                        "texto",
+                        "opciones"
+                      ],
+                      "additionalProperties": false,
+                      "title": "Arquitecto · obras"
+                    }
+                  },
+                  "required": [
+                    "obras"
+                  ],
+                  "additionalProperties": false,
+                  "title": "Preguntas de «Arquitecto»"
+                }
+              },
+              "required": [
+                "nombre",
+                "texto",
+                "preguntas"
+              ],
+              "additionalProperties": false,
+              "title": "Cargo «Arquitecto»"
+            },
+            "administrativo": {
+              "type": "object",
+              "properties": {
+                "nombre": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Nombre del cargo «Administrativo»",
+                  "x-formato": "linea"
+                },
+                "texto": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160,
+                  "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                  "title": "Descripción de «Administrativo»",
+                  "x-formato": "linea"
+                },
+                "preguntas": {
+                  "type": "object",
+                  "properties": {
+                    "constructora": {
+                      "type": "object",
+                      "properties": {
+                        "texto": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120,
+                          "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                          "title": "Pregunta: Administrativo · constructora",
+                          "x-formato": "linea"
+                        },
+                        "opciones": {
+                          "type": "object",
+                          "properties": {
+                            "si": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «si»",
+                              "x-formato": "linea"
+                            },
+                            "no": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60,
+                              "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                              "title": "Opción «no»",
+                              "x-formato": "linea"
+                            }
+                          },
+                          "required": [
+                            "si",
+                            "no"
+                          ],
+                          "additionalProperties": false,
+                          "title": "Opciones: Administrativo · constructora"
+                        }
+                      },
+                      "required": [
+                        "texto",
+                        "opciones"
+                      ],
+                      "additionalProperties": false,
+                      "title": "Administrativo · constructora"
+                    }
+                  },
+                  "required": [
+                    "constructora"
+                  ],
+                  "additionalProperties": false,
+                  "title": "Preguntas de «Administrativo»"
+                }
+              },
+              "required": [
+                "nombre",
+                "texto",
+                "preguntas"
+              ],
+              "additionalProperties": false,
+              "title": "Cargo «Administrativo»"
+            }
+          },
+          "required": [
+            "capataz",
+            "carpintero",
+            "albanil",
+            "enfierrador",
+            "soldador",
+            "electricista",
+            "jornal",
+            "jefe-de-obra",
+            "prevencionista",
+            "arquitecto",
+            "administrativo"
+          ],
+          "additionalProperties": false,
+          "title": "Cargos"
+        }
+      },
+      "required": [
+        "revisadas",
+        "grupos",
+        "aCargo",
+        "cargos"
+      ],
+      "additionalProperties": false,
+      "title": "Cargos (Trabaja con nosotros)"
     }
   }
 }

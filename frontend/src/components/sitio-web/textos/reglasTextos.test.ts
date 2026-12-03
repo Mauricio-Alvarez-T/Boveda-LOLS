@@ -132,3 +132,14 @@ describe('bloque 4 — listas (equipamiento)', () => {
         expect(campoDePuntero(campos, '/categorias/vehiculos/nada/2')).toBeNull();
     });
 });
+
+describe('bloque 5 — cargos', () => {
+    const campos = camposDe(contrato.documentos.cargos);
+    test('revisadas es sí/no; cada opción se edita por su valor; sin pendientes', () => {
+        expect(campos.find(c => c.puntero === '/revisadas')!.tipo).toBe('booleano');
+        expect(campos.find(c => c.puntero === '/aCargo/opciones/6-15')).toMatchObject({ tipo: 'texto', max: 60 });
+        expect(campos.find(c => c.puntero === '/cargos/electricista/preguntas/licencia-sec/opciones/no')!.tipo).toBe('texto');
+        expect(campos.some(c => c.puntero === '/cargos/capataz/texto')).toBe(false);
+        expect(pendientesDe(campos, fix('cargos.json'))).toEqual([]);
+    });
+});
