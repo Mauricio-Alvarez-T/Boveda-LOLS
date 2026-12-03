@@ -28,7 +28,8 @@ const { limpiarTmp } = require('../middleware/upload-sitio-web');
 
 const { err, linea, registrar } = sitio._h;
 const UPLOADS_DIR = sitio._h.UPLOADS_DIR;
-const RUTA_RE = /^sitio-web\/\d+\/[0-9a-f]{64}$/;
+// sitio-web/<obra>/<hash> (portadas) o sitio-web/medios/<hash> (fotos del sitio, bloque 3a: sitioWebMedios).
+const RUTA_RE = /^sitio-web\/(?:\d+|medios)\/[0-9a-f]{64}$/;
 
 /*
  * sharp se carga al PRIMER uso y no al arrancar (mismo patrón que docxExport.service): si el dep falta o se
@@ -77,7 +78,7 @@ async function procesarImagen(buffer, { minAncho = cfg.MIN_ANCHO } = {}) {
         throw invalida();
     }
     if (maestra.info.width < minAncho) {
-        throw err(400, `La foto es muy chica: tiene que tener al menos ${cfg.MIN_ANCHO} px de ancho para verse bien en el sitio.`, { code: 'SITIO_WEB_FOTO_CHICA' });
+        throw err(400, `La foto es muy chica: tiene que tener al menos ${minAncho} px de ancho para verse bien en el sitio.`, { code: 'SITIO_WEB_FOTO_CHICA' });
     }
     const derivada = (ancho) => sharp(maestra.data, opciones)
         .resize({ width: ancho, withoutEnlargement: true })
@@ -136,9 +137,20 @@ const sha256Archivo = async (full) => crypto.createHash('sha256').update(await f
  * El rechazo es de la IMAGEN, no de la fila: la misma foto vuelta a subir da el mismo hash (sharp es determinista),
  * así que se busca en todas las obras. Las filas rechazadas nunca se borran (borrarFoto), así el registro queda.
  */
+const SQL_RECHAZADO = 'SELECT id FROM sitio_obra_fotos WHERE hash = ? AND rechazada_at IS NOT NULL LIMIT 1';
+// Bloque 3a (mig 169): una foto rechazada como foto del sitio (banner, servicio, equipamiento) tampoco vuelve como
+// portada, y al revés (sitioWebMedios usa esta misma función).
+const SQL_RECHAZADO_TODAS = `(SELECT id FROM sitio_obra_fotos WHERE hash = ? AND rechazada_at IS NOT NULL LIMIT 1)
+ UNION ALL (SELECT id FROM sitio_medios WHERE hash = ? AND rechazada_at IS NOT NULL LIMIT 1)`;
 async function hashRechazado(hash) {
-    const [[r]] = await db.query('SELECT id FROM sitio_obra_fotos WHERE hash = ? AND rechazada_at IS NOT NULL LIMIT 1', [hash]);
-    return !!r;
+    try {
+        const [filas] = await db.query(SQL_RECHAZADO_TODAS, [hash, hash]);
+        return filas.length > 0;
+    } catch (e) {
+        if (!sitio._h.sinTablas(e)) throw e;
+        const [[r]] = await db.query(SQL_RECHAZADO, [hash]);   // sin la mig 169
+        return !!r;
+    }
 }
 const errFotoYaRechazada = () => err(409, 'Esta foto ya fue rechazada para el sitio: no puede volver a salir. Elige otra.', { code: 'SITIO_WEB_FOTO_RECHAZADA' });
 
@@ -346,4 +358,4 @@ const api = {
 
 const envuelto = Object.fromEntries(Object.entries(api).map(([k, fn]) => [k, sitio._h.conTablas(fn)]));
 
-module.exports = { ...envuelto, procesarImagen, formatoPorFirma, rutaAbsoluta, _interno: { cargarDeps, RUTA_RE } };
+module.exports = { ...envuelto, procesarImagen, formatoPorFirma, rutaAbsoluta, hashRechazado, sha256Archivo, _interno: { cargarDeps, RUTA_RE } };

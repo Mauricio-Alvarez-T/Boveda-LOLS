@@ -4,6 +4,8 @@ const cfg = require('../config/sitioWeb.config');
 const sitio = require('./sitioWeb.service');
 const esquemaJson = require('../utils/esquemaJson');
 const { gitBlobSha } = require('./sitioWebGithub.service');
+// Perezoso: sitioWebMedios usa esquemaVigente de este módulo.
+const medios = () => require('./sitioWebMedios.service');
 
 /**
  * Sitio web, Etapa B — los DOCUMENTOS del sitio (mig 166, docs/reglas/sitio-web.md § Documentos): textos de lols.cl
@@ -78,7 +80,8 @@ function vistaDe(fila, esq) {
         faltantes: v.faltantes,
         errores: v.errores,
         en_el_sitio: !!s,
-        cambiado: !publicado || textoDoc(borrador) !== textoDoc(publicado),
+        // Las fotos (medios, bloque 3a) no se editan en el borrador: se comparan solo los textos.
+        cambiado: !publicado || textoDoc(s && publicado ? medios().conMediosDe(borrador, publicado, s) : borrador) !== textoDoc(publicado),
         updated_at: fecha(fila.updated_at),
         publicado_at: fecha(fila.publicado_at),
     };
@@ -121,6 +124,9 @@ async function guardar(conn, { clave, updated_at: version, cambios }, { userId, 
     const detalle = {};
     for (const c of cambios) {
         const nodo = esquemaJson.nodoDe(s, c.ruta);
+        // Una foto del sitio (medio, bloque 3a) se sube y se aprueba: su valor lo escribe la publicación, nunca un PUT.
+        const enMedio = esquemaJson.mediosDe(s).some(m => c.ruta === m.puntero || String(c.ruta).startsWith(`${m.puntero}/`));
+        if (enMedio) throw err(400, 'Las fotos del sitio se cambian subiendo una foto y aprobándola, no escribiendo el campo.', { code: 'SITIO_WEB_CAMPO_DESCONOCIDO' });
         // Un campo es una hoja: texto, número, sí/no o (bloque 4) una LISTA de textos entera. Nunca un objeto ni una tupla.
         const esLista = !!nodo && nodo.esquema.type === 'array' && !nodo.esquema.prefixItems && nodo.esquema.items && nodo.esquema.items.type === 'string';
         if (!nodo || nodo.esquema.type === 'object' || (nodo.esquema.type === 'array' && !esLista)) {
@@ -194,13 +200,18 @@ async function agregarAFoto(foto, base, q = db) {
         const s = esq && esq.documentos[f.clave];
         const borrador = leerJson(f.borrador_json);
         const v = s && borrador ? esquemaJson.validar(s, borrador) : null;
+        const publicado = leerJson(f.publicado_json);
         let tipo; let texto; let faltantes = [];
         if (v && !v.errores.length) {
             tipo = 'actual';
-            texto = textoDoc(borrador);
+            // Bloque 3a: cada foto del sitio (medio) con la aprobada vigente o lo publicado que sigue valiendo.
+            texto = textoDoc(await medios().aplicarAFoto(foto, { clave: f.clave, esquema: s, obj: borrador, publicado, base }, q));
         } else if (f.publicado_json) {
             tipo = 'mantiene';
-            texto = f.publicado_json;
+            // Lo publicado tal cual, salvo las fotos: una rechazada sale aunque el resto del documento espere.
+            texto = s && publicado
+                ? textoDoc(await medios().aplicarAFoto(foto, { clave: f.clave, esquema: s, obj: publicado, publicado, base }, q))
+                : f.publicado_json;
             faltantes = v ? v.errores.map(e => e.ruta) : [];
             foto.avisos.push(s
                 ? `«${s.title || f.clave}»: se mantiene el texto publicado (le falta completar ${faltantes.length} campo(s)).`

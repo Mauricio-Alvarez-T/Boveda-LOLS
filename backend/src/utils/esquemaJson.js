@@ -10,13 +10,15 @@
  *     `faltantes` y el documento no sale al sitio hasta completarlo.
  */
 
-const ANOTACIONES = new Set(['title', 'description', 'x-formato', 'x-permiso']);
+// x-ancho-min (bloque 3a): el ancho mínimo en px que se exige al subir la foto de un medio.
+const ANOTACIONES = new Set(['title', 'description', 'x-formato', 'x-permiso', 'x-ancho-min']);
 const VALIDACION = new Set([
     'type', 'properties', 'required', 'additionalProperties', 'prefixItems', 'items', 'minItems', 'maxItems',
     'minLength', 'maxLength', 'pattern', 'minimum', 'maximum', 'enum',
 ]);
 const TIPOS = new Set(['object', 'array', 'string', 'integer', 'number', 'boolean', 'null']);
-const FORMATOS = new Set(['linea']);
+// 'medio' (bloque 3a): un objeto {archivo, alt, ancho, alto} que la Bóveda escribe sola al publicar una foto aprobada.
+const FORMATOS = new Set(['linea', 'medio']);
 const PERMISOS = new Set(['administrar']);
 
 class EsquemaNoSoportado extends Error {
@@ -41,6 +43,17 @@ function compilar(esquema, ruta = '') {
     if (!tipos.length && !('enum' in esquema)) throw new EsquemaNoSoportado(ruta, 'falta «type»');
     for (const t of tipos) if (!TIPOS.has(t)) throw new EsquemaNoSoportado(ruta, `tipo desconocido «${t}»`);
     if ('x-formato' in esquema && !FORMATOS.has(esquema['x-formato'])) throw new EsquemaNoSoportado(ruta, `x-formato desconocido «${esquema['x-formato']}»`);
+    if (esquema['x-formato'] === 'medio') {
+        const p = esquema.properties;
+        const ok = [].concat(esquema.type ?? []).join() === 'object' && esObjeto(p)
+            && ['archivo', 'alt', 'ancho', 'alto'].every((k) => esObjeto(p[k])) && Object.keys(p).length === 4;
+        if (!ok) throw new EsquemaNoSoportado(ruta, 'un medio es un objeto con archivo, alt, ancho y alto');
+        if (!lugarDe(ruta)) throw new EsquemaNoSoportado(ruta, 'un medio va en un campo con nombre en minúsculas (ni en una lista ni en la raíz)');
+    }
+    if ('x-ancho-min' in esquema) {
+        const a = esquema['x-ancho-min'];
+        if (esquema['x-formato'] !== 'medio' || !(Number.isInteger(a) && a >= 1 && a <= 4000)) throw new EsquemaNoSoportado(ruta, '«x-ancho-min» inválido');
+    }
     if ('x-permiso' in esquema && !PERMISOS.has(esquema['x-permiso'])) throw new EsquemaNoSoportado(ruta, `x-permiso desconocido «${esquema['x-permiso']}»`);
     if ('enum' in esquema && (!Array.isArray(esquema.enum) || !esquema.enum.length)) throw new EsquemaNoSoportado(ruta, '«enum» vacío');
     if ('pattern' in esquema) {
@@ -181,4 +194,28 @@ function escribir(valor, puntero, nuevo) {
     return raiz;
 }
 
-module.exports = { compilar, validar, nodoDe, leer, escribir, partesDe, EsquemaNoSoportado };
+/**
+ * Bloque 3a: el nombre de archivo de un lugar con foto ('/servicios/montaje-industrial' → 'servicios-montaje-industrial'),
+ * o null si el puntero no da un nombre seguro (mayúsculas, una lista, la raíz).
+ */
+function lugarDe(puntero) {
+    const partes = partesDe(puntero);
+    if (!partes || !partes.length) return null;
+    const nombre = partes.join('-');
+    return nombre.length <= 120 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(nombre) ? nombre : null;
+}
+
+/** Los medios que declara un esquema de documento: [{ puntero, esquema, anchoMin, titulo }] (no entra en listas). */
+function mediosDe(esquema, ruta = '') {
+    if (!esObjeto(esquema)) return [];
+    if (esquema['x-formato'] === 'medio') {
+        return [{ puntero: ruta, esquema, anchoMin: esquema['x-ancho-min'] ?? 800, titulo: esquema.title || ruta }];
+    }
+    const hijos = [
+        ...Object.entries(esquema.properties ?? {}).map(([k, s]) => [s, `${ruta}/${escapar(k)}`]),
+        ...(esquema.prefixItems ?? []).map((s, i) => [s, `${ruta}/${i}`]),
+    ];
+    return hijos.flatMap(([s, r]) => mediosDe(s, r));
+}
+
+module.exports = { lugarDe, mediosDe, compilar, validar, nodoDe, leer, escribir, partesDe, EsquemaNoSoportado };

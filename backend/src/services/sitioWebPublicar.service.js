@@ -10,6 +10,7 @@ const fotosSvc = require('./sitioWebFotos.service');
 const github = require('./sitioWebGithub.service');
 const enLinea = require('./sitioWebEnLinea');
 const docs = require('./sitioWebDocumentos.service');
+const medios = require('./sitioWebMedios.service');
 
 /**
  * Sitio web — publicar en lols.cl (mig 147, plan 4.7, 4.11 y 7.2, docs/reglas/sitio-web.md).
@@ -154,7 +155,7 @@ async function ultimaOk(q = db) {
  */
 function esDuena(ruta, base) {
     if (!guarda.esRutaDuena(ruta)) return false;
-    return cfg.RUTA_JSON_RE.test(ruta) || cfg.RUTA_PORTADA_RE.test(ruta) || hasOwn(base, ruta);
+    return cfg.RUTA_JSON_RE.test(ruta) || cfg.RUTA_PORTADA_RE.test(ruta) || cfg.RUTA_MEDIO_RE.test(ruta) || hasOwn(base, ruta);
 }
 
 /** El manifiesto base sin lo que ya no es de la Bóveda (p. ej. una carpeta que pasó a ser compartida). */
@@ -584,7 +585,7 @@ const LEEME = (pubId, resumen) => [
     '1. Copiar las carpetas src/ y public/ de este ZIP sobre el clon (reemplazar).',
     '2. Borrar los archivos que lista BORRAR.txt.',
     '3. npm run build && node scripts/verificar-obras-reales.mjs   (los dos tienen que pasar)',
-    '4. Descartar la prueba: git checkout -- . && git clean -fd src/content/obras public/proyectos',
+    '4. Descartar la prueba: git checkout -- . && git clean -fd src/content/obras public/proyectos public/sitio',
     '',
     'manifiesto.json: cada archivo de la Bóveda con su SHA de git (las fotos 1.jpg heredadas ya están en el repo).',
     '',
@@ -741,9 +742,14 @@ async function enviarAGithub(conn, { pubId, gh, foto, base, env, esperar }) {
         await antesDeCrear();
         const arbolNuevo = await gh.crearArbol(commit.arbol, { escribir: escribir.map(r => ({ ruta: r, sha: foto.archivos.get(r).sha })), borrar });
         await antesDeCrear();
-        const conTextos = escribir.some(r => cfg.RUTA_DOC_RE.test(r));
-        const conObras = escribir.some(r => !cfg.RUTA_DOC_RE.test(r)) || borrar.length > 0;
-        const que = conTextos && !conObras ? 'textos' : conTextos ? 'obras y textos' : 'obras';
+        // Qué lleva el commit (solo para el mensaje): obras (sus JSON y fotos), textos del sitio y fotos del sitio (bloque 3a).
+        const deObras = (r) => !cfg.RUTA_DOC_RE.test(r) && !cfg.RUTA_MEDIO_RE.test(r);
+        const partes = [
+            [escribir.some(deObras) || borrar.some(deObras), 'obras'],
+            [escribir.some(r => cfg.RUTA_DOC_RE.test(r)), 'textos'],
+            [[...escribir, ...borrar].some(r => cfg.RUTA_MEDIO_RE.test(r)), 'fotos del sitio'],
+        ].filter(([si]) => si).map(([, n]) => n);
+        const que = partes.length ? partes.join(' y ').replace(/ y (?=.* y )/, ', ') : 'obras';
         const sha = await gh.crearCommit({ mensaje: `sitio: publicar ${que} (pub #${pubId})`, arbol: arbolNuevo, padre: head, autor });
         // ANTES del PATCH: si el proceso muere después, la próxima publicación lo concilia con esto.
         await conn.query(
@@ -914,10 +920,11 @@ async function fuenteGithub(gh) {
 function rutaEnRepo(nombre) {
     const n = String(nombre || '').replace(/\\/g, '/');
     if (n.split('/').some(s => s === '..')) return null;
-    const m = n.match(/(?:^|\/)((?:src\/content\/obras|src\/content\/sitio|src\/esquemas|public\/proyectos)\/.+)$/);
+    const m = n.match(/(?:^|\/)((?:src\/content\/obras|src\/content\/sitio|src\/esquemas|public\/proyectos|public\/sitio)\/.+)$/);
     if (!m) return null;
     const r = m[1];
     if (r === cfg.RUTA_ESQUEMA_SITIO || cfg.RUTA_DOC_RE.test(r)) return r;   // Etapa B: textos del sitio y su contrato
+    if (cfg.RUTA_MEDIO_RE.test(r)) return r;   // bloque 3a: fotos del sitio
     return cfg.RUTA_JSON_RE.test(r) || /^public\/proyectos\/[a-z0-9]+(?:-[a-z0-9]+)*\/[^/]+$/.test(r) ? r : null;
 }
 
@@ -1032,7 +1039,7 @@ async function fuenteZip(rutaArchivo, { exigirObras = true } = {}) {
         for (const foto of (j && Array.isArray(j.fotos) ? j.fotos : [])) for (const u of urlsDeFoto(foto)) nombradas.add(`public${u}`);
     }
     for (const r of [...entradas.keys()].sort()) {
-        if (!bytes.has(r) && (nombradas.has(r) || cfg.RUTA_PORTADA_RE.test(r))) await leerEntrada(r);
+        if (!bytes.has(r) && (nombradas.has(r) || cfg.RUTA_PORTADA_RE.test(r) || cfg.RUTA_MEDIO_RE.test(r))) await leerEntrada(r);
     }
     return {
         origen: 'zip',
@@ -1109,7 +1116,7 @@ function manifiestoDelRepo(fuente, entradas) {
     const manifiesto = {};
     for (const [r, sha] of [...fuente.rutas].sort(([a], [b]) => (a < b ? -1 : 1))) {
         if (!guarda.esRutaDuena(r)) continue;
-        if (cfg.RUTA_JSON_RE.test(r) || cfg.RUTA_PORTADA_RE.test(r) || (cfg.RUTA_HEREDADA_RE.test(r) && nombradas.has(r))) manifiesto[r] = sha;
+        if (cfg.RUTA_JSON_RE.test(r) || cfg.RUTA_PORTADA_RE.test(r) || cfg.RUTA_MEDIO_RE.test(r) || (cfg.RUTA_HEREDADA_RE.test(r) && nombradas.has(r))) manifiesto[r] = sha;
     }
     return manifiesto;
 }
@@ -1350,7 +1357,11 @@ async function importarTextos({ userId, archivo = null, ...opciones } = {}) {
                 await docs.guardarImportados(conn, { lectura, origen: 'importacion', commit: fuente.commit, userId, ahora });
                 let publicacionId = null;
                 if (lectura.nuevos.length) {
-                    const manifiesto = ordenarManifiesto({ ...base.manifiesto, ...Object.fromEntries(lectura.nuevos.map(d => [d.ruta, d.sha])) });
+                    // Con cada documento entran sus fotos ya publicadas (public/sitio/<clave>/, bloque 3a): así la Bóveda las
+                    // conserva aunque no tenga sus filas (un ZIP de staging tomado después de publicar en producción).
+                    const claves = new Set(lectura.nuevos.map(d => d.clave));
+                    const fotosDoc = [...fuente.rutas].filter(([r]) => { const m = r.match(cfg.RUTA_MEDIO_RE); return !!m && claves.has(m[1]); });
+                    const manifiesto = ordenarManifiesto({ ...base.manifiesto, ...Object.fromEntries(lectura.nuevos.map(d => [d.ruta, d.sha])), ...Object.fromEntries(fotosDoc) });
                     const [todos] = await conn.query('SELECT clave, publicado_hash FROM sitio_documentos WHERE publicado_hash IS NOT NULL');
                     const resumen = `Importación de textos del sitio${fuente.commit ? ` (main ${corto(fuente.commit)})` : ' (ZIP)'}: ${lectura.nuevos.map(d => d.clave).join(', ')}`;
                     const [rp] = await conn.query(
@@ -1460,12 +1471,20 @@ async function resincronizar({ userId, ...opciones } = {}) {
             }
             importadas = await insertarNuevas(conn, sinFila, { userId, ahora, carpetas, como: 'Resincronizar: importó' });
             for (const x of importadas) avisos.push(`«${x.nombre}» estaba en el sitio y no en la Bóveda (la agregaron a mano): quedó importada. Revísala.`);
+            // Bloque 3a: una foto del sitio aprobada y publicada que ya no está en el repo queda rechazada (antes de que
+            // los documentos tomen lo del repo, que ya no la nombra).
+            const [pubDocs] = await conn.query('SELECT clave, publicado_json FROM sitio_documentos WHERE publicado_json IS NOT NULL').catch(e => {
+                if (sitio._h.sinTablas(e)) return [[]];
+                throw e;
+            });
+            const fotosIdas = await medios.rechazarAusentes(conn, fuente, { publicados: new Map(pubDocs.map(d => [d.clave, leer(d.publicado_json)])), userId, ahora });
+            for (const x of fotosIdas) avisos.push(`La foto de ${x.campo} («${x.documento}») ya no está en el sitio: quedó rechazada.`);
             // Etapa B: los textos del sitio ya importados siguen siendo de la Bóveda (con lo que el repo tiene).
             const textos = await docs.resincronizar(conn, fuente, { userId, ahora });
             avisos.push(...textos.avisos);
             const manifiesto = ordenarManifiesto({ ...manifiestoDelRepo(fuente, entradas), ...textos.manifiesto });
             const [pubs] = await conn.query('SELECT id, publicado_hash FROM sitio_obras WHERE publicado_hash IS NOT NULL');
-            const resumen = `Resincronizada con el repo (main ${corto(fuente.commit)}): ${actualizadas.length} obra(s) al día, ${importadas.length} importadas, ${quitadas.length} quitadas, ${rechazadas.length} foto(s) rechazadas${textos.actualizados.length ? `, textos al día: ${textos.actualizados.join(', ')}` : ''}`;
+            const resumen = `Resincronizada con el repo (main ${corto(fuente.commit)}): ${actualizadas.length} obra(s) al día, ${importadas.length} importadas, ${quitadas.length} quitadas, ${rechazadas.length + fotosIdas.length} foto(s) rechazadas${textos.actualizados.length ? `, textos al día: ${textos.actualizados.join(', ')}` : ''}`;
             const [rp] = await conn.query(
                 `INSERT INTO sitio_publicaciones (usuario_id, modo, repo, rama, estado, commit_sha, manifiesto, manifiesto_previsto, obras_json,
                                                   obras_incluidas, resumen, en_linea_at, finalizado_at)
@@ -1496,8 +1515,16 @@ async function pendientes() {
     );
     // Una compilación que falló deja de ser problema si el sitio igual la muestra (corrida repetida o push posterior).
     const conError = u && (u.estado === 'error' || (u.build_estado === 'fallo' && !u.en_linea_at));
+    // Bloque 3a: también las fotos del sitio (banners, servicios, equipamiento) que esperan aprobación.
+    let mediosPorAprobar = 0;
+    try {
+        const [filas] = await db.query('SELECT hash, aprobada_at, aprobada_hash, rechazada_at FROM sitio_medios WHERE rechazada_at IS NULL');
+        mediosPorAprobar = filas.filter(sitio.fotoPorAprobar).length;
+    } catch (e) {
+        if (!sitio._h.sinTablas(e)) throw e;
+    }
     return {
-        fotosPorAprobar: obras.reduce((n, o) => n + (Number(o.fotos_por_aprobar) || 0), 0),
+        fotosPorAprobar: obras.reduce((n, o) => n + (Number(o.fotos_por_aprobar) || 0), 0) + mediosPorAprobar,
         obrasConCambios: obras.filter(o => ['listo', 'cambios', 'retiro_pendiente'].includes(o.estadoDerivado)).length,
         ultimaConError: conError ? {
             id: u.id, modo: u.modo, estado: u.estado, error_codigo: u.error_codigo, error_mensaje: u.error_mensaje,
