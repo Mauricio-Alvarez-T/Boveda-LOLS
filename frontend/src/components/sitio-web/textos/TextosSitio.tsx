@@ -78,6 +78,15 @@ export const TextosSitio: React.FC<{ modo: ModoSitio; repo: string; permisos: Pe
                 <FormDocumento key={`${d.clave}:${d.updated_at}`} doc={d} esquema={esquemas[d.clave]} permisos={permisos}
                     onGuardado={() => { cargar(); onCambio(); }} />
             ))}
+            {/* La Bóveda conoce los textos del contrato que leyó al importar: si el sitio suma textos nuevos (otra página
+                editable), recién los ve al volver a leerlo. Por eso el botón está siempre para quien publica. */}
+            {puedeImportar && !datos.sin_importar.length && (
+                <div className="flex justify-center">
+                    <Button variant="ghost" size="sm" onClick={() => setImportando(true)} leftIcon={<DownloadCloud className="h-4 w-4" />}>
+                        Buscar textos nuevos en el sitio
+                    </Button>
+                </div>
+            )}
         </div>
     );
     // El modal va SIEMPRE en el mismo lugar del árbol: al importar, la pantalla pasa de vacía a formularios y, si el
