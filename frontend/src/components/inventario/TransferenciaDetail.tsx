@@ -80,7 +80,7 @@ const TransferenciaDetail: React.FC<Props> = ({
     onBack, onFetchStock, onAprobar, onCrearFaltante, onRecibir, onFetchRecepciones, onRechazar, onRechazarRecepcion, onCancelar, onEliminar, onUploadFotoRecepcion,
 }) => {
     // Bodega del usuario logueado (rol bodeguero): restringe recepción a su bodega.
-    const { user } = useAuth();
+    const { user, verComo } = useAuth();
     const items: TransferenciaItem[] = t.items || [];
     // Items personalizados (fuera de catálogo). Schema mínimo, no comparte interfaz
     // con TransferenciaItem porque no tiene item_id ni splits.
@@ -118,17 +118,24 @@ const TransferenciaDetail: React.FC<Props> = ({
         stockData, stockLoading,
         approvalItems, setApprovalItems,
         faltanteModal, setFaltanteModal,
-        receiveItems, setReceiveItems,
+        receiveItems, customRecibido,
+        retomada, setRetomada,
+        abrirRecepcion, cerrarRecepcion, recepcionRegistrada, empezarRecepcionDeCero,
+        editarLineas, editarCustom, editarCierreFinal,
         recepciones,
         historialOpen, setHistorialOpen,
-        cierreFinal, setCierreFinal,
+        cierreFinal,
         confirmMermaOpen, setConfirmMermaOpen,
         rejectMotivo, setRejectMotivo,
         canAprobar, canRechazar, canRecibir, canRechazarRecepcion, canCancelar,
         canCompartirWhatsApp,
         showSodBannerSolicitante, showSodBannerAprobador,
         pendientePorItem,
-    } = useTransferenciaDetail({ t, items, userId, userBodegaId: user?.bodega_id ?? null, hasPermission, onFetchStock, onFetchRecepciones, onRechazarRecepcion });
+    } = useTransferenciaDetail({
+        t, items, userId, userBodegaId: user?.bodega_id ?? null, hasPermission, onFetchStock, onFetchRecepciones, onRechazarRecepcion,
+        // Borrador de «Registrar entrega» en el teléfono: nunca en las demos de Ayuda (userId 0) ni en «Ver como».
+        itemsCustom, usuarioBorrador: userId > 0 && !verComo ? userId : null,
+    });
 
     // ── WhatsApp share ──
     // Patrón replicado del módulo de asistencia (useAttendanceExport):
@@ -197,7 +204,7 @@ const TransferenciaDetail: React.FC<Props> = ({
             actionLoading={actionLoading}
             onAprobar={() => setActiveForm('aprobar')}
             onRechazar={() => setActiveForm('rechazar')}
-            onRecibir={() => setActiveForm('recibir')}
+            onRecibir={abrirRecepcion}
             onRechazarRecepcion={() => setActiveForm('rechazar_recepcion')}
             onCancelar={handleCancelarConfirm}
             onEliminar={handleEliminarConfirm}
@@ -533,18 +540,27 @@ const TransferenciaDetail: React.FC<Props> = ({
                 <RecibirForm
                     items={items}
                     receiveItems={receiveItems}
-                    setReceiveItems={setReceiveItems}
+                    setReceiveItems={editarLineas}
                     cierreFinal={cierreFinal}
-                    setCierreFinal={setCierreFinal}
+                    setCierreFinal={editarCierreFinal}
+                    customRecibido={customRecibido}
+                    onCambiarCustom={editarCustom}
+                    retomada={retomada}
+                    onEntendido={() => setRetomada(null)}
+                    onEmpezarDeCero={empezarRecepcionDeCero}
                     confirmMermaOpen={confirmMermaOpen}
                     setConfirmMermaOpen={setConfirmMermaOpen}
                     pendientePorItem={pendientePorItem}
-                    onRecibir={onRecibir}
+                    onRecibir={async (...args) => {
+                        const recepcionId = await onRecibir(...args);
+                        if (recepcionId) recepcionRegistrada();
+                        return recepcionId;
+                    }}
                     onUploadFoto={onUploadFotoRecepcion ? (recepcionId, file) => onUploadFotoRecepcion(t.id, recepcionId, file) : undefined}
                     loading={actionLoading}
                     viajesPrevios={recepciones.length}
                     itemsCustom={itemsCustom}
-                    onClose={() => setActiveForm(null)}
+                    onClose={cerrarRecepcion}
                     onOpenItem={itemDetail.openItem}
                 />
             )}

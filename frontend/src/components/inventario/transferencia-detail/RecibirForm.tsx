@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PackageCheck, PackageOpen, Info, AlertTriangle, ShoppingBag } from 'lucide-react';
+import { PackageCheck, PackageOpen, Info, AlertTriangle, ShoppingBag, RotateCcw } from 'lucide-react';
 import { cn } from '../../../utils/cn';
 import { Button } from '../../ui/Button';
 import { Modal } from '../../ui/Modal';
@@ -8,6 +8,13 @@ import { ProgressBar } from '../../ui/ProgressBar';
 import { ImagePicker } from '../../ui/ImagePicker';
 import { QtyStepper } from '../../ui/QtyStepper';
 import { lineaDiferenciaRecepcion } from '../mensajeDiferencia';
+import { showConfirmToast } from '../../../utils/toastUtils';
+import { pendientesCustom } from './borradorRecepcion';
+
+const horaCorta = (iso: string): string => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+};
 
 interface ReceiveItem { item_id: number; cantidad_recibida: number; correcto: boolean; observacion: string; }
 
@@ -23,9 +30,17 @@ interface ReceiveItem { item_id: number; cantidad_recibida: number; correcto: bo
 export const RecibirForm: React.FC<{
     items: TransferenciaItem[];
     receiveItems: ReceiveItem[];
-    setReceiveItems: React.Dispatch<React.SetStateAction<ReceiveItem[]>>;
+    /** Cada edición pasa por aquí: el padre la guarda también en el borrador del teléfono. */
+    setReceiveItems: (v: ReceiveItem[]) => void;
     cierreFinal: boolean;
-    setCierreFinal: React.Dispatch<React.SetStateAction<boolean>>;
+    setCierreFinal: (v: boolean) => void;
+    /** Cantidad de este viaje de cada personalizado (id → cantidad). */
+    customRecibido: Record<number, number>;
+    onCambiarCustom: (id: number, cantidad: number) => void;
+    /** Se retomó un conteo guardado en el teléfono: muestra el aviso. */
+    retomada?: { filas: number; guardadoAt: string } | null;
+    onEntendido?: () => void;
+    onEmpezarDeCero?: () => void;
     confirmMermaOpen: boolean;
     setConfirmMermaOpen: React.Dispatch<React.SetStateAction<boolean>>;
     pendientePorItem: (item: TransferenciaItem) => number;
@@ -39,17 +54,14 @@ export const RecibirForm: React.FC<{
     itemsCustom?: { id: number; descripcion: string; unidad: string | null; cantidad: number; cantidad_aprobada?: number | null; cantidad_recibida?: number; aprobado?: boolean }[];
     onClose: () => void;
     onOpenItem: (itemId: number) => void;
-}> = ({ items, receiveItems, setReceiveItems, cierreFinal, setCierreFinal, confirmMermaOpen, setConfirmMermaOpen, pendientePorItem, onRecibir, onUploadFoto, loading, viajesPrevios = 0, itemsCustom = [], onClose, onOpenItem }) => {
+}> = ({ items, receiveItems, setReceiveItems, cierreFinal, setCierreFinal, customRecibido, onCambiarCustom, retomada, onEntendido, onEmpezarDeCero, confirmMermaOpen, setConfirmMermaOpen, pendientePorItem, onRecibir, onUploadFoto, loading, viajesPrevios = 0, itemsCustom = [], onClose, onOpenItem }) => {
     const [fotoFile, setFotoFile] = useState<File | null>(null);
-    const [customRecibido, setCustomRecibido] = useState<Record<number, number>>({});
 
     // Personalizados aprobados con saldo pendiente (aprobada − ya recibido).
-    const customPend = itemsCustom
-        .filter(c => c.aprobado !== false)
-        .map(c => {
-            const aprob = c.cantidad_aprobada != null ? c.cantidad_aprobada : c.cantidad;
-            return { id: c.id, descripcion: c.descripcion, unidad: c.unidad, aprob, pendiente: Math.max(0, aprob - (c.cantidad_recibida || 0)) };
-        });
+    const porIdCustom = new Map(itemsCustom.map(c => [c.id, c]));
+    const customPend = pendientesCustom(itemsCustom).map(c => ({
+        ...c, descripcion: porIdCustom.get(c.id)!.descripcion, unidad: porIdCustom.get(c.id)!.unidad,
+    }));
     const totalCustomEsteViaje = customPend.reduce((s, c) => s + (customRecibido[c.id] || 0), 0);
     const customRecibidoPayload = () => customPend
         .map(c => ({ transferencia_item_custom_id: c.id, cantidad_recibida: customRecibido[c.id] || 0 }))
@@ -170,6 +182,29 @@ export const RecibirForm: React.FC<{
                     Marca qué llegó este viaje. Si falta algo, podrás registrar otros viajes después.
                 </p>
             </div>
+
+            {/* Conteo retomado del teléfono (borradorRecepcion.ts): mismo aviso que «Nueva solicitud». */}
+            {retomada && (
+                <div role="status" className="mx-4 mt-3 rounded-2xl bg-brand-primary/10 px-4 py-3 flex flex-col gap-2.5">
+                    <div className="flex items-start gap-2.5">
+                        <RotateCcw className="h-5 w-5 shrink-0 text-brand-primary mt-0.5" />
+                        <div className="min-w-0">
+                            <p className="text-sm font-bold text-brand-dark">Retomamos la entrega donde quedó</p>
+                            <p className="text-caption text-muted-foreground">
+                                {retomada.filas === 1 ? '1 ítem cambiado' : `${retomada.filas} ítems cambiados`}{horaCorta(retomada.guardadoAt) ? `, guardada a las ${horaCorta(retomada.guardadoAt)}` : ''}.
+                                {' '}La foto no se guarda: si habías elegido una, vuelve a elegirla.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="flex flex-wrap justify-end gap-2">
+                        <Button variant="outline" size="sm" onClick={() => showConfirmToast({
+                            message: '¿Borrar lo contado y empezar de cero?', confirmLabel: 'Borrar', cancelLabel: 'No',
+                            onConfirm: () => onEmpezarDeCero?.(),
+                        })}>Empezar de cero</Button>
+                        <Button size="sm" onClick={onEntendido}>Entendido</Button>
+                    </div>
+                </div>
+            )}
 
             {/* Avance global de la recepción (acumulado de viajes previos) */}
             {(viajesPrevios > 0 || totalRecibidoPrevio > 0) && (
@@ -379,7 +414,7 @@ export const RecibirForm: React.FC<{
                                 </div>
                                 <QtyStepper
                                     value={customRecibido[c.id] || 0}
-                                    onChange={v => setCustomRecibido(prev => ({ ...prev, [c.id]: v }))}
+                                    onChange={v => onCambiarCustom(c.id, v)}
                                     decimal
                                     size="md"
                                     variant="card"

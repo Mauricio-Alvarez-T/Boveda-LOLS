@@ -3,6 +3,13 @@ import type {
     Transferencia, TransferenciaItem, ApprovalItemState, TransferenciaRecepcion,
 } from '../../types/entities';
 import type { FaltanteItemRow } from '../../components/inventario/FaltanteDecisionModal';
+import {
+    borrarRecepcion, filasCambiadas, guardarRecepcion, leerRecepcion, lineasIniciales, marcarRecepcion, pendientesCustom,
+    type BorradorRecepcion, type EstadoRecepcion, type LineaRecepcion, type PendientesRecepcion,
+} from '../../components/inventario/transferencia-detail/borradorRecepcion';
+
+/** Personalizado tal como lo necesita la recepción (saldo por recibir). */
+type CustomRecepcion = { id: number; cantidad: number; cantidad_aprobada?: number | null; cantidad_recibida?: number; aprobado?: boolean };
 
 /** Ubicación de stock disponible para un ítem (origen al aprobar). */
 export interface StockLocation {
@@ -25,6 +32,10 @@ export interface UseTransferenciaDetailParams {
     onFetchStock: (itemIds: number[]) => Promise<Record<number, StockLocation[]>>;
     onFetchRecepciones?: (id: number) => Promise<TransferenciaRecepcion[]>;
     onRechazarRecepcion?: (motivo: string) => Promise<boolean>;
+    /** Ítems personalizados (su saldo también se cuenta al recibir). */
+    itemsCustom?: CustomRecepcion[];
+    /** Usuario dueño del borrador de «Registrar entrega» en este teléfono; null = sin borrador (demo, «Ver como»). */
+    usuarioBorrador?: number | null;
 }
 
 /**
@@ -35,6 +46,7 @@ export interface UseTransferenciaDetailParams {
  */
 export function useTransferenciaDetail({
     t, items, userId, userBodegaId = null, hasPermission, onFetchStock, onFetchRecepciones, onRechazarRecepcion,
+    itemsCustom = [], usuarioBorrador = null,
 }: UseTransferenciaDetailParams) {
     // ── Action permissions + SoD identity checks ──
     // SoD: solicitante ≠ aprobador ≠ receptor de una aprobada. UI oculta el
@@ -103,7 +115,11 @@ export function useTransferenciaDetail({
 
     // Receive state — cantidad_recibida = "cantidad de ESTE viaje". Para parciales
     // el default es lo PENDIENTE (enviada - recibida_acumulada).
-    const [receiveItems, setReceiveItems] = useState<{ item_id: number; cantidad_recibida: number; correcto: boolean; observacion: string }[]>([]);
+    const [receiveItems, setReceiveItems] = useState<LineaRecepcion[]>([]);
+    // Cantidad de ESTE viaje de cada personalizado (vacío = nada).
+    const [customRecibido, setCustomRecibido] = useState<Record<number, number>>({});
+    // Aviso «Retomamos la entrega donde quedó» (borrador del teléfono).
+    const [retomada, setRetomada] = useState<{ filas: number; guardadoAt: string } | null>(null);
 
     // Historial de eventos de recepción (parciales + total).
     const [recepciones, setRecepciones] = useState<TransferenciaRecepcion[]>([]);
@@ -122,6 +138,55 @@ export function useTransferenciaDetail({
     const pendientePorItem = (item: TransferenciaItem) =>
         (Number(item.cantidad_enviada) || Number(item.cantidad_solicitada)) - recibidaPrevia(item);
 
+    // ── Borrador de «Registrar entrega» en el teléfono (components/inventario/transferencia-detail/borradorRecepcion.ts) ──
+    // Se guarda en cada edición (no en un efecto: así nunca se escribe el conteo de una solicitud con el id de otra ni
+    // las cantidades viejas que quedan tras registrar un viaje), con lo que se espera recibir HOY como firma.
+    const pendientesHoy = (): PendientesRecepcion => ({
+        items: items.map(i => ({ item_id: i.item_id, pendiente: pendientePorItem(i) })),
+        custom: pendientesCustom(itemsCustom).map(c => ({ id: c.id, pendiente: c.pendiente })),
+    });
+    const conBorrador = !!usuarioBorrador && items.length > 0;
+    const guardar = (cambio: Partial<EstadoRecepcion>) => {
+        if (!conBorrador) return;
+        guardarRecepcion(usuarioBorrador!, t.id, { lineas: receiveItems, custom: customRecibido, cierreFinal, ...cambio }, pendientesHoy(), true);
+    };
+    const hidratar = (b: BorradorRecepcion | null) => {
+        const p = pendientesHoy();
+        setReceiveItems(b ? b.lineas : lineasIniciales(p));
+        setCustomRecibido(b ? b.custom : {});
+        setCierreFinal(b ? b.cierreFinal : false);
+        setRetomada(b ? { filas: filasCambiadas(b, p), guardadoAt: b.guardado_at } : null);
+    };
+    /** Abre «Registrar entrega»: con lo que quedó contado en este teléfono o, si no hay, con lo pendiente. */
+    const abrirRecepcion = () => {
+        const b = conBorrador ? leerRecepcion(usuarioBorrador!, t.id, pendientesHoy()) : null;
+        hidratar(b);
+        if (b) marcarRecepcion(usuarioBorrador!, t.id, true);
+        setActiveForm('recibir');
+    };
+    /** Cerrar sin registrar: el conteo queda en el teléfono, pero ya no se abre solo. */
+    const cerrarRecepcion = () => {
+        if (conBorrador) marcarRecepcion(usuarioBorrador!, t.id, false);
+        setRetomada(null);
+        setActiveForm(null);
+    };
+    /** Bóveda confirmó el viaje: el borrador ya no sirve. */
+    const recepcionRegistrada = () => {
+        if (usuarioBorrador) borrarRecepcion(usuarioBorrador, t.id);
+        setRetomada(null);
+    };
+    const empezarRecepcionDeCero = () => {
+        if (usuarioBorrador) borrarRecepcion(usuarioBorrador, t.id);
+        hidratar(null);
+    };
+    const editarLineas = (v: LineaRecepcion[]) => { setReceiveItems(v); guardar({ lineas: v }); };
+    const editarCustom = (id: number, cantidad: number) => {
+        const next = { ...customRecibido, [id]: cantidad };
+        setCustomRecibido(next);
+        guardar({ custom: next });
+    };
+    const editarCierreFinal = (v: boolean) => { setCierreFinal(v); guardar({ cierreFinal: v }); };
+
     // Reset forms when transferencia changes.
     useEffect(() => {
         setActiveForm(null);
@@ -139,6 +204,8 @@ export function useTransferenciaDetail({
             observacion: '',
         })));
         setRejectMotivo('');
+        setCustomRecibido({});
+        setRetomada(null);
         setRecepciones([]);
         setHistorialOpen(false);
         setCierreFinal(false);
@@ -146,6 +213,11 @@ export function useTransferenciaDetail({
         // Sin esto, el modal de faltante quedaba "abierto" en el estado del hook y
         // reaparecía con datos viejos al abrir la aprobación de otra TRF.
         setFaltanteModal({ isOpen: false, loading: false, faltantes: [] });
+        // La app se cerró (o se recargó, o se volvió atrás) con «Registrar entrega» en pantalla: se abre sola, igual.
+        if (conBorrador && canRecibir) {
+            const b = leerRecepcion(usuarioBorrador!, t.id, pendientesHoy());
+            if (b?.abierta) { hidratar(b); setActiveForm('recibir'); }
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [t.id]);
 
@@ -182,6 +254,11 @@ export function useTransferenciaDetail({
         approvalItems, setApprovalItems,
         faltanteModal, setFaltanteModal,
         receiveItems, setReceiveItems,
+        customRecibido,
+        // borrador de «Registrar entrega»
+        retomada, setRetomada,
+        abrirRecepcion, cerrarRecepcion, recepcionRegistrada, empezarRecepcionDeCero,
+        editarLineas, editarCustom, editarCierreFinal,
         recepciones,
         historialOpen, setHistorialOpen,
         cierreFinal, setCierreFinal,
