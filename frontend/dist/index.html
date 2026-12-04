@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es" translate="no">
+
+<head>
+  <meta name="google" content="notranslate" />
+  <meta charset="UTF-8" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-test.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#F59E0B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bóveda TEST">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Inter (familia UI, con optical sizing para titulares grandes estilo SF Pro)
+       + DM Sans 700 SOLO para el wordmark del Logo (Logo.tsx usa DM Sans en su SVG).
+       Sin bloquear (2026-10-21, celular lento): como hoja normal de otro dominio, el navegador no corría la
+       app hasta bajarla. Se pide como `preload` y la aplica /arranque.js; mientras, la letra del sistema
+       (display=swap ya lo permitía). -->
+  <link rel="preload" as="style"
+    href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=DM+Sans:wght@700&display=swap">
+  <noscript>
+    <link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=DM+Sans:wght@700&display=swap">
+  </noscript>
+  <!-- Tema guardado (sin destello en modo oscuro) y tipografía. Archivo propio y no código escrito aquí: la política
+       de seguridad de producción (script-src 'self') bloquea el código escrito dentro del HTML. -->
+  <script src="/arranque.js"></script>
+  <title>Bóveda LOLS</title>
+  <script type="module" crossorigin src="/assets/index-iwuzeDiv.js"></script>
+  <link rel="modulepreload" crossorigin href="/assets/vendor-react-BKp1DZQh.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-movimiento-B_Gx4cVx.js">
+  <link rel="modulepreload" crossorigin href="/assets/vendor-base-CvDOtkpz.js">
+  <link rel="stylesheet" crossorigin href="/assets/index-ChDbdL32.css">
+</head>
+
+<body>
+  <div id="root"></div>
+</body>
+
+</html>

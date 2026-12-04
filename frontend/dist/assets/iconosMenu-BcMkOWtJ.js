@@ -1,0 +1,1 @@
+import{K as a}from"./key-round-BCWYL_6C.js";import{cY as s,bL as o,e1 as e,n as i,bM as r,d5 as c,c$ as t,bH as n,j as b,ae as u,bj as d,x as h,dF as p}from"./index-iwuzeDiv.js";const k={inicio:p,asistencia:h,gestiones:d,inventario:u,vehiculos:b,obras_finalizadas:n,presupuestos:t,sitio_web:c,ayuda:r,revisar_ideas:i,soporte:e,configuracion:o,buzon_ideas:s,otros:a};export{k as I};
