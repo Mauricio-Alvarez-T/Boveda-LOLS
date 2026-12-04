@@ -62,6 +62,7 @@ import {
 } from '../components/consultas/filtrosPanel';
 import { excelPideIds, filtrosExcel } from '../components/consultas/filtrosGrilla';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useArrastreHoja } from '../hooks/useArrastreHoja';
 
 import {
     useConsultasFilters,
@@ -294,6 +295,7 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
     //  dos ramas CSS montarían los 12 controles dos veces (ver el comentario de ui/Modal.tsx).
     const railInline = useMediaQuery('(min-width: 1280px)');
     const conRail = useMediaQuery('(min-width: 768px)');
+    const arrastreFiltros = useArrastreHoja();
     const [showFilters, setShowFilters] = useState(() =>
         !seccionFija
         && typeof window !== 'undefined' && !!window.matchMedia
@@ -675,6 +677,8 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
                         {/* Sheet */}
                         <motion.div
                             drag="y"
+                            dragListener={false}
+                            dragControls={arrastreFiltros.controls}
                             dragConstraints={{ top: 0 }}
                             dragElastic={0.1}
                             onDragEnd={(_, info) => {
@@ -689,13 +693,13 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
                             id={ID_PANEL_FILTROS}
                             className="fixed bottom-0 left-0 right-0 w-full max-h-[85dvh] bg-card rounded-t-[32px] shadow-2xl z-[1001] flex flex-col overflow-hidden"
                         >
-                            {/* Drag Handle */}
-                            <div className="pt-3 pb-2 flex justify-center shrink-0" onClick={() => setShowFilters(false)}>
+                            {/* Barrita + cabecera: lo único que arrastra la hoja (useArrastreHoja); tocarla no cierra. */}
+                            <div className="pt-3 pb-2 flex justify-center shrink-0 touch-none" onPointerDown={arrastreFiltros.empezar} aria-hidden="true">
                                 <div className="w-12 h-1.5 rounded-full bg-muted" />
                             </div>
 
                             {/* Header */}
-                            <div className="flex items-center justify-between px-5 pb-4 pt-1 shrink-0">
+                            <div className="flex items-center justify-between px-5 pb-4 pt-1 shrink-0 touch-none" onPointerDown={arrastreFiltros.empezar}>
                                 <h3 className="text-lg font-bold text-brand-dark">Filtros de Búsqueda</h3>
                                 <IconButton
                                     variant="ghost"
@@ -707,7 +711,7 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
                             </div>
 
                             {/* Body */}
-                            <div className="flex-1 overflow-y-auto px-5 pb-8 custom-scrollbar">
+                            <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-8 custom-scrollbar">
                                 {panelFiltros}
                                 {activeFilterCount > 0 && (
                                     <Button

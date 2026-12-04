@@ -12,6 +12,7 @@ import { X } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { Button } from './Button';
 import { getPointerOrigin } from '../../utils/pointerOrigin';
+import { useArrastreHoja } from '../../hooks/useArrastreHoja';
 
 interface ModalProps {
     isOpen: boolean;
@@ -111,6 +112,9 @@ export const Modal: React.FC<ModalProps> = ({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isOpen]);
 
+    // Hoja del celular: se arrastra solo desde la barrita y el título (useArrastreHoja).
+    const arrastre = useArrastreHoja();
+
     // ── Animación origin-aware (desktop): la card "emana" desde el punto donde
     // se hizo clic para abrir y aterriza centrada. El origen se captura UNA vez
     // al abrir (primer render con isOpen=true) y se reusa en enter + exit, para
@@ -207,6 +211,8 @@ export const Modal: React.FC<ModalProps> = ({
                     {/* Sheet Container */}
                     <motion.div
                         drag="y"
+                        dragListener={false}
+                        dragControls={arrastre.controls}
                         dragConstraints={{ top: 0 }}
                         dragElastic={0.1}
                         onDragEnd={(_, info) => {
@@ -226,9 +232,10 @@ export const Modal: React.FC<ModalProps> = ({
                             size === 'full' ? 'h-[92dvh]' : 'max-h-[92dvh]'
                         )}
                     >
-                        {/* Handle & Header */}
-                        <div className="shrink-0">
-                            <div className="pt-3 pb-2 flex justify-center" onClick={handleClose}>
+                        {/* Handle & Header: la única zona que arrastra la hoja (`touch-none`: el navegador no se
+                            queda con el gesto). Tocar la barrita ya no cierra: se cierra con la X o arrastrando. */}
+                        <div className="shrink-0 touch-none" onPointerDown={arrastre.empezar}>
+                            <div className="pt-3 pb-2 flex justify-center" aria-hidden="true">
                                 <div className="w-12 h-1.5 rounded-full bg-muted" />
                             </div>
                             {/* El título conserva 8rem (`basis-32`): si `headerAction` + cerrar no caben al lado
@@ -261,7 +268,7 @@ export const Modal: React.FC<ModalProps> = ({
                         {/* Body */}
                         <div className={cn(
                             "flex-1 relative min-h-0",
-                            noBodyPadding ? "overflow-hidden" : "overflow-y-auto px-5 py-2 custom-scrollbar"
+                            noBodyPadding ? "overflow-hidden" : "overflow-y-auto overscroll-contain px-5 py-2 custom-scrollbar"
                         )}>
                             {children}
                         </div>
