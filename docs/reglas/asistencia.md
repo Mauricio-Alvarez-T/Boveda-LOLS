@@ -85,6 +85,27 @@ Cada estado tiene 2 flags con semántica DISTINTA:
 - Obras con `participa_asistencia=0` no aparecen en el selector de obra en /asistencia
   (`ObraSelector.tsx` route-aware + guard en `AttendanceDailyTab.tsx`; mig 075).
 
+### Lista a medio pasar guardada en el teléfono (2026-12-04)
+
+El jefe de obra marca 30-50 trabajadores y recién al final toca «Guardar»; si la app se cerraba antes (llamada, el
+sistema la mata, recarga, sin señal al guardar), perdía todo. Ahora cada cambio de una fila se anota en el acto en el
+teléfono (`localStorage`, `boveda.asistencia.borradores.<userId>`, una entrada por obra y fecha —`ALL_<fecha>` en la
+vista global—, como mucho 10, vencen a los 7 días). Lógica pura con test en `components/attendance/borradorLista.ts`;
+el cableado, en `hooks/attendance/useAttendanceData.ts` (anotar al editar, aplicar al cargar) y
+`useAttendanceActions.ts` (`alGuardar`: borrar cuando Bóveda confirma el «Guardar»).
+
+- Se guardan solo los **cambios** del usuario (parches por trabajador: estado, tipo de ausencia, observación, horas,
+  horas extra), con una **firma** de lo que había en Bóveda al cargar el día: las filas guardadas (con sus valores) y
+  quiénes están en la lista.
+- **Al volver a cargar ese día** (misma obra y fecha), si la firma es la misma los cambios se aplican, el botón
+  «Guardar» queda en rojo (sin guardar) y aparece «Retomamos la lista donde quedó · N trabajadores cambiados, guardada
+  en este teléfono a las HH:MM. Falta tocar «Guardar»», con «Descartar cambios» (pide confirmar y recarga lo de Bóveda).
+- **Si la firma cambió** —alguien más guardó la lista, se corrigió una fila, entró o salió un trabajador— el borrador
+  se descarta **entero**: nunca se mezclan cambios viejos con una lista que cambió.
+- Se borra al confirmar Bóveda el «Guardar» (si el guardado falla, queda), con «Descartar cambios» o al vencer.
+- Nunca en la demo de Ayuda (usuario 0) ni en «Ver como». La app no salta sola a Asistencia: los cambios vuelven
+  cuando se abre ese mismo día y obra (hoy, al entrar a Asistencia).
+
 ## Borrado correctivo (goma de borrar) — 2026-08-26
 
 - **Botón goma** en la barra del Registro Diario (junto a Guardar): borra la asistencia
