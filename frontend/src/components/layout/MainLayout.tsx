@@ -1,5 +1,5 @@
 import React, { Suspense, useEffect, useState } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { ObraSelector } from './ObraSelector';
 import { AlertaAtrasosAlEntrar } from '../documentos-fisicos/AlertaAtrasosAlEntrar';
@@ -15,6 +15,8 @@ import { Menu, Smartphone } from 'lucide-react';
 import { usePageHeader } from '../../context/PageHeaderContext';
 import { useAuth } from '../../context/AuthContext';
 import { precargarSecciones } from '../../paginas';
+import { debeRetomar, marcarCerrada } from '../inventario/nuevo-movimiento/borradorSolicitud';
+import { RUTA_PEDIR } from '../dashboard/widgets/inventarioPerfil/formato';
 
 /**
  * Secciones que no dependen de la obra elegida: en el celular no muestran el selector «Obra» del encabezado
@@ -27,8 +29,21 @@ export const MainLayout: React.FC = () => {
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const { title, actions, centroMovil, ocultarObraMovil } = usePageHeader();
-    const { user } = useAuth();
+    const { user, verComo } = useAuth();
     const location = useLocation();
+    const navigate = useNavigate();
+
+    // La app se cerró con «Nueva solicitud» en pantalla (el sistema la cerró, se apagó el teléfono, una recarga): al
+    // entrar se vuelve a ella, en el mismo paso (borradorSolicitud, 04-12-2026). Una vez por entrada; antes de ir se
+    // apaga la marca, así un borrador que no pueda abrirse nunca deja a nadie dando vueltas. Si ya se entró por
+    // Inventario, lo abre esa página.
+    useEffect(() => {
+        if (!user?.id || verComo || !debeRetomar(user.id)) return;
+        if (location.pathname.startsWith('/inventario')) return;
+        marcarCerrada(user.id);
+        navigate(RUTA_PEDIR, { replace: true });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [user?.id, verComo]);
 
     // Con sesión, bajar en reposo el código de todas las secciones: así ningún clic del menú espera.
     useEffect(() => {

@@ -506,7 +506,8 @@ ve cada uno», punto 2), no con un botón suelto.
 deja siempre `?tab=<pestaña>` y, en Solicitudes, `&estado=` (si no es «Todas») y `&id=` de la solicitud abierta, con
 `replace` (no llena el «atrás»). `TransferenciasPanel` avisa el cambio por `onVistaCambia`; en «Diferencias» no avisa la
 solicitud (al volver solo se abriría si sigue pendiente, y si no, saldría el aviso). `nuevo=pedir` se borra de la URL
-apenas se entra: con F5 el asistente no vuelve a abrirse. Así F5, el «atrás» del navegador y un enlace copiado llevan al
+apenas se entra: con F5 el asistente no vuelve a abrirse por el enlace (sí por su borrador si estaba en pantalla,
+§ «Asistente "Nueva solicitud": página completa en el celular y borrador»). Así F5, el «atrás» del navegador y un enlace copiado llevan al
 mismo lugar.
 **Al subir a producción** (por SHA, lista de verificación): la lectura de `id` en `Inventario.tsx` (`trfNavIntent`) y la
 apertura de la diferencia por id en `TransferenciasPanel.tsx` (`setSelectedDiscrepancia`) llegaron con 1a232c02 (las
@@ -514,6 +515,29 @@ apertura de la diferencia por id en `TransferenciasPanel.tsx` (`setSelectedDiscr
 computador se elige la PRIMERA de la lista, otra solicitud) y una diferencia abre la lista, no esa. Van en el paquete
 aunque se quiten las fichas. Revisar antes de empujar: `git diff origin/main -- frontend/src/pages/Inventario.tsx
 frontend/src/components/inventario/TransferenciasPanel.tsx`.
+
+## Asistente «Nueva solicitud»: página completa en el celular y borrador (2026-12-04)
+
+Pedido del dueño: un jefe de obra (iPhone) perdía listas de ~50 materiales porque la hoja inferior se cerraba al
+deslizar hacia abajo por la lista (el `Modal` del celular se arrastra entero) o con el Atrás, y el asistente se
+reseteaba al cerrar. De tres propuestas eligió la B.
+- **Celular (< 768 px): página completa**, no hoja (`NuevoMovimientoWizard.tsx`). Ningún gesto la cierra. Arriba
+  «Volver» y «Paso N de 3»; un solo scroll para el paso (`NuevoMovimientoWizardView` `variante="pagina"`, catálogo sin
+  tope `alturaLibre`) y los botones abajo, fuera del scroll. **«Volver» y el Atrás del teléfono retroceden un paso**;
+  en el primero, salen (la lista queda guardada). Escritorio: el Modal de siempre. Aplica a «Pedir» y «Mover».
+- **Borrador en el teléfono, solo «Pedir»** (`borradorSolicitud.ts`, con test): `localStorage`
+  `boveda.solicitud.borrador.<usuario>`; se escribe en CADA cambio (sin esperas: si el sistema cierra la app, ya está).
+  Guarda paso, obra, carrito, «otros materiales» tal cual (también filas a medio escribir), motivo, observaciones y
+  pionetas. **Se borra solo** cuando Bóveda confirma la solicitud (si el envío falla, queda), con «Empezar de cero»
+  (pide confirmar) o a los 7 días. Otro usuario del mismo teléfono no lo ve; en «Ver como» no se escribe.
+- **Al volver a abrir el asistente** se retoma donde quedó con el aviso «Retomamos tu solicitud donde quedó» (cuántos
+  ítems y a qué hora). Ítems dados de baja del catálogo mientras tanto se quitan y se avisa.
+- **Si la app se cerró con la página en pantalla** (el sistema la cerró, batería, reinicio, una recarga o versión
+  nueva), al entrar a Bóveda se abre sola en el mismo paso: `MainLayout` va a `RUTA_PEDIR` (apagando antes la marca,
+  para que un borrador que no pueda abrirse no deje a nadie dando vueltas) y, si se entra por Inventario, la página lo
+  abre (`debeRetomar`). Si el usuario salió a propósito, la lista espera a que vuelva a tocar «Pedir».
+- No cubre seguir en otro teléfono o en el computador (eso era la propuesta C, borradores en el servidor).
+- El resto de las hojas inferiores del celular (`ui/Modal.tsx`) no cambió: se siguen cerrando al arrastrar.
 
 ## Discrepancias
 

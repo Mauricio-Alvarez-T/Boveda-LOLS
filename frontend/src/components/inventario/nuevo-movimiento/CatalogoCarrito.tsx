@@ -17,7 +17,8 @@ const SECCIONES = [{ key: 'catalogo' as const }, { key: 'otros' as const }];
  * (buscador + chips de categoría + cantidad total en stock, discreta) y "Otros
  * materiales" (ítems fuera de catálogo, prominentes porque es lo más usado). En modo
  * Mover, solo el catálogo filtrado por stock del origen. La lista usa el máximo alto
- * posible (`max-h-[55vh]`) y hace scroll interno.
+ * posible (`max-h-[55vh]`) y hace scroll interno; en la página completa del celular (`alturaLibre`) no tiene tope y
+ * se desliza la página entera, para no tener un scroll dentro de otro.
  */
 export const CatalogoCarrito: React.FC<{
     catalogo: ItemInventario[];
@@ -33,7 +34,9 @@ export const CatalogoCarrito: React.FC<{
     allowCustom: boolean;
     customItems: CustomItemInput[];
     setCustomItems: React.Dispatch<React.SetStateAction<CustomItemInput[]>>;
-}> = ({ catalogo, stockEnOrigen, conStockFiltro, disponibleTotal, categorias, loading, cart, setCart, allowCustom, customItems, setCustomItems }) => {
+    alturaLibre?: boolean;
+}> = ({ catalogo, stockEnOrigen, conStockFiltro, disponibleTotal, categorias, loading, cart, setCart, allowCustom, customItems, setCustomItems, alturaLibre = false }) => {
+    const tope = alturaLibre ? '' : ' max-h-[55vh]';
     const [tab, setTab] = useState<'catalogo' | 'otros'>('catalogo');
     const [search, setSearch] = useState('');
     const [catFiltro, setCatFiltro] = useState<number | null>(null);
@@ -96,7 +99,7 @@ export const CatalogoCarrito: React.FC<{
                     </div>
                 </div>
             )}
-            <div className="flex-1 min-h-0 overflow-y-auto border border-border rounded-xl max-h-[55vh]">
+            <div className={`flex-1 min-h-0 overflow-y-auto border border-border rounded-xl${tope}`}>
                 {loading ? (
                     <Cargando que="el catálogo">
                         <ul className="divide-y divide-border" aria-hidden="true">{Array.from({ length: 6 }).map((_, i) => (<li key={i} className="flex items-center gap-2 px-3 py-2"><div className="flex-1 min-w-0 space-y-1.5"><Skeleton className={i % 2 ? 'h-3 w-1/2' : 'h-3 w-3/4'} /><Skeleton className="h-2.5 w-24" /></div><Skeleton className="h-9 w-24 shrink-0 rounded-full" /></li>))}</ul>
@@ -151,7 +154,7 @@ export const CatalogoCarrito: React.FC<{
                 Agregar material
             </Button>
             <p className="text-caption text-muted-foreground mb-2 shrink-0">Materiales que no están en el catálogo. Quien aprueba define cómo conseguirlos.</p>
-            <div className="flex-1 min-h-0 overflow-y-auto max-h-[55vh]">
+            <div className={`flex-1 min-h-0 overflow-y-auto${tope}`}>
                 {customItems.length === 0 ? (
                     <div className="h-32 flex flex-col items-center justify-center text-center p-4"><ShoppingBag className="h-8 w-8 text-muted-foreground/30 mb-1" /><p className="text-xs text-muted-foreground">Aún no agregaste materiales.</p></div>
                 ) : (

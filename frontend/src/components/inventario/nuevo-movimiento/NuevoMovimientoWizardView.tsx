@@ -8,13 +8,15 @@ import { PasoRuta } from './PasoRuta';
 import { CatalogoCarrito } from './CatalogoCarrito';
 import { PasoRevisar } from './PasoRevisar';
 import type { MovimientoResuelto } from '../../../utils/inferMovimiento';
-import type { WizardData, WizardEngine } from './wizardEngine';
+import { nombresPasos, type WizardData, type WizardEngine } from './wizardEngine';
 
 /**
  * Vista PURA del wizard de "Nuevo movimiento": stepper + paso (Ruta/Ítems/Revisar)
  * + navegación. Sin `<Modal>` ni fetch: recibe `engine` (estado+derivados) y `data`
  * (catálogo/bodegas/obras/categorías). La usan el wizard real (dentro de un Modal) y
  * las demos del Centro de ayuda (inline) → fuente única de la UI del wizard.
+ * `variante="pagina"` (celular, 04-12-2026): llena el alto que le dan, con UN solo scroll para el paso y los botones
+ * siempre abajo, fuera del scroll (respeta la franja inferior del iPhone).
  */
 export const NuevoMovimientoWizardView: React.FC<{
     modo: 'pedir' | 'mover';
@@ -23,7 +25,9 @@ export const NuevoMovimientoWizardView: React.FC<{
     loadingData: boolean;
     onClose: () => void;
     onSubmit: (resuelto: MovimientoResuelto) => Promise<{ id: number; codigo: string } | null>;
-}> = ({ modo, engine, data, loadingData, onClose, onSubmit }) => {
+    variante?: 'modal' | 'pagina';
+}> = ({ modo, engine, data, loadingData, onClose, onSubmit, variante = 'modal' }) => {
+    const pagina = variante === 'pagina';
     const {
         paso, setPaso, wizardState, infer, conStockFiltro, stockEnOrigen, disponibleTotal,
         allowCustom, nombreUbi, handleOrigen, handleDestino, setOrdenGerencia,
@@ -40,7 +44,7 @@ export const NuevoMovimientoWizardView: React.FC<{
         if (r) onClose();
     };
 
-    const pasos = modo === 'pedir' ? ['Obra', 'Ítems', 'Revisar'] : ['Ruta', 'Ítems', 'Revisar'];
+    const pasos = nombresPasos(modo);
 
     // Dirección del último cambio de paso (1 = avanzó, -1 = volvió). Se ajusta durante
     // el render al cambiar `paso` (diseno.md §9.9), no en un efecto: así el paso nuevo
@@ -53,7 +57,8 @@ export const NuevoMovimientoWizardView: React.FC<{
     }
 
     return (
-        <div className="space-y-5">
+        <div className={pagina ? 'flex h-full min-h-0 flex-col' : 'space-y-5'}>
+            <div className={pagina ? 'flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 space-y-5' : 'space-y-5'}>
             <WizardStepper pasos={pasos} actual={paso} />
 
             {/* Idea: Stepper de React Bits (reactbits.dev, MIT + Commons Clause). Reescrito; sin código copiado.
@@ -80,6 +85,7 @@ export const NuevoMovimientoWizardView: React.FC<{
                         catalogo={data.catalogo} stockEnOrigen={stockEnOrigen} conStockFiltro={conStockFiltro}
                         disponibleTotal={disponibleTotal} categorias={data.categorias} loading={loadingData} cart={cart} setCart={setCart}
                         allowCustom={allowCustom} customItems={customItems} setCustomItems={setCustomItems}
+                        alturaLibre={pagina}
                     />
                 )}
                 {paso === 2 && (
@@ -91,8 +97,11 @@ export const NuevoMovimientoWizardView: React.FC<{
                     />
                 )}
             </motion.div>
+            </div>
 
-            <div className="flex items-center justify-between gap-2 pt-3 border-t border-border">
+            <div className={pagina
+                ? 'shrink-0 flex items-center justify-between gap-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-border bg-card'
+                : 'flex items-center justify-between gap-2 pt-3 border-t border-border'}>
                 <Button variant="ghost" onClick={paso === 0 ? onClose : () => setPaso(p => p - 1)} leftIcon={paso === 0 ? undefined : <ArrowLeft className="h-4 w-4" />}>
                     {paso === 0 ? 'Cancelar' : 'Atrás'}
                 </Button>

@@ -7,6 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import { cn } from '../utils/cn';
 import { flagOff } from '../utils/flags';
 import { useAuth } from '../context/AuthContext';
+import { debeRetomar } from '../components/inventario/nuevo-movimiento/borradorSolicitud';
 import { useObra } from '../context/ObraContext';
 import { useSetPageHeader } from '../context/PageHeaderContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
@@ -131,7 +132,10 @@ const ExportExcelDropdown: React.FC<{ stockData: StockObraData }> = ({ stockData
 };
 
 const InventarioPage: React.FC = () => {
-    const { hasPermission } = useAuth();
+    const { hasPermission, user, verComo } = useAuth();
+    // La app se cerró con «Nueva solicitud» en pantalla (borradorSolicitud, 04-12-2026): se vuelve a ella al entrar.
+    // Solo lee; `MainLayout` hace lo mismo cuando se entra por otra página.
+    const [retomarSolicitud] = useState(() => !!user?.id && !verComo && debeRetomar(user.id));
     // Enlaces desde el Inicio (tarjeta «Inventario», 2026-10-20): ?tab=transferencias&estado=pendiente abre
     // esa pestaña con ese filtro. Solo se lee al entrar; si la pestaña no está permitida, manda el primer tab.
     // Desde el 2026-10-23 la pestaña, el filtro y la solicitud abierta también se ESCRIBEN en la URL al
@@ -156,7 +160,8 @@ const InventarioPage: React.FC = () => {
     // verá la pestaña montada en el primer render y disparará la llamada al API
     // → 403 → toast confuso. El init lazy evita ese efecto.
     const [activeTab, setActiveTab] = useState<TabKey>(() => {
-        const pedido = tabs.find(t => t.key === searchParams.get('tab') && (!t.requiresPerm || hasPermission(t.requiresPerm)));
+        const tabPedida = retomarSolicitud ? 'transferencias' : searchParams.get('tab');
+        const pedido = tabs.find(t => t.key === tabPedida && (!t.requiresPerm || hasPermission(t.requiresPerm)));
         if (pedido) return pedido.key;
         const first = tabs.find(t => !t.requiresPerm || hasPermission(t.requiresPerm));
         return (first?.key ?? 'resumen_ejecutivo') as TabKey;
@@ -172,7 +177,7 @@ const InventarioPage: React.FC = () => {
         () => ({ estado: searchParams.get('estado') ?? undefined, id: Number(searchParams.get('id')) || null, nonce: 0 }));
     // `&nuevo=pedir` («Pedir materiales» del Inicio, 2026-10-22) abre el asistente de pedir al entrar, UNA vez: el
     // panel avisa que lo usó y, si se vuelve a la pestaña, ya no se abre solo. El permiso lo revisa el panel.
-    const [pedirAlEntrar, setPedirAlEntrar] = useState(() => searchParams.get('nuevo') === 'pedir');
+    const [pedirAlEntrar, setPedirAlEntrar] = useState(() => searchParams.get('nuevo') === 'pedir' || retomarSolicitud);
     // Lo que Solicitudes muestra ahora (filtro y solicitud abierta), para la URL.
     const [vistaTrf, setVistaTrf] = useState<{ estado?: string; id: number | null }>(
         () => ({ estado: searchParams.get('estado') ?? undefined, id: Number(searchParams.get('id')) || null }));

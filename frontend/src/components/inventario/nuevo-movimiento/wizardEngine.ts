@@ -5,6 +5,7 @@ import {
     type Origen, type Destino, type ItemInput, type CustomItemInput,
     type PermisosMovimiento, type InferResult,
 } from '../../../utils/inferMovimiento';
+import type { EstadoSolicitud } from './borradorSolicitud';
 
 /** Cuánto hay de un ítem en una obra o bodega. */
 export interface StockUbicacion {
@@ -25,6 +26,9 @@ export interface WizardData {
     categorias: CategoriaInventario[];
     stockMap: Record<number, StockUbicacion[]>;
 }
+
+/** Nombres de los pasos (stepper y cabecera de la página del celular). */
+export const nombresPasos = (modo: 'pedir' | 'mover'): string[] => (modo === 'pedir' ? ['Obra', 'Ítems', 'Revisar'] : ['Ruta', 'Ítems', 'Revisar']);
 
 export const EMPTY_WIZARD_DATA: WizardData = { catalogo: [], bodegas: [], obras: [], categorias: [], stockMap: {} };
 
@@ -64,6 +68,13 @@ export function useWizardEngine(modo: 'pedir' | 'mover', data: WizardData, permi
         setCart([]); setCustomItems([]); setMotivo(''); setObservaciones('');
         setRequierePionetas(false); setCantidadPionetas(0); setSubmitting(false);
     }, [modo, inicial]);
+
+    /** Vuelve a un estado guardado (borrador de «Nueva solicitud»). El Centro de ayuda no lo usa. */
+    const hidratar = useCallback((e: EstadoSolicitud) => {
+        setPaso(e.paso); setOrigen(e.origen); setDestino(e.destino); setOrdenGerencia(e.ordenGerencia);
+        setCart(e.cart); setCustomItems(e.customItems); setMotivo(e.motivo); setObservaciones(e.observaciones);
+        setRequierePionetas(e.requierePionetas); setCantidadPionetas(e.cantidadPionetas); setSubmitting(false);
+    }, []);
 
     const customLimpios = useMemo(() => customItems.filter(c => c.descripcion.trim()), [customItems]);
 
@@ -127,7 +138,7 @@ export function useWizardEngine(modo: 'pedir' | 'mover', data: WizardData, permi
         motivo, setMotivo, observaciones, setObservaciones,
         requierePionetas, setRequierePionetas, cantidadPionetas, setCantidadPionetas,
         submitting, setSubmitting,
-        reset,
+        reset, hidratar,
         wizardState, infer,
         conStockFiltro, stockEnOrigen, disponibleTotal, hayExceso, allowCustom,
         nombreUbi, handleOrigen, handleDestino,
