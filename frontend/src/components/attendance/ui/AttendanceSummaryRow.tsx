@@ -35,7 +35,21 @@ interface AttendanceSummaryRowProps {
     setSearchQuery: (val: string) => void;
     /** Callback para ir a la pestaña Actividades sugeridas. Si no se pasa, no se muestra el ícono. */
     onGoActividades?: () => void;
+    /**
+     * Celular, con la lista bajada (propuesta A, 2026-12-04): fecha y contadores en una sola línea para dejar más lista
+     * a la vista. Tocar la fecha corta vuelve arriba (`onExpandir`).
+     */
+    compacta?: boolean;
+    onExpandir?: () => void;
 }
+
+const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+/** «Jue 04-12» a partir de «2026-12-04». */
+const fechaCorta = (iso: string): string => {
+    const d = new Date(iso + 'T12:00:00');
+    if (Number.isNaN(d.getTime())) return iso;
+    return `${DIAS_CORTOS[d.getDay()]} ${iso.slice(8, 10)}-${iso.slice(5, 7)}`;
+};
 
 export const AttendanceSummaryRow: React.FC<AttendanceSummaryRowProps> = ({
     date,
@@ -48,6 +62,8 @@ export const AttendanceSummaryRow: React.FC<AttendanceSummaryRowProps> = ({
     searchQuery,
     setSearchQuery,
     onGoActividades,
+    compacta = false,
+    onExpandir,
 }) => {
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === 'dark';
@@ -63,8 +79,8 @@ export const AttendanceSummaryRow: React.FC<AttendanceSummaryRowProps> = ({
     return (
         <>
             {/* Sub-header Móvil: Selector de Fecha y Estadísticas */}
-            <div className="md:hidden flex flex-col gap-2 px-4 pt-4 pb-3 bg-card border-b border-border shrink-0">
-                <div className="flex items-center justify-between bg-card rounded-2xl p-1 border border-border shadow-sm">
+            <div className={`md:hidden flex flex-col gap-2 px-4 bg-card border-b border-border shrink-0 ${compacta ? 'py-2' : 'pt-4 pb-3'}`}>
+                <div className={`items-center justify-between bg-card rounded-2xl p-1 border border-border shadow-sm ${compacta ? 'hidden' : 'flex'}`}>
                     <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-brand-primary active:bg-brand-primary/10 rounded-xl shrink-0" onClick={() => navigateDate(-1)}>
                         <ChevronLeft className="h-5 w-5" />
                     </Button>
@@ -83,7 +99,15 @@ export const AttendanceSummaryRow: React.FC<AttendanceSummaryRowProps> = ({
                     </Button>
                 </div>
 
-                <div className="relative">
+                <div className="relative flex items-center gap-2">
+                    {compacta && (
+                        // eslint-disable-next-line no-restricted-syntax -- fecha corta de la cabecera compacta: texto que vuelve arriba, no un botón de acción
+                        <button type="button" onClick={onExpandir} aria-label="Ver la fecha y volver arriba" className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-1 text-sm font-black text-brand-dark">
+                            <Calendar className="h-3.5 w-3.5 text-brand-primary/60" aria-hidden />
+                            {fechaCorta(date)}
+                        </button>
+                    )}
+                    <div className="relative min-w-0 flex-1">
                     <div ref={chips.ref} className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5">
                         <div className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-dark/5 rounded-xl border border-brand-dark/10 shrink-0">
                             <span className="text-xs font-black text-brand-dark tabular-nums"><NumeroRodante value={summary.total} /></span>
@@ -107,6 +131,7 @@ export const AttendanceSummaryRow: React.FC<AttendanceSummaryRowProps> = ({
                     {/* Superficie del padre = bg-card, el degradado sale de `card` y se funde en ambos temas. */}
                     <BordeScroll lado="inicio" visible={chips.antes} />
                     <BordeScroll lado="fin" visible={chips.despues} />
+                    </div>
                 </div>
             </div>
 

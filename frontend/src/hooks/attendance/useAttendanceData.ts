@@ -40,6 +40,10 @@ export function useAttendanceData() {
     const [registrosGuardados, setRegistrosGuardados] = useState(0);
     const [listaGuardada, setListaGuardada] = useState(true);
     const [hayCambios, setHayCambios] = useState(false);
+    // Para la barra de abajo del celular: cuántos trabajadores se tocaron desde que cargó el día y a qué hora quedó el
+    // último cambio en el teléfono (null si el borrador no corre: «Ver como», demo de Ayuda).
+    const [cambiados, setCambiados] = useState<ReadonlySet<number>>(() => new Set());
+    const [cambioEnTelefonoAt, setCambioEnTelefonoAt] = useState<string | null>(null);
     const [workers, setWorkers] = useState<Trabajador[]>([]);
     const [attendance, setAttendance] = useState<Record<number, Partial<Asistencia>>>({});
     const [horariosObra, setHorariosObra] = useState<ConfiguracionHorario[]>([]);
@@ -176,6 +180,8 @@ export function useAttendanceData() {
             const dotacion = workerList.filter(w => fueraDePeriodo(date, periodosDe(w)) === null).length;
             setListaGuardada(listaGuardadaDelDia(existing, dotacion));
             setHayCambios(false);
+            setCambiados(new Set());
+            setCambioEnTelefonoAt(null);
             setFeriadoActual(attendanceData.feriado || null);
             setHorariosObra(schedulesRes.data.data || []);
 
@@ -252,6 +258,8 @@ export function useAttendanceData() {
             if (borrador) {
                 setAttendance(aplicarParches(newAttendance, borrador.parches));
                 setHayCambios(true);
+                setCambiados(new Set(Object.keys(borrador.parches).map(Number)));
+                setCambioEnTelefonoAt(borrador.guardado_at);
                 setRetomada({ trabajadores: Object.keys(borrador.parches).length, guardadoAt: borrador.guardado_at });
             } else {
                 setAttendance(newAttendance);
@@ -314,8 +322,10 @@ export function useAttendanceData() {
             [workerId]: { ...prev[workerId], ...data }
         }));
         // Al teléfono en el acto (sin esperas: si el sistema cierra la app, no queda nada en el aire).
+        setCambiados(prev => (prev.has(workerId) ? prev : new Set(prev).add(workerId)));
         if (usuarioBorrador && diaBorrador.current) {
             anotarCambio(usuarioBorrador, diaBorrador.current.clave, diaBorrador.current.firma, workerId, data);
+            setCambioEnTelefonoAt(new Date().toISOString());
         }
     };
 
@@ -447,5 +457,6 @@ export function useAttendanceData() {
         hayCambios,
         /** Cambios sin guardar retomados del teléfono (aviso). */
         retomada, setRetomada, descartarCambios, borradorGuardado,
+        cambiados: cambiados.size, cambioEnTelefonoAt,
     };
 }

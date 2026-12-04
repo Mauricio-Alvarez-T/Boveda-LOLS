@@ -106,6 +106,32 @@ el cableado, en `hooks/attendance/useAttendanceData.ts` (anotar al editar, aplic
 - Nunca en la demo de Ayuda (usuario 0) ni en «Ver como». La app no salta sola a Asistencia: los cambios vuelven
   cuando se abre ese mismo día y obra (hoy, al entrar a Asistencia).
 
+### Pasar lista en el celular: pantalla completa y barra de Guardar (2026-12-04)
+
+El dueño eligió la **propuesta A** del lienzo «Pasar lista a pantalla completa» (Design, 04-12): las mismas tarjetas de
+siempre, pero la lista usa todo el teléfono y «Guardar» baja al pulgar. Solo celular (`< md`); el computador no cambia.
+
+- **A ras de borde y todo el alto:** sin el marco de tarjeta ni el pie «N trabajadores»; la columna es `flex-1` (antes
+  una altura calculada que no contaba la franja de pruebas ni las pestañas) y anula el `p-2 pb-12` de `MainLayout`
+  con márgenes negativos (el layout es compartido y no se toca).
+- **Cabecera que se achica:** al bajar la lista (más de 56 px y si sobra lista), la fecha y los contadores pasan a una
+  sola línea («Jue 04-12» + chips); al volver arriba (o tocar la fecha corta) se abre de nuevo. Cambia solo al cruzar
+  el umbral, nunca por cuadro de scroll.
+- **Barra de abajo** (`ui/BarraGuardarMovil.tsx`, lógica con test en `barraGuardar.ts`), dentro de la columna (no tapa
+  la última fila) y sobre la barrita del iPhone (`env(safe-area-inset-bottom)`). **Un solo botón que cambia de oficio**
+  (pedido del dueño): «Guardar» mientras falte —en **rojo** si la lista no está guardada o tiene cambios, regla de
+  Marcos de abajo— y, guardada la lista, **«Enviar por WhatsApp»** (mismo flujo que el botón de arriba). Si se toca
+  otro estado, vuelve a «Guardar». Texto: «N cambios sin guardar · A salvo en este teléfono · HH:MM», «Lista sin
+  guardar · Las «A» son propuestas hasta que guardes», «Lista guardada · En Bóveda · HH:MM». Si el guardado falla:
+  franja ámbar «Sin señal: no se pudo guardar» (solo cuando el servidor no respondió; si rechazó, «No se pudo
+  guardar») + «Reintentar guardar», y dice que los cambios siguen en el teléfono solo si el borrador corre. Día
+  cerrado: «Día cerrado · Solo RR.HH.…» con candado, sin botón; fin de semana / feriado / sin permiso: solo el conteo.
+  Reporte Global: Guardar sin rojo (como arriba), sin WhatsApp.
+- **Header del celular:** el Guardar de arriba se fue a la barra; en su lugar está el **buscador** (antes un botón
+  flotante verde, justo donde ahora va la barra). WhatsApp, filtros y reporte siguen arriba.
+- Es la única franja fija de la pantalla y la eligió el dueño: cambia lo de «sin franjas fijas» de Marcos (27-11) solo
+  en el celular, y solo como barra del botón (el cartel de WhatsApp sigue saliendo solo al tocar WhatsApp sin guardar).
+
 ## Borrado correctivo (goma de borrar) — 2026-08-26
 
 - **Botón goma** en la barra del Registro Diario (junto a Guardar): borra la asistencia
@@ -433,7 +459,8 @@ Regla jefatura 2026-08-17: los pagos SIEMPRE se calculan base 30 — mes de 31 s
   guarde cambie a color verde para que en terreno sepan»): **rojo** si el día no tiene lista guardada (misma regla de
   arriba) o se cambió algo después de guardar; **verde con visto** cuando lo que se ve es lo guardado; **gris con
   candado** («Cerrado») en un día cerrado para esa persona (`diaCerradoPara`). En el computador lleva texto
-  (Guardar / Guardada / Cerrado: al lado está la goma, también roja); en el celular, solo el ícono. Sin obra elegida,
+  (Guardar / Guardada / Cerrado: al lado está la goma, también roja); en el celular el Guardar vive en la barra de
+  abajo de la lista desde el 04-12 (ver «Pasar lista en el celular»). Sin obra elegida,
   cargando, sin trabajadores, fin de semana, feriado o sin `asistencia.guardar`: como siempre. Es el ÚNICO
   recordatorio en la pantalla: Marcos no quiere franjas fijas («para que el cartel no esté todo el tiempo ahí
   molestando»); el cartel solo sale al tocar WhatsApp. Lógica: `estadoBotonGuardar` (`listaGuardada.ts`, con test).

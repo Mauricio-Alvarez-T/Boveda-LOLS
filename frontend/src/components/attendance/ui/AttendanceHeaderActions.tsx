@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Save, MoreHorizontal, FileDown, CalendarRange, CopyPlus, Plus, Building2, Check, Eraser, CircleCheck, Lock } from 'lucide-react';
+import { Save, Search, X, MoreHorizontal, FileDown, CalendarRange, CopyPlus, Plus, Building2, Check, Eraser, CircleCheck, Lock } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { MarcaEstado, type EstadoMarca } from '../../ui/MarcaEstado';
 import type { EstadoBotonGuardar } from '../listaGuardada';
@@ -55,18 +55,26 @@ interface AttendanceHeaderActionsProps {
     reportYear: string;
     setReportMonth: (val: string) => void;
     setReportYear: (val: string) => void;
+    /**
+     * Celular (propuesta A, 2026-12-04): el Guardar baja a la barra de la lista (BarraGuardarMovil) y aquí queda el
+     * buscador, que antes era un botón flotante justo donde ahora está esa barra.
+     */
+    onBuscar?: () => void;
+    buscando?: boolean;
+    hayBusqueda?: boolean;
 }
 
 /**
  * Header actions for the Attendance page.
  *
  * Layout strategy by breakpoint:
- *   - Mobile (<md):    Filtros (+) + Enviar WhatsApp + Guardar (solo iconos).
+ *   - Mobile (<md):    Filtros (+) + Reporte + Enviar WhatsApp + Buscar (solo iconos). Guardar vive en la
+ *                      barra de abajo de la lista (BarraGuardarMovil, 2026-12-04).
  *                      El "+" abre un popover con el selector de empresa.
  *   - Tablet (md-lg):  Overflow "..." menu (holds WhatsApp/Excel/Repeat/Feriado/Empresa) + Save
  *   - Desktop (lg+):   Inline empresa filter + all action buttons + Save
  *
- * El buscador vive en <AttendanceSummaryRow /> para md+ y como FAB en mobile.
+ * El buscador vive en <AttendanceSummaryRow /> para md+ y en este header en mobile.
  */
 export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = ({
     handleShareWhatsApp,
@@ -92,6 +100,9 @@ export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = (
     reportYear,
     setReportMonth,
     setReportYear,
+    onBuscar,
+    buscando = false,
+    hayBusqueda = false,
 }) => {
     const isSaveDisabled = saving || loading || !hasWorkers || !hasPermission('asistencia.guardar') || isFeriado || isWeekend;
     const isRepeatDisabled = repeating || saving || loading || !hasWorkers || !hasPermission('asistencia.guardar') || isFeriado || isWeekend || !repetirDiaAnterior;
@@ -117,7 +128,7 @@ export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = (
     return (
         <div className="flex items-center gap-2">
             {/* ═══════════════════════════════════════════ */}
-            {/*  MOBILE (<md): Filtros (+) + Enviar + Guardar      */}
+            {/*  MOBILE (<md): Filtros (+) + Enviar + Buscar       */}
             {/*  Resto (Excel, Feriado, Repetir) viven en la       */}
             {/*  pestaña "Más" del header de tabs.                 */}
             {/* ═══════════════════════════════════════════ */}
@@ -150,22 +161,18 @@ export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = (
                     <WhatsAppIcon className="h-4 w-4 shrink-0" />
                 </Button>
 
-                <Button
-                    onClick={handleSave}
-                    disabled={isSaveDisabled}
-                    className={cn(
-                        "h-11 w-11 p-0 justify-center rounded-xl bg-brand-primary text-white shadow-md active:scale-95 transition-all flex items-center shrink-0",
-                        colorGuardar,
-                        // El refetch post-guardado pone loading=true: sin esto el botón se
-                        // agrisaría justo mientras dibuja el check.
-                        apagarGuardar && "opacity-40 grayscale pointer-events-none",
-                        (marcandoGuardado || estado === 'cerrado') && "disabled:opacity-100"
-                    )}
-                    title={tituloGuardar}
-                    aria-label={tituloGuardar}
-                >
-                    {iconoGuardar}
-                </Button>
+                {onBuscar && (
+                    <Button
+                        onClick={onBuscar}
+                        variant="outline"
+                        className={cn("relative h-11 w-11 p-0 justify-center rounded-xl shrink-0", buscando && "bg-brand-dark text-white border-brand-dark hover:bg-brand-dark")}
+                        aria-label={buscando ? 'Cerrar búsqueda' : 'Buscar trabajador'}
+                        title={buscando ? 'Cerrar búsqueda' : 'Buscar trabajador'}
+                    >
+                        {buscando ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+                        {!buscando && hayBusqueda && <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card bg-brand-primary" aria-hidden />}
+                    </Button>
+                )}
             </div>
 
             {/* ═══════════════════════════════════════════ */}
