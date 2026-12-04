@@ -2,11 +2,12 @@ import React, { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     CheckSquare, Users, CalendarDays, CalendarRange, ChevronDown,
-    AlertTriangle, FileDown, Search, X, Save, Lock, ClipboardX
+    AlertTriangle, FileDown, Search, X, Save, Lock, ClipboardX, RotateCcw
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 import { Button } from '../ui/Button';
+import { showConfirmToast } from '../../utils/toastUtils';
 import { EmptyState } from '../ui/EmptyState';
 import { TimeStepperInput } from '../ui/TimeStepperInput';
 import { WorkerCalendarModal } from './WorkerCalendarModal';
@@ -42,6 +43,11 @@ import { fueraDePeriodo, periodosDe, tituloFuera } from '../../utils/periodosLab
 import { diaCerradoPara, esDiaPasado, PERMISO_DIAS_DEL_MES, PERMISO_DIAS_PASADOS } from '../../utils/fechaChile';
 import { fmtFechaBarras } from '../../utils/fechas';
 
+const horaCorta = (iso: string): string => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+};
+
 /**
  * Tab "Asistencia Diaria" — contiene toda la funcionalidad original de la
  * página Attendance.tsx antes del refactor a tabs (commit 03c1a7d). Sin
@@ -72,7 +78,8 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
         searchQuery, setSearchQuery, selectedEmpresaId, setSelectedEmpresaId,
         statusFilter, setStatusFilter, alertasFaltas, periodosMap,
         reportMonth, setReportMonth, reportYear, setReportYear, fetchAttendanceInfo,
-        summary, isSaturday, isSunday, registrosGuardados, listaGuardada, hayCambios
+        summary, isSaturday, isSunday, registrosGuardados, listaGuardada, hayCambios,
+        retomada, setRetomada, descartarCambios, borradorGuardado,
     } = attendanceData;
 
     // Día cerrado (Marcos 2026-11-18): un día anterior a hoy (hora de Chile) lo marca o corrige RR.HH.
@@ -93,7 +100,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
     );
 
     const { handleSave, saving, saveStatus, toggleFeriado, repetirDiaAnterior, repeating } = useAttendanceActions({
-        date, workers, attendance, feriadoActual, fetchAttendanceInfo, updateAttendance
+        date, workers, attendance, feriadoActual, fetchAttendanceInfo, updateAttendance, alGuardar: borradorGuardado,
     });
 
     const { handleExportExcel, handleShareWhatsApp } = useAttendanceExport({
@@ -448,6 +455,27 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                         {/* Obra «en preparación» que ya tiene gente: nadie pasó la primera lista (Marcos 2026-11-20). */}
                         {selectedObra && (
                             <AvisoObraEnPreparacion key={`prep-${selectedObra.id}`} obraId={selectedObra.id} obraNombre={selectedObra.nombre} />
+                        )}
+                        {/* Cambios sin guardar retomados del teléfono (borradorLista.ts): mismo aviso que «Nueva solicitud». */}
+                        {retomada && (
+                            <div role="status" className="rounded-2xl bg-brand-primary/10 px-4 py-3 flex flex-col gap-2.5 shrink-0">
+                                <div className="flex items-start gap-2.5">
+                                    <RotateCcw className="h-5 w-5 shrink-0 text-brand-primary mt-0.5" />
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-bold text-brand-dark">Retomamos la lista donde quedó</p>
+                                        <p className="text-caption text-muted-foreground">
+                                            {retomada.trabajadores === 1 ? '1 trabajador cambiado' : `${retomada.trabajadores} trabajadores cambiados`}{horaCorta(retomada.guardadoAt) ? `, guardada en este teléfono a las ${horaCorta(retomada.guardadoAt)}` : ''}. Falta tocar «Guardar».
+                                        </p>
+                                    </div>
+                                </div>
+                                <div className="flex flex-wrap justify-end gap-2">
+                                    <Button variant="outline" size="sm" onClick={() => showConfirmToast({
+                                        message: '¿Descartar los cambios sin guardar y volver a lo que hay en Bóveda?', confirmLabel: 'Descartar', cancelLabel: 'No',
+                                        onConfirm: () => descartarCambios(),
+                                    })}>Descartar cambios</Button>
+                                    <Button size="sm" onClick={() => setRetomada(null)}>Entendido</Button>
+                                </div>
+                            </div>
                         )}
                         {/* initial={false}: el aviso de día no laboral está al entrar, sin animarse (solo al cambiar de fecha). */}
                         <AnimatePresence initial={false}>

@@ -14,6 +14,8 @@ interface UseAttendanceActionsProps {
     feriadoActual: Feriado | null;
     fetchAttendanceInfo: () => Promise<void>;
     updateAttendance?: (workerId: number, data: Partial<Asistencia>) => void;
+    /** Bóveda confirmó el guardado de ese día (borra el borrador del teléfono). */
+    alGuardar?: (obraId: number | null, fecha: string) => void;
 }
 
 type EstadoGuardado = 'idle' | 'cargando' | 'listo' | 'fallo';
@@ -24,7 +26,8 @@ export function useAttendanceActions({
     attendance,
     feriadoActual,
     fetchAttendanceInfo,
-    updateAttendance
+    updateAttendance,
+    alGuardar,
 }: UseAttendanceActionsProps) {
     const { selectedObra } = useObra();
     const { hasPermission } = useAuth();
@@ -89,6 +92,7 @@ export function useAttendanceActions({
             };
 
             await api.post(`/asistencias/bulk/${globalObraId}`, payload);
+            alGuardar?.(contexto.obraId, contexto.fecha);
             toast.success('Asistencia guardada correctamente');
             window.dispatchEvent(new Event(EVENTO_ASISTENCIA_GUARDADA));
             setUltimoGuardado({ estado: 'listo', ...contexto });
@@ -105,7 +109,7 @@ export function useAttendanceActions({
         } finally {
             setSaving(false);
         }
-    }, [fetchAttendanceInfo, hasPermission]);
+    }, [fetchAttendanceInfo, hasPermission, alGuardar]);
 
     const toggleFeriado = useCallback(async () => {
         const { selectedObra: currentObra, feriadoActual: currentFeriado, date: currentDate } = latestData.current;

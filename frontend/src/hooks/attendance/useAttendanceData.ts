@@ -9,6 +9,7 @@ import type { ApiResponse } from '../../types';
 import { indexar, tokenizar, coincide } from '../../utils/busquedaTrabajadores';
 import { fueraDePeriodo, periodosDe } from '../../utils/periodosLaborales';
 import { listaGuardada as listaGuardadaDelDia } from '../../components/attendance/listaGuardada';
+import { anotarCambio, aplicarParches, borrarLista, claveDia, firmaDia, leerLista } from '../../components/attendance/borradorLista';
 
 export type AlertaFalta = { trabajador_id: number; total_faltas: number; alertas: { tipo: string; mensaje: string }[] };
 
@@ -18,8 +19,15 @@ export type AlertaFalta = { trabajador_id: number; total_faltas: number; alertas
 
 export function useAttendanceData() {
     const { selectedObra } = useObra();
-    const { hasPermission } = useAuth();
+    const { hasPermission, user, verComo } = useAuth();
     const [searchParams, setSearchParams] = useSearchParams();
+    // Borrador de la lista en el teléfono (components/attendance/borradorLista.ts): nunca en la demo de Ayuda
+    // (usuario 0) ni en «Ver como».
+    const usuarioBorrador = user?.id && user.id > 0 && !verComo ? user.id : null;
+    // El día cargado (obra + fecha) y la huella de lo que había en Bóveda al cargarlo: contra eso se anotan los cambios.
+    const diaBorrador = useRef<{ clave: string; firma: string } | null>(null);
+    // Aviso «Retomamos la lista donde quedó».
+    const [retomada, setRetomada] = useState<{ trabajadores: number; guardadoAt: string } | null>(null);
 
     // ?fecha=YYYY-MM-DD abre ese día (desde el Inicio: «Pasar la lista» de una obra que no la pasó, 2026-11-18).
     // Solo un día pasado o de hoy; si no, el de hoy como siempre.
@@ -147,6 +155,8 @@ export function useAttendanceData() {
         abortRef.current = controller;
 
         setLoading(true);
+        // Mientras carga otro día no se anota nada (sería contra la huella del anterior).
+        diaBorrador.current = null;
         try {
             const globalObraId = isGlobal ? 'ALL' : selectedObra.id;
 
@@ -233,7 +243,20 @@ export function useAttendanceData() {
             workerList = [...workerList, ...transferredWorkers];
 
             setWorkers(workerList);
-            setAttendance(newAttendance);
+            // Cambios sin guardar de este mismo día que quedaron en el teléfono (la app se cerró, se recargó o no hubo
+            // señal al guardar): se aplican solo si lo que hay en Bóveda es lo mismo que cuando se hicieron.
+            const clave = claveDia(isGlobal ? null : selectedObra.id, date);
+            const firma = firmaDia(existing, workerList.map(w => w.id));
+            diaBorrador.current = { clave, firma };
+            const borrador = usuarioBorrador ? leerLista(usuarioBorrador, clave, firma, workerList.map(w => w.id)) : null;
+            if (borrador) {
+                setAttendance(aplicarParches(newAttendance, borrador.parches));
+                setHayCambios(true);
+                setRetomada({ trabajadores: Object.keys(borrador.parches).length, guardadoAt: borrador.guardado_at });
+            } else {
+                setAttendance(newAttendance);
+                setRetomada(null);
+            }
 
             // Períodos del día (solo con obra seleccionada; el endpoint requiere obra_id).
             // Reusa el mismo endpoint que el export. Enriquece las filas con rango V/LM/etc.
@@ -274,7 +297,7 @@ export function useAttendanceData() {
             // (un request cancelado no debe apagar el de su reemplazo).
             if (abortRef.current === controller) setLoading(false);
         }
-    }, [selectedObra, date, defaultEstado, hasPermission]);
+    }, [selectedObra, date, defaultEstado, hasPermission, usuarioBorrador]);
 
     useEffect(() => {
         if (defaultEstado && (selectedObra || hasPermission('asistencia.tomar.global'))) {
@@ -290,6 +313,23 @@ export function useAttendanceData() {
             ...prev,
             [workerId]: { ...prev[workerId], ...data }
         }));
+        // Al teléfono en el acto (sin esperas: si el sistema cierra la app, no queda nada en el aire).
+        if (usuarioBorrador && diaBorrador.current) {
+            anotarCambio(usuarioBorrador, diaBorrador.current.clave, diaBorrador.current.firma, workerId, data);
+        }
+    };
+
+    /** Bóveda confirmó el «Guardar» de ese día: los cambios del teléfono ya no hacen falta. */
+    const borradorGuardado = useCallback((obraId: number | null, fecha: string) => {
+        if (usuarioBorrador) borrarLista(usuarioBorrador, claveDia(obraId, fecha));
+        setRetomada(null);
+    }, [usuarioBorrador]);
+
+    /** «Descartar cambios»: borra lo guardado en el teléfono y vuelve a lo que hay en Bóveda. */
+    const descartarCambios = () => {
+        if (usuarioBorrador && diaBorrador.current) borrarLista(usuarioBorrador, diaBorrador.current.clave);
+        setRetomada(null);
+        fetchAttendanceInfo();
     };
 
     const navigateDate = (offset: number) => {
@@ -405,5 +445,7 @@ export function useAttendanceData() {
         listaGuardada,
         /** Se cambió algo en la pantalla desde la última carga (sin guardar todavía). */
         hayCambios,
+        /** Cambios sin guardar retomados del teléfono (aviso). */
+        retomada, setRetomada, descartarCambios, borradorGuardado,
     };
 }
