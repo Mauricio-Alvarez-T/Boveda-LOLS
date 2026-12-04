@@ -42,7 +42,8 @@ export const BarraGuardarMovil: React.FC<BarraGuardarMovilProps> = ({ barra, sin
     const guardada = barra.tipo === 'guardada';
     return (
         <div className={cn(pie, 'flex items-center gap-3 border-border bg-card')}>
-            {guardada && <CircleCheck className="h-5 w-5 shrink-0 text-brand-primary" aria-hidden />}
+            {/* En 360 px el visto no cabe junto a «Lista guardada» y el botón de WhatsApp: el texto manda. */}
+            {guardada && <CircleCheck className="h-5 w-5 shrink-0 text-brand-primary max-[379px]:hidden" aria-hidden />}
             {barra.tipo === 'info' && barra.candado && <Lock className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />}
             <div className="min-w-0 flex-1" aria-live="polite">
                 <p className={cn('truncate text-sm font-bold', guardada ? 'text-brand-primary' : 'text-foreground')}>{barra.titulo}</p>
@@ -61,7 +62,7 @@ export const BarraGuardarMovil: React.FC<BarraGuardarMovilProps> = ({ barra, sin
                 </Button>
             )}
             {guardada && barra.whatsapp && (
-                <Button onClick={onWhatsApp} className="h-12 shrink-0 rounded-full px-4 text-base font-bold" leftIcon={<WhatsAppIcon className="h-5 w-5" />}>
+                <Button onClick={onWhatsApp} className="h-12 shrink-0 rounded-full px-4 text-sm font-bold" leftIcon={<WhatsAppIcon className="h-4 w-4" />}>
                     Enviar por WhatsApp
                 </Button>
             )}
