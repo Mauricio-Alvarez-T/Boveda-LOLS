@@ -26,6 +26,7 @@ import { antiguedad, porcentajeDocs, terminoContrato, type TerminoContrato } fro
 import { esDocDePeriodoAnterior, inicioDocsPeriodoActual, type PeriodoLaboral } from '../../utils/periodosLaborales';
 import { useAuth } from '../../context/AuthContext';
 import { SeccionVacaciones } from '../vacaciones/SeccionVacaciones';
+import { useArrastreHoja } from '../../hooks/useArrastreHoja';
 import type { Trabajador, EstadoAsistencia } from '../../types/entities';
 
 /** Color del aviso bajo la fecha de término: rojo vencido, ámbar en 30 días o menos, gris si falta. */
@@ -133,6 +134,7 @@ interface WorkerQuickViewProps {
 const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
     workerId, onClose, onEditWorker, onViewDocuments, onViewAttendance, onUpdate, onVerMetricas
 }) => {
+    const arrastre = useArrastreHoja();
     const [worker, setWorker] = useState<WorkerData | null>(null);
     const [resumen, setResumen] = useState<ResumenData | null>(null);
     const [docs, setDocs] = useState<DocInfo[]>([]);
@@ -278,6 +280,8 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                         {/* Panel */}
                         <motion.div
                             drag={isMobile ? "y" : false}
+                            dragListener={false}
+                            dragControls={arrastre.controls}
                             dragConstraints={{ top: 0 }}
                             dragElastic={0.1}
                             onDragEnd={(_, info) => {
@@ -296,9 +300,9 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                                     : "inset-y-0 right-0 w-[440px] xl:w-[500px] rounded-l-3xl"
                             )}
                         >
-                            {/* Mobile Drag Handle */}
+                            {/* Barrita + cabecera: lo único que arrastra la hoja en el celular (useArrastreHoja); tocarla no cierra. */}
                             {isMobile && (
-                                <div className="pt-3 pb-1 flex justify-center shrink-0" onClick={onClose}>
+                                <div className="pt-3 pb-1 flex justify-center shrink-0 touch-none" onPointerDown={arrastre.empezar} aria-hidden="true">
                                     <div className="w-12 h-1.5 rounded-full bg-muted mb-1" />
                                 </div>
                             )}
@@ -307,7 +311,7 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                                 // Silueta de la ficha: misma cabecera (identidad, acciones, pestañas en «Resumen») y las
                                 // secciones del resumen con sus títulos de verdad. Cerrar sigue disponible.
                                 <div className="flex min-h-0 flex-1 flex-col">
-                                    <div className={cn('shrink-0 border-b border-border px-5 pt-4', isMobile && 'rounded-t-[32px] pt-2')}>
+                                    <div className={cn('shrink-0 border-b border-border px-5 pt-4', isMobile && 'rounded-t-[32px] pt-2 touch-none')} onPointerDown={isMobile ? arrastre.empezar : undefined}>
                                         <div className="flex items-start gap-3">
                                             <Skeleton className="h-12 w-12 shrink-0 rounded-2xl" />
                                             <div className="min-w-0 flex-1 space-y-2 pt-0.5" aria-hidden="true">
@@ -368,7 +372,7 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                                 </div>
                             ) : worker ? (<>
                                 {/* ── Cabecera fija: identidad + acciones + pestañas ── */}
-                                <div className={cn('shrink-0 border-b border-border px-5 pt-4', isMobile && 'rounded-t-[32px] pt-2')}>
+                                <div className={cn('shrink-0 border-b border-border px-5 pt-4', isMobile && 'rounded-t-[32px] pt-2 touch-none')} onPointerDown={isMobile ? arrastre.empezar : undefined}>
                                     <div className="flex items-start gap-3">
                                         <div className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-lg font-bold',
                                             worker.activo ? 'bg-brand-primary text-white' : 'bg-muted text-muted-foreground')}>

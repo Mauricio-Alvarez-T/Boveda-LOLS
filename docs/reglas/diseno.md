@@ -347,6 +347,15 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
       Nada de librerías de fuzzy: sobre un RUT, dos dígitos distintos están a una edición de distancia.
 
     Por encima de ~2.000 registros esto deja de aplicar y hay que volver al servidor con paginación.
+14. **La hoja inferior del celular se arrastra SOLO desde su barrita y su cabecera (dueño 2026-12-04).**
+    Antes toda la hoja era arrastrable: al bajar por una lista larga, el dedo la cerraba y se perdía lo
+    escrito (un jefe de obra perdió así listas de ~50 materiales). Ahora el cuerpo solo hace scroll
+    (`overscroll-contain`, no arrastra a la hoja ni recarga la página), tocar la barrita ya no cierra
+    (se cierra con la X, el fondo o arrastrando la barrita/cabecera) y los botones de la cabecera se tocan,
+    no arrastran. Una sola implementación: `hooks/useArrastreHoja.ts` (`dragListener={false}` +
+    `dragControls`, y `onPointerDown` + `touch-none` en la barrita y la cabecera). La usan `ui/Modal.tsx`
+    (todas las ventanas en el celular), la ficha rápida del trabajador y la hoja de filtros de Gestiones.
+    Una hoja nueva usa el hook; nunca `drag="y"` a secas sobre la hoja entera.
 
 ---
 
