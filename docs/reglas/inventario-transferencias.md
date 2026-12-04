@@ -537,7 +537,36 @@ reseteaba al cerrar. De tres propuestas eligió la B.
   para que un borrador que no pueda abrirse no deje a nadie dando vueltas) y, si se entra por Inventario, la página lo
   abre (`debeRetomar`). Si el usuario salió a propósito, la lista espera a que vuelva a tocar «Pedir».
 - No cubre seguir en otro teléfono o en el computador (eso era la propuesta C, borradores en el servidor).
-- El resto de las hojas inferiores del celular (`ui/Modal.tsx`) no cambió: se siguen cerrando al arrastrar.
+- Las demás hojas inferiores del celular se arreglaron después el mismo día: se arrastran solo desde la barrita y la
+  cabecera (`hooks/useArrastreHoja.ts`, regla `diseno.md` §8.14).
+
+## «Registrar entrega»: borrador del conteo en el teléfono (2026-12-04)
+
+Mismo pedido que la sección anterior: quien recibe cuenta ítem por ítem lo que bajó del camión y, si la app se cerraba
+(llamada, el sistema la mata, recarga, «Volver»), perdía el conteo. Solo el formulario por ítem (`RecibirForm`, flujo
+de catálogo); el de «Solicitud de materiales» (`MaterialesRecepcionPanel`) tiene un solo campo de texto y no lo usa.
+
+- **Dónde:** `localStorage`, un mapa por usuario (`boveda.recepcion.borradores.<userId>`) con una entrada por
+  solicitud. Como mucho 10 solicitudes; las más antiguas y las vencidas (7 días) se descartan al guardar. Lógica pura
+  en `components/inventario/transferencia-detail/borradorRecepcion.ts` (con test); el cableado, en
+  `hooks/inventario/useTransferenciaDetail.ts`.
+- **Cuándo se escribe:** en cada edición (stepper, «todo»/«nada», personalizados, «entrega final»), nunca en un
+  efecto: así no se guarda el conteo de una solicitud con el id de otra ni las cantidades que quedan tras un viaje.
+  Solo se guarda lo que **difiere de lo prellenado** (el pendiente de cada ítem); igual a lo prellenado se borra.
+- **Un borrador viejo es peor que ninguno.** Estas cantidades mueven stock y dejan diferencias que quien recibe no
+  puede corregir después. Cada cantidad se guarda junto al **pendiente** contra el que se escribió; al leer, si
+  cambiaron los ítems, los personalizados o algún pendiente (otro viaje registrado desde otro teléfono, el aprobador
+  cambió algo), se descarta **entero**, sin mezclar. Se alinea por `item_id`, no por posición.
+- **Al abrir «Registrar entrega»** se carga el conteo guardado (si hay) o lo pendiente de hoy, con el aviso «Retomamos
+  la entrega donde quedó · N ítems cambiados, guardada a las HH:MM» y «Empezar de cero» (pide confirmar). Abrir
+  siempre recalcula desde lo pendiente: antes, tras registrar un viaje parcial, el formulario reabría con las
+  cantidades del viaje anterior.
+- **Si la app se cerró con el formulario en pantalla** (marca `abierta`), al volver a esa solicitud (la URL lleva
+  `&id=`) el formulario se abre solo, con lo contado. «Cancelar» lo cierra a propósito: el conteo queda y espera a que
+  se vuelva a tocar «Registrar entrega».
+- **Se borra** cuando Bóveda confirma el viaje (parcial o total), con «Empezar de cero» o al vencer.
+- **No se guarda:** la foto (un archivo no cabe; el aviso lo dice). Nunca en las demos de Ayuda (`userId` 0) ni en
+  «Ver como». No cubre seguir en otro teléfono.
 
 ## Discrepancias
 
