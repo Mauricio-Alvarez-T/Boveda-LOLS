@@ -1996,6 +1996,8 @@ const transferenciaService = {
     },
 
     async getById(id) {
+        // faltante_codigo / faltante_de_codigo: vínculo con la solicitud de faltante (aprobación parcial).
+        // La recepción avisa que lo no enviado va en esa otra TRF (no registrarlo aquí → evita doble conteo).
         const [rows] = await db.query(`
             SELECT t.*,
                    oo.nombre as origen_obra_nombre, ob.nombre as origen_bodega_nombre,
@@ -2005,8 +2007,6 @@ const transferenciaService = {
                    us.nombre as solicitante_nombre, ua.nombre as aprobador_nombre,
                    ur.nombre as receptor_nombre,
                    urj.nombre as rechazado_por_nombre, uca.nombre as cancelado_por_nombre,
-                   -- Vínculo con la solicitud de faltante (aprobación parcial): la recepción avisa que lo
-                   -- no enviado va en esa otra TRF (no registrarlo aquí → evita doble conteo).
                    (SELECT f.codigo FROM transferencias f
                      WHERE f.es_faltante_de_id = t.id AND f.activo = 1 ORDER BY f.id LIMIT 1) AS faltante_codigo,
                    (SELECT o2.codigo FROM transferencias o2 WHERE o2.id = t.es_faltante_de_id) AS faltante_de_codigo
@@ -2542,14 +2542,14 @@ const transferenciaService = {
 
         if (!trfRows.length) return { data: [], total: 0, page, limit };
 
-        // 2. Traer todas las discrepancias de esas transferencias
+        // 2. Traer todas las discrepancias de esas transferencias. faltante_codigo / faltante_cantidad:
+        // solicitud de faltante VIVA del mismo ítem (aprobación parcial). Si lo declarado de más es parte
+        // de eso, aprobar esta diferencia lo contaría dos veces; la pantalla lo advierte.
         const trfIds = trfRows.map(r => r.id);
         const [discRows] = await db.query(`
             SELECT d.*, i.descripcion as item_descripcion, i.nro_item, i.unidad,
                    ru.nombre as resuelto_por_nombre,
                    rp.nombre as reportado_por_nombre,
-                   -- Solicitud de faltante VIVA del mismo ítem (aprobación parcial): si lo declarado de más
-                   -- es parte de eso, aprobar esta diferencia lo contaría dos veces. La pantalla lo advierte.
                    (SELECT f.codigo FROM transferencias f
                       JOIN transferencia_items fi ON fi.transferencia_id = f.id AND fi.item_id = d.item_id
                      WHERE f.es_faltante_de_id = d.transferencia_id AND f.activo = 1
