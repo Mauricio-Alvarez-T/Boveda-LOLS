@@ -6,6 +6,7 @@ import api from '../../services/api';
 import type { Trabajador, Asistencia, Feriado } from '../../types/entities';
 import { fueraDePeriodo, periodosDe } from '../../utils/periodosLaborales';
 import { EVENTO_ASISTENCIA_GUARDADA } from '../usePasarLista';
+import { motivoFallo, type FalloGuardar } from '../../components/attendance/barraGuardar';
 
 interface UseAttendanceActionsProps {
     date: string;
@@ -19,6 +20,8 @@ interface UseAttendanceActionsProps {
 }
 
 type EstadoGuardado = 'idle' | 'cargando' | 'listo' | 'fallo';
+
+const horaAhora = () => new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 export function useAttendanceActions({
     date,
@@ -42,6 +45,14 @@ export function useAttendanceActions({
     );
     const saveStatus: EstadoGuardado =
         ultimoGuardado.fecha === date && ultimoGuardado.obraId === (selectedObra?.id ?? null) ? ultimoGuardado.estado : 'idle';
+    // Para la barra de abajo del celular (barraGuardar.ts): por qué falló el último Guardar (queda hasta el siguiente
+    // intento, no se apaga solo como `saveStatus`) y a qué hora se guardó. Atado a la fecha y obra, igual que arriba.
+    const [resultado, setResultado] = useState<{ fecha: string; obraId: number | null; fallo: FalloGuardar; hora: string | null }>(
+        { fecha: '', obraId: null, fallo: null, hora: null }
+    );
+    const mismoDia = resultado.fecha === date && resultado.obraId === (selectedObra?.id ?? null);
+    const falloGuardar: FalloGuardar = mismoDia ? resultado.fallo : null;
+    const horaGuardada = mismoDia ? resultado.hora : null;
     const statusTimer = useRef<number | null>(null);
     useEffect(() => () => {
         if (statusTimer.current) window.clearTimeout(statusTimer.current);
@@ -67,6 +78,7 @@ export function useAttendanceActions({
         const contexto = { fecha: currentDate, obraId: currentObra?.id ?? null };
         setSaving(true);
         setUltimoGuardado({ estado: 'cargando', ...contexto });
+        setResultado(r => ({ ...contexto, fallo: null, hora: r.fecha === contexto.fecha && r.obraId === contexto.obraId ? r.hora : null }));
         try {
             const validWorkers = currentWorkers.filter(w => {
                 // Reingreso (mig 152): dentro de algún período laboral (no en el hueco entre períodos).
@@ -96,6 +108,7 @@ export function useAttendanceActions({
             toast.success('Asistencia guardada correctamente');
             window.dispatchEvent(new Event(EVENTO_ASISTENCIA_GUARDADA));
             setUltimoGuardado({ estado: 'listo', ...contexto });
+            setResultado({ ...contexto, fallo: null, hora: horaAhora() });
             statusTimer.current = window.setTimeout(() => setUltimoGuardado(u => ({ ...u, estado: 'idle' })), 1600);
             fetchAttendanceInfo();
             return true;
@@ -104,6 +117,7 @@ export function useAttendanceActions({
             // El servidor explica los rechazos con sentido (p. ej. «Este día ya cerró…», 2026-11-18).
             toast.error((error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Error al guardar la asistencia');
             setUltimoGuardado({ estado: 'fallo', ...contexto });
+            setResultado(r => ({ ...contexto, fallo: motivoFallo(error), hora: r.fecha === contexto.fecha && r.obraId === contexto.obraId ? r.hora : null }));
             statusTimer.current = window.setTimeout(() => setUltimoGuardado(u => ({ ...u, estado: 'idle' })), 2500);
             return false;
         } finally {
@@ -246,6 +260,8 @@ export function useAttendanceActions({
     return {
         saving,
         saveStatus,
+        falloGuardar,
+        horaGuardada,
         handleSave,
         toggleFeriado,
         repetirDiaAnterior,

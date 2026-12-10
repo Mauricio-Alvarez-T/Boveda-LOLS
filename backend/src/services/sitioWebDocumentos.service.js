@@ -127,8 +127,10 @@ async function guardar(conn, { clave, updated_at: version, cambios }, { userId, 
         // Una foto del sitio (medio, bloque 3a) se sube y se aprueba: su valor lo escribe la publicación, nunca un PUT.
         const enMedio = esquemaJson.mediosDe(s).some(m => c.ruta === m.puntero || String(c.ruta).startsWith(`${m.puntero}/`));
         if (enMedio) throw err(400, 'Las fotos del sitio se cambian subiendo una foto y aprobándola, no escribiendo el campo.', { code: 'SITIO_WEB_CAMPO_DESCONOCIDO' });
-        // Un campo es una hoja: texto, número, sí/no o (bloque 4) una LISTA de textos entera. Nunca un objeto ni una tupla.
-        const esLista = !!nodo && nodo.esquema.type === 'array' && !nodo.esquema.prefixItems && nodo.esquema.items && nodo.esquema.items.type === 'string';
+        // Un campo es una hoja: texto, número, sí/no, (bloque 4) una LISTA de textos entera o (bloque 6) una LISTA DE
+        // OBJETOS entera (las secciones de la privacidad). Nunca un objeto suelto ni una tupla.
+        const esLista = !!nodo && nodo.esquema.type === 'array' && !nodo.esquema.prefixItems && nodo.esquema.items
+            && (nodo.esquema.items.type === 'string' || nodo.esquema.items.type === 'object');
         if (!nodo || nodo.esquema.type === 'object' || (nodo.esquema.type === 'array' && !esLista)) {
             throw err(400, `«${clave}» no tiene un campo ${String(c.ruta).slice(0, 80)}.`, { code: 'SITIO_WEB_CAMPO_DESCONOCIDO' });
         }

@@ -5,3 +5,6 @@
 # Copias byte a byte de src/content/obras de lols.cl (que va en LF): el test de ida y vuelta
 # las compara con lo que serializa la Bóveda, así que un checkout en Windows no puede pasarlas a CRLF.
 backend/tests/fixtures/sitio-web/** text eol=lf
+
+# Videos de prueba del bloque 6: binarios (la regla de arriba los pasaría a LF y los rompería).
+backend/tests/fixtures/sitio-web/**/*.mp4 binary

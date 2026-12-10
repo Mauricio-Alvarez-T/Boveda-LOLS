@@ -11,7 +11,7 @@ import { Select } from '../../ui/Select';
 import { Skeleton } from '../../ui/Skeleton';
 import { codigoError, mensajeError } from '../sitioWebConfig';
 import { fmtFecha } from '../../../utils/format';
-import { camposDe, cambiosEntre, escribir, leer, pendientesDe, problemaDe, type CampoTexto, type EsquemaJson, type Valor } from './reglasTextos';
+import { camposDe, cambiosEntre, elementoVacio, escribir, leer, pendientesDe, problemaDe, type CampoTexto, type EsquemaJson, type Objeto, type Valor } from './reglasTextos';
 import { ImportarTextosModal } from './ImportarTextosModal';
 import { CampoMedio } from './CampoMedio';
 import { useMediosSitio, type MediosSitio } from './useMediosSitio';
@@ -192,7 +192,8 @@ export const Campo: React.FC<{ campo: CampoTexto; valor: Valor | undefined; bloq
     const problema = problemaDe(c, valor);
     const etiqueta = c.admin ? `${c.titulo} 🔒` : c.titulo;
     const ayuda = c.admin && bloqueado ? 'Lo cambia quien tiene «Datos legales y de contacto del sitio».' : c.ayuda;
-    if (c.tipo === 'lista') return <CampoLista campo={c} valor={Array.isArray(valor) ? valor : []} bloqueado={bloqueado} ayuda={ayuda} problema={problema} onChange={onChange} />;
+    if (c.tipo === 'lista') return <CampoLista campo={c} valor={Array.isArray(valor) ? (valor as string[]) : []} bloqueado={bloqueado} ayuda={ayuda} problema={problema} onChange={onChange} />;
+    if (c.tipo === 'objetos') return <CampoObjetos campo={c} valor={Array.isArray(valor) ? (valor as Objeto[]) : []} bloqueado={bloqueado} ayuda={ayuda} problema={problema} onChange={onChange} />;
     if (c.tipo === 'booleano') {
         return (
             <label className="flex items-start gap-2 rounded-xl border border-border px-3 py-2 text-sm">
@@ -235,6 +236,7 @@ const CampoLista: React.FC<{ campo: CampoTexto; valor: string[]; bloqueado: bool
     const mover = (i: number, d: -1 | 1) => { const n = [...valor]; [n[i], n[i + d]] = [n[i + d], n[i]]; onChange(n); };
     const lleno = c.maxItems !== undefined && valor.length >= c.maxItems;
     const minimo = c.minItems !== undefined && valor.length <= c.minItems;
+    const largo = (c.max ?? 0) > 200;
     return (
         <div className="flex flex-col gap-2 md:col-span-2">
             <span className="ml-0.5 text-sm font-medium text-muted-foreground">{c.titulo}</span>
@@ -242,8 +244,15 @@ const CampoLista: React.FC<{ campo: CampoTexto; valor: string[]; bloqueado: bool
                 {valor.map((t, i) => (
                     <li key={i} className="flex items-center gap-1.5">
                         <span className="w-5 shrink-0 text-right text-caption tabular-nums text-muted-foreground">{i + 1}</span>
-                        <input value={t} disabled={bloqueado} maxLength={c.max} onChange={e => cambiar(i, e.target.value)} aria-label={`${c.titulo}, ítem ${i + 1}`}
-                            className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm text-brand-dark disabled:opacity-60" />
+                        {largo ? (
+                            // Un párrafo (bloque 6): varias líneas a la vista, pero el valor sigue siendo UNA línea (sin saltos).
+                            <textarea value={t} disabled={bloqueado} maxLength={c.max} rows={4} onChange={e => cambiar(i, e.target.value.replace(/[\r\n]+/g, ' '))}
+                                aria-label={`${c.titulo}, ítem ${i + 1}`}
+                                className="min-w-0 flex-1 resize-y rounded-xl border border-border bg-background px-3 py-2 text-sm text-brand-dark disabled:opacity-60" />
+                        ) : (
+                            <input value={t} disabled={bloqueado} maxLength={c.max} onChange={e => cambiar(i, e.target.value)} aria-label={`${c.titulo}, ítem ${i + 1}`}
+                                className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-sm text-brand-dark disabled:opacity-60" />
+                        )}
                         {!bloqueado && (
                             <>
                                 <IconButton icon={<ArrowUp className="h-4 w-4" />} aria-label="Subir" onClick={() => mover(i, -1)} disabled={i === 0} />
@@ -256,7 +265,51 @@ const CampoLista: React.FC<{ campo: CampoTexto; valor: string[]; bloqueado: bool
             </ol>
             {!bloqueado && (
                 <Button variant="ghost" size="sm" className="self-start" disabled={lleno} onClick={() => onChange([...valor, ''])} leftIcon={<Plus className="h-4 w-4" />}>
-                    Agregar ítem
+                    {largo ? 'Agregar párrafo' : 'Agregar ítem'}
+                </Button>
+            )}
+            {problema ? <p className="text-caption text-destructive">{problema}</p> : ayuda && <p className="text-caption text-muted-foreground">{ayuda}</p>}
+        </div>
+    );
+};
+
+/**
+ * Una lista de objetos (bloque 6: las secciones de la política de privacidad): cada elemento en su tarjeta con sus
+ * campos (título y párrafos), subir, bajar y quitar, y «Agregar sección» hasta el máximo del contrato. En el sitio el
+ * título de cada elemento también se escribe en el lugar.
+ */
+const CampoObjetos: React.FC<{ campo: CampoTexto; valor: Objeto[]; bloqueado: boolean; ayuda?: string; problema: string | null; onChange: (v: Valor) => void }> = ({ campo: c, valor, bloqueado, ayuda, problema, onChange }) => {
+    const mover = (i: number, d: -1 | 1) => { const n = [...valor]; [n[i], n[i + d]] = [n[i + d], n[i]]; onChange(n); };
+    const lleno = c.maxItems !== undefined && valor.length >= c.maxItems;
+    const minimo = c.minItems !== undefined && valor.length <= c.minItems;
+    const nombre = c.tituloItem || 'Elemento';
+    return (
+        <div className="flex flex-col gap-3 md:col-span-2">
+            <span className="ml-0.5 text-sm font-medium text-muted-foreground">{c.titulo}{c.admin && <Lock className="ml-1 inline h-3 w-3" />}</span>
+            <ol className="flex flex-col gap-3">
+                {valor.map((item, i) => (
+                    <li key={i} className="flex flex-col gap-3 rounded-xl border border-border p-3">
+                        <div className="flex items-center gap-1.5">
+                            <span className="mr-auto text-sm font-semibold text-brand-dark">{nombre} {i + 1}</span>
+                            {!bloqueado && (
+                                <>
+                                    <IconButton icon={<ArrowUp className="h-4 w-4" />} aria-label={`Subir ${nombre.toLowerCase()} ${i + 1}`} onClick={() => mover(i, -1)} disabled={i === 0} />
+                                    <IconButton icon={<ArrowDown className="h-4 w-4" />} aria-label={`Bajar ${nombre.toLowerCase()} ${i + 1}`} onClick={() => mover(i, 1)} disabled={i === valor.length - 1} />
+                                    <IconButton icon={<X className="h-4 w-4" />} variant="danger" aria-label={`Quitar ${nombre.toLowerCase()} ${i + 1}`}
+                                        onClick={() => onChange(valor.filter((_, k) => k !== i))} disabled={minimo} />
+                                </>
+                            )}
+                        </div>
+                        {(c.subcampos || []).map(sc => (
+                            <Campo key={sc.puntero} campo={sc} valor={leer(item, sc.puntero)} bloqueado={bloqueado}
+                                onChange={v => onChange(valor.map((x, k) => (k === i ? escribir(x, sc.puntero, v) : x)))} />
+                        ))}
+                    </li>
+                ))}
+            </ol>
+            {!bloqueado && (
+                <Button variant="ghost" size="sm" className="self-start" disabled={lleno} onClick={() => onChange([...valor, elementoVacio(c)])} leftIcon={<Plus className="h-4 w-4" />}>
+                    Agregar {nombre.toLowerCase()}
                 </Button>
             )}
             {problema ? <p className="text-caption text-destructive">{problema}</p> : ayuda && <p className="text-caption text-muted-foreground">{ayuda}</p>}

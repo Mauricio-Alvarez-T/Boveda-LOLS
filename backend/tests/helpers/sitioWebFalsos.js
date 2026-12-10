@@ -126,7 +126,7 @@ const DEFAULTS = {
     sitio_documentos: () => ({ faltantes_json: null, esquema_sha: null, publicado_hash: null, publicado_json: null, publicado_at: null, actualizado_por: null, created_at: new Date(), updated_at: new Date() }),
     sitio_web_esquema: () => ({ commit_sha: null, usuario_id: null, created_at: new Date() }),
     sitio_medios: () => ({
-        alt: null, subido_por: null, sin_personas_confirmado: false, confirmado_por: null, confirmado_at: null, aprobada_por: null,
+        tipo: 'foto', duracion_ms: null, alt: null, subido_por: null, sin_personas_confirmado: false, confirmado_por: null, confirmado_at: null, aprobada_por: null,
         aprobada_at: null, aprobada_hash: null, rechazada_por: null, rechazada_at: null, created_at: new Date(), updated_at: new Date(),
     }),
     usuarios: () => ({}),

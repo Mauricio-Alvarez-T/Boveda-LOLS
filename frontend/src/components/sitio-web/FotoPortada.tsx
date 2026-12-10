@@ -21,6 +21,8 @@ import { useAccionesFoto, type AccionesFoto } from './useAccionesFoto';
 import { REGLA_NADIE_RECONOCIBLE, TEXTO_CONFIRMA_SIN_PERSONAS, mensajeError } from './sitioWebConfig';
 import { ALT_MIN, LARGOS, MAX_BYTES_FOTO, MIN_ANCHO_FOTO } from './reglas';
 import type { EstadoObra, FotoSitio } from './tipos';
+import { RevisarVideo } from './textos/VideoSitio';
+import { fmtDuracion } from './textos/reglasVideo';
 
 interface Props {
     obraId: number;
@@ -137,22 +139,28 @@ export const ModalesFoto: React.FC<{
     const { accion, setAccion, trabajando, aprobar, rechazar, borrar, cambiarConfirmacion } = acc;
     return (
         <>
-            {accion?.tipo === 'revisar' && (
+            {accion?.tipo === 'revisar' && accion.foto.tipo === 'video' && (
+                <RevisarVideo foto={accion.foto} titulo={titulo ?? nombreObra} puedePublicar={puedePublicar} trabajando={trabajando}
+                    onAprobar={() => aprobar(accion.foto)} onRechazar={() => setAccion({ tipo: 'rechazar', foto: accion.foto })} onClose={() => setAccion(null)} />
+            )}
+            {accion?.tipo === 'revisar' && accion.foto.tipo !== 'video' && (
                 <RevisarFoto foto={accion.foto} nombreObra={nombreObra} titulo={titulo} recurso={recurso} puedePublicar={puedePublicar} trabajando={trabajando}
                     onAprobar={() => aprobar(accion.foto)} onRechazar={() => setAccion({ tipo: 'rechazar', foto: accion.foto })} onClose={() => setAccion(null)} />
             )}
             {accion?.tipo === 'rechazar' && (
-                <ConfirmarModal titulo="Rechazar la foto" textoAccion="Rechazar" peligro icon={XCircle} cargando={trabajando}
+                <ConfirmarModal titulo={accion.foto.tipo === 'video' ? 'Rechazar el video' : 'Rechazar la foto'} textoAccion="Rechazar" peligro icon={XCircle} cargando={trabajando}
                     onConfirmar={() => rechazar(accion.foto)} onClose={() => setAccion(null)}>
-                    <p>Rechazar es el bloqueo de emergencia: <strong>esta foto no vuelve a salir al sitio</strong>, ni aunque alguien la confirme o la suba de nuevo. Queda registrada (no se puede borrar) para que eso se cumpla.</p>
+                    {accion.foto.tipo === 'video'
+                        ? <p>Rechazar es el bloqueo de emergencia: <strong>este video no vuelve a salir al sitio</strong>, ni aunque alguien lo suba de nuevo. Queda registrado (no se puede borrar) para que eso se cumpla.</p>
+                        : <p>Rechazar es el bloqueo de emergencia: <strong>esta foto no vuelve a salir al sitio</strong>, ni aunque alguien la confirme o la suba de nuevo. Queda registrada (no se puede borrar) para que eso se cumpla.</p>}
                     {accion.foto.vigente
                         ? <p>{textos.vigenteRechazo}</p>
-                        : <p>No está publicada: solo queda descartada.</p>}
+                        : <p>{accion.foto.tipo === 'video' ? 'No está publicado: solo queda descartado.' : 'No está publicada: solo queda descartada.'}</p>}
                     {accion.foto.heredada && <p className="text-muted-foreground">Es la foto que traía el sitio. Si también aparece en «Han confiado en nosotros», la publicación avisa y Mauricio la saca de ahí.</p>}
                 </ConfirmarModal>
             )}
             {accion?.tipo === 'borrar' && (
-                <ConfirmarModal titulo="Borrar la foto" textoAccion="Borrar" peligro icon={Trash2} cargando={trabajando}
+                <ConfirmarModal titulo={accion.foto.tipo === 'video' ? 'Borrar el video' : 'Borrar la foto'} textoAccion="Borrar" peligro icon={Trash2} cargando={trabajando}
                     onConfirmar={() => borrar(accion.foto)} onClose={() => setAccion(null)}>
                     <p>Se borra de la Bóveda. Queda anotado en el historial de la obra.</p>
                     {accion.foto.vigente && textos.vigenteBorrar && <p>{textos.vigenteBorrar}</p>}
@@ -192,6 +200,8 @@ export const FilaFoto: React.FC<{
     const [guardandoAlt, setGuardandoAlt] = useState(false);
     const rechazada = f.estado === 'rechazada';
     const porAprobar = f.estado === 'por_aprobar' || f.estado === 'sin_confirmar';
+    // Bloque 6: un video del sitio no lleva «no se reconoce a nadie» (dueño 03-12-2026); la miniatura es su portada.
+    const esVideo = f.tipo === 'video';
 
     const guardarAlt = async () => {
         setGuardandoAlt(true);
@@ -209,32 +219,32 @@ export const FilaFoto: React.FC<{
 
     const quien = [
         f.heredada ? 'Importada del sitio: revisa que nadie sea reconocible' : f.subido_por_nombre ? `Subió ${f.subido_por_nombre} el ${fmtFecha(f.created_at)}` : `Subida el ${fmtFecha(f.created_at)}`,
-        f.sin_personas_confirmado && f.confirmado_por_nombre && !f.heredada ? `Confirmó que no se reconoce a nadie: ${f.confirmado_por_nombre}` : null,
+        !esVideo && f.sin_personas_confirmado && f.confirmado_por_nombre && !f.heredada ? `Confirmó que no se reconoce a nadie: ${f.confirmado_por_nombre}` : null,
         f.aprobada_por_nombre && f.aprobada_at ? `Aprobó ${f.aprobada_por_nombre} el ${fmtFecha(f.aprobada_at)}` : null,
         rechazada && f.rechazada_at ? `Rechazó ${f.rechazada_por_nombre || 'alguien'} el ${fmtFecha(f.rechazada_at)}` : null,
-        !f.sin_personas_confirmado && !rechazada ? 'Falta confirmar que no se reconoce a nadie' : null,
+        !esVideo && !f.sin_personas_confirmado && !rechazada ? 'Falta confirmar que no se reconoce a nadie' : null,
     ].filter(Boolean) as string[];
 
     return (
         <div className={cn('flex gap-3', grande ? 'flex-col sm:flex-row' : 'items-start')}>
             {/* eslint-disable-next-line no-restricted-syntax -- la miniatura entera abre el visor con zoom; Button no envuelve media */}
-            <button type="button" onClick={() => onAccion({ tipo: 'revisar', foto: f })} title="Ver con zoom"
+            <button type="button" onClick={() => onAccion({ tipo: 'revisar', foto: f })} title={esVideo ? 'Ver el video' : 'Ver con zoom'}
                 className={cn('group relative shrink-0 cursor-zoom-in overflow-hidden rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40',
                     grande ? 'aspect-[4/3] w-full sm:w-72' : 'h-16 w-24', rechazada && 'opacity-60')}>
                 <Miniatura fotoId={f.id} referencia={null} estado="terminado" ancho={grande ? 1600 : 800} alt={f.alt || ''} className="h-full w-full" recurso={recurso} />
                 <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 rounded-full border border-border bg-card/90 px-2 py-0.5 text-micro font-semibold text-brand-dark">
-                    <Maximize2 className="h-3 w-3" /> {grande ? 'Ver con zoom' : 'Ver'}
+                    <Maximize2 className="h-3 w-3" /> {esVideo ? 'Ver video' : grande ? 'Ver con zoom' : 'Ver'}
                 </span>
             </button>
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-1.5">
-                    <StatusBadge domain="sitioWebFoto" status={f.estado} showIcon />
+                    <StatusBadge domain={esVideo ? 'sitioWebVideo' : 'sitioWebFoto'} status={f.estado} showIcon />
                     {f.heredada && <StatusBadge tone="neutral" label="Del sitio" />}
-                    <span className="text-caption text-muted-foreground tabular-nums">{f.ancho}×{f.alto}{f.tamano_bytes ? ` · ${formatearTamano(f.tamano_bytes)}` : ''}</span>
+                    <span className="text-caption text-muted-foreground tabular-nums">{f.ancho}×{f.alto}{esVideo && f.duracion_ms ? ` · ${fmtDuracion(f.duracion_ms / 1000)}` : ''}{f.tamano_bytes ? ` · ${formatearTamano(f.tamano_bytes)}` : ''}</span>
                 </div>
                 {editandoAlt ? (
                     <div className="flex flex-col gap-2">
-                        <Input value={alt} onChange={e => setAlt(e.target.value)} maxLength={LARGOS.alt} aria-label="Descripción de la foto" autoFocus />
+                        <Input value={alt} onChange={e => setAlt(e.target.value)} maxLength={LARGOS.alt} aria-label={esVideo ? 'Descripción del video' : 'Descripción de la foto'} autoFocus />
                         <div className="flex gap-2">
                             <Button size="sm" className="h-11 md:h-9" onClick={guardarAlt} isLoading={guardandoAlt} disabled={alt.trim().length < ALT_MIN} leftIcon={<Check className="h-4 w-4" />}>Guardar</Button>
                             <Button size="sm" className="h-11 md:h-9" variant="ghost" onClick={() => { setAlt(f.alt || ''); setEditandoAlt(false); }}>Cancelar</Button>
@@ -251,13 +261,13 @@ export const FilaFoto: React.FC<{
                         {puedePublicar && porAprobar && (
                             <Button size="sm" className="h-11 md:h-9" onClick={() => onAccion({ tipo: 'revisar', foto: f })} leftIcon={<CheckCircle2 className="h-4 w-4" />}>Revisar y aprobar</Button>
                         )}
-                        {puedeEditar && !f.sin_personas_confirmado && (
+                        {puedeEditar && !esVideo && !f.sin_personas_confirmado && (
                             <Button size="sm" className="h-11 md:h-9" variant="secondary" onClick={() => onAccion({ tipo: 'confirmar', foto: f })} leftIcon={<ShieldCheck className="h-4 w-4" />}>Confirmar</Button>
                         )}
                         {puedeEditar && (
                             <Button size="sm" className="h-11 md:h-9" variant="ghost" onClick={() => setEditandoAlt(true)} leftIcon={<Pencil className="h-4 w-4" />}>Descripción</Button>
                         )}
-                        {puedeEditar && f.sin_personas_confirmado && !f.heredada && (
+                        {puedeEditar && !esVideo && f.sin_personas_confirmado && !f.heredada && (
                             <Button size="sm" className="h-11 md:h-9" variant="ghost" onClick={() => onAccion({ tipo: 'quitar_confirmacion', foto: f })} leftIcon={<ShieldOff className="h-4 w-4" />}>Quitar confirmación</Button>
                         )}
                         {puedePublicar && (
@@ -266,7 +276,7 @@ export const FilaFoto: React.FC<{
                         {/* La que el sitio muestra no se borra (borrarla no la saca de ahí): se rechaza y se publica. */}
                         {/* Una foto del sitio aprobada tampoco se borra: se cambia aprobando otra o se rechaza (sitioWebMedios.borrar). */}
                         {puedeEditar && !f.publicada && !(recurso === 'medios' && f.vigente) && (
-                            <IconButton icon={<Trash2 className="h-4 w-4" />} variant="danger" aria-label="Borrar la foto" title="Borrar la foto" onClick={() => onAccion({ tipo: 'borrar', foto: f })} />
+                            <IconButton icon={<Trash2 className="h-4 w-4" />} variant="danger" aria-label={esVideo ? 'Borrar el video' : 'Borrar la foto'} title={esVideo ? 'Borrar el video' : 'Borrar la foto'} onClick={() => onAccion({ tipo: 'borrar', foto: f })} />
                         )}
                     </div>
                 )}
@@ -275,7 +285,9 @@ export const FilaFoto: React.FC<{
                 )}
                 {rechazada && (
                     <p className="text-xs text-muted-foreground">
-                        Queda registrada para que nunca vuelva a salir (no se borra).{f.publicada ? ' La próxima publicación la saca del sitio.' : ''}
+                        {esVideo
+                            ? <>Queda registrado para que nunca vuelva a salir (no se borra).{f.publicada ? ' La próxima publicación lo saca del sitio.' : ''}</>
+                            : <>Queda registrada para que nunca vuelva a salir (no se borra).{f.publicada ? ' La próxima publicación la saca del sitio.' : ''}</>}
                     </p>
                 )}
             </div>

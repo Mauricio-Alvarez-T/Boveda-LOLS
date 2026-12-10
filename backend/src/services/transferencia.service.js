@@ -1102,6 +1102,35 @@ const transferenciaService = {
                         throw err;
                     }
                 }
+
+                // «Faltan más viajes» con TODO lo enviado ya recibido no tiene sentido: dejaba la
+                // transferencia abierta con 0 pendiente e invitaba a declarar en un "viaje 2" lo que
+                // en realidad va en la solicitud de faltante (doble conteo, caso TRF-202610-0001).
+                // Solo se permite si tras este viaje queda algo por llegar (catálogo o personalizado).
+                const catalogoCompleto = Object.keys(enviadaMap)
+                    .every(k => _r4(proyectadoMap[k]) >= _r4(enviadaMap[k]));
+                if (catalogoCompleto) {
+                    const [customRows] = await conn.query(
+                        `SELECT id, cantidad, cantidad_aprobada, cantidad_recibida
+                         FROM transferencia_items_custom WHERE transferencia_id = ? AND aprobado = 1`,
+                        [id]
+                    );
+                    const esteViajeCustom = {};
+                    (Array.isArray(itemsCustom) ? itemsCustom : []).forEach(c => {
+                        const cid = Number(c && c.transferencia_item_custom_id);
+                        esteViajeCustom[cid] = (esteViajeCustom[cid] || 0) + (Number(c && c.cantidad_recibida) || 0);
+                    });
+                    const quedaCustom = (customRows || []).some(c => {
+                        const aprob = c.cantidad_aprobada != null ? Number(c.cantidad_aprobada) : Number(c.cantidad);
+                        return _r4((Number(c.cantidad_recibida) || 0) + (esteViajeCustom[Number(c.id)] || 0)) < _r4(aprob);
+                    });
+                    if (!quedaCustom) {
+                        throw _httpError(
+                            'Con este viaje ya llegó todo lo enviado: no quedan más viajes. Cierra con «Esta es toda la entrega».',
+                            400, { code: 'PARCIAL_SIN_PENDIENTE' }
+                        );
+                    }
+                }
             }
 
             // Insertar cabecera del evento de recepción (audit)
@@ -1967,6 +1996,8 @@ const transferenciaService = {
     },
 
     async getById(id) {
+        // faltante_codigo / faltante_de_codigo: vínculo con la solicitud de faltante (aprobación parcial).
+        // La recepción avisa que lo no enviado va en esa otra TRF (no registrarlo aquí → evita doble conteo).
         const [rows] = await db.query(`
             SELECT t.*,
                    oo.nombre as origen_obra_nombre, ob.nombre as origen_bodega_nombre,
@@ -1975,7 +2006,10 @@ const transferenciaService = {
                    db2.responsable_nombre as destino_bodega_responsable_nombre,
                    us.nombre as solicitante_nombre, ua.nombre as aprobador_nombre,
                    ur.nombre as receptor_nombre,
-                   urj.nombre as rechazado_por_nombre, uca.nombre as cancelado_por_nombre
+                   urj.nombre as rechazado_por_nombre, uca.nombre as cancelado_por_nombre,
+                   (SELECT f.codigo FROM transferencias f
+                     WHERE f.es_faltante_de_id = t.id AND f.activo = 1 ORDER BY f.id LIMIT 1) AS faltante_codigo,
+                   (SELECT o2.codigo FROM transferencias o2 WHERE o2.id = t.es_faltante_de_id) AS faltante_de_codigo
             FROM transferencias t
             LEFT JOIN obras oo ON t.origen_obra_id = oo.id
             LEFT JOIN bodegas ob ON t.origen_bodega_id = ob.id
@@ -2508,12 +2542,24 @@ const transferenciaService = {
 
         if (!trfRows.length) return { data: [], total: 0, page, limit };
 
-        // 2. Traer todas las discrepancias de esas transferencias
+        // 2. Traer todas las discrepancias de esas transferencias. faltante_codigo / faltante_cantidad:
+        // solicitud de faltante VIVA del mismo ítem (aprobación parcial). Si lo declarado de más es parte
+        // de eso, aprobar esta diferencia lo contaría dos veces; la pantalla lo advierte.
         const trfIds = trfRows.map(r => r.id);
         const [discRows] = await db.query(`
             SELECT d.*, i.descripcion as item_descripcion, i.nro_item, i.unidad,
                    ru.nombre as resuelto_por_nombre,
-                   rp.nombre as reportado_por_nombre
+                   rp.nombre as reportado_por_nombre,
+                   (SELECT f.codigo FROM transferencias f
+                      JOIN transferencia_items fi ON fi.transferencia_id = f.id AND fi.item_id = d.item_id
+                     WHERE f.es_faltante_de_id = d.transferencia_id AND f.activo = 1
+                       AND f.estado NOT IN ('rechazada', 'cancelada')
+                     ORDER BY f.id LIMIT 1) AS faltante_codigo,
+                   (SELECT fi.cantidad_solicitada FROM transferencias f
+                      JOIN transferencia_items fi ON fi.transferencia_id = f.id AND fi.item_id = d.item_id
+                     WHERE f.es_faltante_de_id = d.transferencia_id AND f.activo = 1
+                       AND f.estado NOT IN ('rechazada', 'cancelada')
+                     ORDER BY f.id LIMIT 1) AS faltante_cantidad
             FROM transferencia_discrepancias d
             JOIN items_inventario i ON d.item_id = i.id
             LEFT JOIN usuarios ru ON d.resuelto_por = ru.id
@@ -2549,6 +2595,8 @@ const transferenciaService = {
                 d.cantidad_enviada = Number(d.cantidad_enviada) || 0;
                 d.cantidad_recibida = Number(d.cantidad_recibida) || 0;
                 d.diferencia = Number(d.diferencia) || 0;
+                d.faltante_codigo = d.faltante_codigo ?? null;
+                d.faltante_cantidad = d.faltante_cantidad != null ? Number(d.faltante_cantidad) : null;
                 // Lo que el sistema movió al aprobar/rehacer (JSON { ajustes, aviso, rehecha? }); null si nada.
                 d.ajuste_stock = _parseAjusteStock(d.ajuste_stock);
                 // Mig 130: true = regla antigua (la diferencia ya está en el stock: hay que rehacerla antes de

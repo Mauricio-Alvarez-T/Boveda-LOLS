@@ -249,10 +249,20 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
     const periodosAnteriores = resumen?.periodos_laborales ?? [];
     const inicioDocsActual = inicioDocsPeriodoActual(periodosAnteriores);
 
+    // El número de cada pestaña cuenta lo que FALTA, no lo que hay: «Documentos 7» se leía como
+    // «tiene 7» (caso real: un trabajador sin ningún documento). El globito lleva ícono de alerta y
+    // esta frase (title + lector de pantalla) para que no se confunda con un contador.
+    const faltanDocs = totalRequired > 0 && docPct < 100 ? Math.max(totalRequired - completedDocs, 0) : 0;
     const TABS = [
         { id: 'resumen' as const, label: 'Resumen' },
-        { id: 'documentos' as const, label: 'Documentos', badge: totalRequired > 0 && docPct < 100 ? totalRequired - completedDocs : 0 },
-        { id: 'datos' as const, label: 'Datos', badge: faltanContrato.length },
+        {
+            id: 'documentos' as const, label: 'Documentos', badge: faltanDocs,
+            pendiente: `Faltan ${faltanDocs} documento${faltanDocs === 1 ? '' : 's'} obligatorio${faltanDocs === 1 ? '' : 's'}`,
+        },
+        {
+            id: 'datos' as const, label: 'Datos', badge: faltanContrato.length,
+            pendiente: `Faltan ${faltanContrato.length} dato${faltanContrato.length === 1 ? '' : 's'} para el contrato`,
+        },
     ];
 
     /** Dato con rótulo pequeño arriba y valor abajo (sin caja: la caja es la sección). */
@@ -438,8 +448,15 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                                                 <>
                                                     {t.label}
                                                     {!!t.badge && t.badge > 0 && (
-                                                        <span className={cn('flex h-4 min-w-4 px-1 items-center justify-center rounded-full text-micro font-bold tabular-nums',
-                                                            sobreIndicador ? 'bg-white text-amber-700' : 'bg-warning text-warning-foreground')}>{t.badge}</span>
+                                                        <span
+                                                            title={t.pendiente}
+                                                            className={cn('flex h-4 min-w-4 px-1 gap-0.5 items-center justify-center rounded-full text-micro font-bold tabular-nums',
+                                                                sobreIndicador ? 'bg-white text-amber-700' : 'bg-warning text-warning-foreground')}
+                                                        >
+                                                            <AlertTriangle className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+                                                            <span aria-hidden="true">{t.badge}</span>
+                                                            <span className="sr-only">{t.pendiente}</span>
+                                                        </span>
                                                     )}
                                                 </>
                                             )}

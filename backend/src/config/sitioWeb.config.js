@@ -100,6 +100,20 @@ const CALIDAD_MAESTRA = 90;
 const CALIDAD_WEBP = 78;
 /** Lo que se pide en GET /fotos/:id/archivo?ancho= → sufijo del archivo en uploads. */
 const ARCHIVOS_FOTO = Object.freeze({ 800: '-800.webp', 1600: '-1600.webp', maestra: '-maestra.jpg' });
+/**
+ * Videos del sitio (bloque 6, mig 170): un MP4 H.264 que la Bóveda limpia sin recomprimir (utils/mp4Limpio.js) y su
+ * póster (una foto: los mismos tres archivos de arriba). El MP4 limpio va en <ruta>-video.mp4 y se publica tal cual:
+ * por eso el tope es el del archivo que llega al sitio (5 MB carga rápido en un celular).
+ */
+const VIDEO = Object.freeze({
+    MAX_BYTES: 5 * 1024 * 1024,
+    MIN_DURACION_MS: 2000,
+    MAX_DURACION_MS: 60000,
+    ARCHIVO: '-video.mp4',
+    MIMES: Object.freeze(['video/mp4', 'application/octet-stream']),
+    /** El póster y el video tienen que tener la misma forma (±3 %). */
+    TOLERANCIA_FORMA: 0.03,
+});
 
 /** Repo público del sitio: publicar en él exige el .env de PRODUCCIÓN (sitioWebGuarda.modoEfectivo). */
 const REPO_PUBLICO = 'Mauricio-Alvarez-T/lols.cl';
@@ -151,7 +165,8 @@ const RUTA_ESQUEMA_SITIO = 'src/esquemas/sitio.schema.json';
 /** Versiones del contrato (campo `version` de sitio.schema.json) que esta Bóveda sabe validar. */
 const VERSIONES_ESQUEMA = Object.freeze([1]);
 /** Una foto del sitio publicada: [1] documento, [2] nombre del lugar, [3] hash8, [4] ancho. */
-const RUTA_MEDIO_RE = /^public\/sitio\/([a-z][a-z0-9]*(?:-[a-z0-9]+)*)\/([a-z0-9]+(?:-[a-z0-9]+)*)\.([0-9a-f]{8})-(800|1600)\.webp$/;
+// Bloque 3a: <lugar>.<hash8>-<800|1600>.webp (la foto o el póster de un video); bloque 6: <lugar>.<hash8>.mp4 (el video).
+const RUTA_MEDIO_RE = /^public\/sitio\/([a-z][a-z0-9]*(?:-[a-z0-9]+)*)\/([a-z0-9]+(?:-[a-z0-9]+)*)\.([0-9a-f]{8})(?:-(800|1600)\.webp|\.mp4)$/;
 const RUTAS_DUENAS = Object.freeze([RUTA_JSON_RE, RUTA_PORTADA_RE, RUTA_HEREDADA_RE, RUTA_DOC_RE, RUTA_MEDIO_RE]);
 
 module.exports = {
@@ -160,7 +175,7 @@ module.exports = {
     LARGOS, ALT_MIN, ANIO_MIN, ANIO_MAX,
     SLUG_RE, SLUG_RESERVADOS, SLUG_PATRONES_RESERVADOS,
     ANCHOS, MAX_MAESTRA, MIN_ANCHO, MAX_BYTES, LIMIT_INPUT_PIXELS, FORMATOS, MIMES,
-    CALIDAD_MAESTRA, CALIDAD_WEBP, ARCHIVOS_FOTO,
+    CALIDAD_MAESTRA, CALIDAD_WEBP, ARCHIVOS_FOTO, VIDEO,
     REPO_PUBLICO, URL_SITIO, CARPETAS_COMPARTIDAS,
     RUTA_JSON_RE, RUTA_PORTADA_RE, RUTA_HEREDADA_RE, RUTAS_DUENAS,
     CLAVE_DOCUMENTO_RE, MAX_CLAVE_DOCUMENTO, RUTA_DOC_RE, RUTA_ESQUEMA_SITIO, VERSIONES_ESQUEMA, RUTA_MEDIO_RE,

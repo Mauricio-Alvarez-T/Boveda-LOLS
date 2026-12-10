@@ -18,7 +18,7 @@ const MaterialesRecepcionPanel: React.FC<{
             <p className="text-label text-muted-foreground">
                 Registra lo que llegó en este viaje. Si la entrega viene en <strong>varios viajes</strong>, usa
                 {' '}<strong>"Registrar viaje"</strong> (la solicitud queda abierta y queda el registro con tu nombre);
-                cuando llegue <strong>todo</strong>, usa <strong>"Cerrar entrega"</strong>. Anota diferencias o sobrantes si aplica.
+                cuando llegue <strong>todo</strong>, usa <strong>"Cerrar entrega"</strong>. Anota las diferencias si aplica.
             </p>
             <textarea value={obs} onChange={e => setObs(e.target.value)} rows={3}
                 placeholder='Observaciones de este viaje (ej. "llegaron 10, se usaron 6, sobran 4")...'

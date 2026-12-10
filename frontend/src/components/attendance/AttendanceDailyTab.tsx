@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     CheckSquare, Users, CalendarDays, CalendarRange, ChevronDown,
@@ -28,6 +28,7 @@ import { WorkerDocsContent } from './modals/WorkerDocsContent';
 import { BorrarAsistenciaModal } from './modals/BorrarAsistenciaModal';
 import { AvisoAsistenciaNoGuardada, type MotivoSinGuardar } from './modals/AvisoAsistenciaNoGuardada';
 import { estadoBotonGuardar } from './listaGuardada';
+import { barraGuardar } from './barraGuardar';
 import { RecordatorioListaOlvidada } from './RecordatorioListaOlvidada';
 import { AvisoObraEnPreparacion } from './AvisoObraEnPreparacion';
 import { toast } from 'sonner';
@@ -35,7 +36,7 @@ import api from '../../services/api';
 
 // Nuevos hooks y componentes modulares
 import { useAttendanceData, useAttendanceActions, useAttendanceExport } from '../../hooks/attendance';
-import { AttendanceHeaderActions, AttendanceSummaryRow, SiluetaRegistroDiario } from './ui';
+import { AttendanceHeaderActions, AttendanceSummaryRow, BarraGuardarMovil, SiluetaRegistroDiario } from './ui';
 
 import type { Trabajador, Asistencia } from '../../types/entities';
 import { conDuracion } from '../../utils/avisos';
@@ -79,7 +80,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
         statusFilter, setStatusFilter, alertasFaltas, periodosMap,
         reportMonth, setReportMonth, reportYear, setReportYear, fetchAttendanceInfo,
         summary, isSaturday, isSunday, registrosGuardados, listaGuardada, hayCambios,
-        retomada, setRetomada, descartarCambios, borradorGuardado,
+        retomada, setRetomada, descartarCambios, borradorGuardado, cambiados, cambioEnTelefonoAt,
     } = attendanceData;
 
     // Día cerrado (Marcos 2026-11-18): un día anterior a hoy (hora de Chile) lo marca o corrige RR.HH.
@@ -99,7 +100,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
         [diaCerrado, hasPermission]
     );
 
-    const { handleSave, saving, saveStatus, toggleFeriado, repetirDiaAnterior, repeating } = useAttendanceActions({
+    const { handleSave, saving, saveStatus, falloGuardar, horaGuardada, toggleFeriado, repetirDiaAnterior, repeating } = useAttendanceActions({
         date, workers, attendance, feriadoActual, fetchAttendanceInfo, updateAttendance, alGuardar: borradorGuardado,
     });
 
@@ -199,6 +200,37 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
     };
     const [trasladoWorker, setTrasladoWorker] = useState<Trabajador | null>(null);
     const [showSearchBox, setShowSearchBox] = useState(false);
+    // El buscador del celular se abre desde el header (antes un botón flotante, donde ahora va la barra de Guardar).
+    const alternarBusqueda = useCallback(() => {
+        if (showSearchBox) setSearchQuery('');
+        setShowSearchBox(!showSearchBox);
+    }, [showSearchBox, setSearchQuery]);
+    // Celular (propuesta A, 2026-12-04): con la lista bajada, la fecha y los contadores van en una sola línea. Solo se
+    // cambia al cruzar un umbral (nunca un setState por cuadro de scroll: con 183 trabajadores se nota) y solo si sobra
+    // lista para bajar, para que achicar la cabecera no la devuelva arriba y quede saltando.
+    const [cabeceraCompacta, setCabeceraCompacta] = useState(false);
+    const listaRef = useRef<HTMLDivElement>(null);
+    const alBajarLista = (e: React.UIEvent<HTMLDivElement>) => {
+        const el = e.currentTarget;
+        if (!cabeceraCompacta && el.scrollTop > 56 && el.scrollHeight - el.clientHeight > 160) setCabeceraCompacta(true);
+        else if (cabeceraCompacta && el.scrollTop < 8) setCabeceraCompacta(false);
+    };
+
+    // Barra de abajo del celular: un solo botón, Guardar → Enviar por WhatsApp (barraGuardar.ts).
+    const barra = barraGuardar({
+        estado: estadoGuardar,
+        guardando: saving,
+        fallo: falloGuardar,
+        cambiados,
+        hayCambios,
+        listaGuardada,
+        horaTelefono: cambioEnTelefonoAt ? horaCorta(cambioEnTelefonoAt) || null : null,
+        horaGuardada,
+        puedeWhatsApp: !!selectedObra && hasPermission('asistencia.enviar_whatsapp'),
+        puedeGuardar: puedeGuardar && (!!selectedObra || canTakeGlobal),
+        noLaboral,
+        trabajadores: filteredWorkers.length,
+    });
 
     const toggleMarkedRow = (index: number) => {
         setMarkedRows(prev => {
@@ -321,9 +353,12 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                 reportYear={reportYear}
                 setReportMonth={setReportMonth}
                 setReportYear={setReportYear}
+                onBuscar={alternarBusqueda}
+                buscando={showSearchBox}
+                hayBusqueda={!!searchQuery}
             />
         );
-    }, [selectedObra, canTakeGlobal, pedirWhatsApp, handleExportExcel, toggleFeriado, handleSave, saving, saveStatus, loading, workers.length, permisoDelDia, feriadoActual, isSunday, isSaturday, selectedEmpresaId, setSelectedEmpresaId, availableEmpresas, repetirDiaAnterior, repeating, reportMonth, reportYear, setReportMonth, setReportYear]);
+    }, [alternarBusqueda, showSearchBox, searchQuery, selectedObra, canTakeGlobal, pedirWhatsApp, handleExportExcel, toggleFeriado, handleSave, saving, saveStatus, loading, workers.length, permisoDelDia, feriadoActual, isSunday, isSaturday, selectedEmpresaId, setSelectedEmpresaId, availableEmpresas, repetirDiaAnterior, repeating, reportMonth, reportYear, setReportMonth, setReportYear]);
 
     useSetPageHeader(headerTitle, headerActionsRef);
 
@@ -399,10 +434,13 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
     }
 
     return (
-        <div className="h-[calc(100dvh-116px)] md:h-[calc(100dvh-120px)] flex flex-col gap-2 p-0 overflow-hidden w-full">
+        // Celular (propuesta A, 2026-12-04): la lista usa todo el alto (flex-1 en vez de una altura calculada, que no
+        // contaba franjas como la de pruebas o las pestañas) y llega hasta el borde de abajo: `-mb-12` anula el `pb-12`
+        // del contenedor de MainLayout (compartido, no se toca). En escritorio, igual que antes.
+        <div className="flex-1 min-h-0 -mb-12 md:mb-0 md:flex-none md:h-[calc(100dvh-120px)] flex flex-col gap-2 p-0 overflow-hidden w-full">
             <AnimatePresence>
                 {showSearchBox && (
-                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="md:hidden space-y-2 overflow-hidden pb-2">
+                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="md:hidden space-y-2 overflow-hidden shrink-0">
                         <div className="relative group">
                             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-50" />
                             <input
@@ -432,7 +470,8 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                     <EmptyState icon={Users} title="No hay trabajadores asignados a esta obra." />
                 </div>
             ) : (
-                <div className="flex-1 min-h-0 flex flex-col bg-card border border-border rounded-3xl shadow-[var(--shadow-md)] overflow-hidden relative">
+                // Celular: a ras de borde (`-mx-2` anula el `p-2` de MainLayout), sin el marco de tarjeta.
+                <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative -mx-2 md:mx-0 md:bg-card md:border md:border-border md:rounded-3xl md:shadow-[var(--shadow-md)]">
 
                     <AttendanceSummaryRow
                         date={date}
@@ -445,9 +484,11 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                         searchQuery={searchQuery}
                         setSearchQuery={setSearchQuery}
                         onGoActividades={onGoActividades}
+                        compacta={cabeceraCompacta}
+                        onExpandir={() => listaRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
                     />
 
-                    <div className="flex-1 overflow-y-auto custom-scrollbar bg-muted/80 p-2 md:p-4 flex flex-col gap-2 relative">
+                    <div ref={listaRef} onScroll={alBajarLista} className="flex-1 overflow-y-auto overscroll-contain custom-scrollbar bg-muted/80 p-2 md:p-4 flex flex-col gap-2 relative">
                         {/* Recordatorio al jefe de obra de las listas que se le olvidaron este mes (Marcos 2026-11-19). */}
                         {selectedObra && (
                             <RecordatorioListaOlvidada key={selectedObra.id} obraId={selectedObra.id} obraNombre={selectedObra.nombre} fecha={date} onIr={setDate} />
@@ -744,12 +785,19 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                         </AnimatePresence>
                     </div>
 
-                    <div className="h-9 bg-muted border-t border-border flex items-center justify-between px-5 text-label font-bold text-muted-foreground shrink-0 uppercase tracking-widest rounded-b-3xl">
+                    <div className="h-9 bg-muted border-t border-border hidden md:flex items-center justify-between px-5 text-label font-bold text-muted-foreground shrink-0 uppercase tracking-widest rounded-b-3xl">
                         <div className="flex items-center gap-2">
                             <div className="h-1.5 w-1.5 rounded-full bg-brand-primary/40" />
                             <span>{filteredWorkers.length} {filteredWorkers.length === 1 ? 'trabajador' : 'trabajadores'}</span>
                         </div>
                     </div>
+
+                    <BarraGuardarMovil
+                        barra={barra}
+                        sinSenal={falloGuardar === 'sin_senal'}
+                        onGuardar={() => { void handleSave(); }}
+                        onWhatsApp={pedirWhatsApp}
+                    />
                 </div>
             )}
 
@@ -852,23 +900,6 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                 )}
             </Modal>
 
-            {/* Con la ficha rápida abierta (hoja z-61) el botón (z-900) le tapaba la última fila: se oculta. */}
-            {quickViewId === null && <div className="md:hidden fixed bottom-6 right-5 z-[900]">
-                <motion.button
-                    whileTap={{ scale: 0.9 }}
-                    onClick={() => { setShowSearchBox(prev => !prev); if (showSearchBox && searchQuery) setSearchQuery(''); }}
-                    className={cn("h-12 w-12 rounded-full flex items-center justify-center shadow-lg transition-colors duration-200", showSearchBox ? "bg-brand-dark text-white shadow-brand-dark/30" : "bg-brand-primary text-white shadow-brand-primary/30")}
-                >
-                    <AnimatePresence mode="wait" initial={false}>
-                        {showSearchBox ? (
-                            <motion.div key="close" initial={{ rotate: -90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: 90, opacity: 0 }} transition={{ duration: 0.15 }}><X className="h-5 w-5" /></motion.div>
-                        ) : (
-                            <motion.div key="search" initial={{ rotate: 90, opacity: 0 }} animate={{ rotate: 0, opacity: 1 }} exit={{ rotate: -90, opacity: 0 }} transition={{ duration: 0.15 }}><Search className="h-5 w-5" /></motion.div>
-                        )}
-                    </AnimatePresence>
-                    {!showSearchBox && searchQuery && (<span className="absolute -top-0.5 -right-0.5 h-3.5 w-3.5 bg-brand-primary rounded-full border-2 border-card" />)}
-                </motion.button>
-            </div>}
         </div>
     );
 };

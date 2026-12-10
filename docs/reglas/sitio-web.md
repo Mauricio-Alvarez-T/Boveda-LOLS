@@ -508,6 +508,17 @@ Además de las obras, la Bóveda edita **documentos** de lols.cl: un JSON por cl
   Si la Bóveda no tenía cambios pendientes (borrador = publicado), el borrador también toma lo del repo (el cambio a
   mano se respeta); si los tenía, manda la Bóveda y se avisa.
 
+- **Listas** (bloque 4 y 6): una lista de textos (`items` string) o una **lista de objetos** (`items` object, bloque 6:
+  las secciones de la privacidad) se guarda ENTERA como un solo cambio (`ruta` = la lista); un ítem o un campo de un
+  elemento (`/secciones/2/titulo`, lo que escribe el sitio en el lugar) también se puede mandar por su ruta. Nunca un
+  objeto suelto ni una tupla (400 `SITIO_WEB_CAMPO_DESCONOCIDO`).
+- **Privacidad** (bloque 6, documento `privacidad`, sin migración): todo el documento es `x-permiso: "administrar"`
+  (texto legal: lo cambia quien tiene `sitio_web.administrar`, también desde el editor visual). `revisada` (sí/no) saca
+  el [PENDIENTE] de la página: mientras esté en no, lols.cl no puede salir al dominio real. `secciones`: 1–20, cada una
+  con `titulo` (100) y `parrafos` (1–8 de hasta 1.500 caracteres, una línea cada uno). En un párrafo, `{empresa}` es la
+  razón social de «Datos de la empresa»; otras llaves no se aceptan. La Bóveda no redacta el texto legal: lo escribe y
+  marca `revisada` quien vea lo legal.
+
 ## Fotos del sitio — medios (Etapa B bloque 3a, mig 169, 2026-12-03)
 
 18 lugares del documento `fotos` de lols.cl: 6 banners de página (servicios, proyectos, cotizar, contacto, privacidad,
@@ -538,6 +549,31 @@ sitio sigue con su imagen de muestra marcada «referencial».
   «Imagen de muestra», «N por aprobar»); «Cambiar» abre la foto actual, las que esperan y Subir. En el editor visual,
   tocar una foto del sitio abre su lugar en el panel; la aprobada y aún no publicada se ve en la vista previa
   (mensaje `medio` del puente) y si deja de valer el sitio se recarga.
+
+## Videos del sitio (Etapa B bloque 6, mig 170, 2026-12-03)
+
+- **Qué son:** los tres videos de fondo (portada, Empresa, Trabaja con nosotros). El contrato los declara como medios
+  con `x-formato: "video"` y `x-ancho-min: 1280` (documento `videos` de lols.cl). Un video es una fila más de
+  `sitio_medios` con `tipo = 'video'` y `duracion_ms`; usa las mismas reglas que una foto del sitio (descripción,
+  aprobación de quien publica atada al hash, «Rechazar» = bloqueo para siempre, reemplazo al aprobar otro).
+- **«No se reconoce a nadie» NO aplica** (dueño 03-12-2026): queda marcada sola al subir y `PUT /medios/:id` no la cambia.
+- **Qué se acepta** (`POST /sitio-web/medios/video`, multipart `video` + `poster` + `documento`, `campo`, `alt`):
+  MP4 H.264 (HEVC/«Alta eficiencia» del iPhone → 400 que dice cómo exportarlo), no fragmentado, una sola pista de
+  imagen, de 2 a 60 s, ancho ≥ 1280 *como se ve* (un video de pie guarda el giro en la matriz de la pista: se respeta),
+  y ≤ 5 MB después de limpiarlo. No se recomprime (no hay ffmpeg en el hosting): si pesa más, el mensaje dice acortarlo
+  o exportarlo en 720p. Un lugar de foto no acepta video ni al revés.
+- **Limpieza** (`utils/mp4Limpio.js`, sin ffmpeg): solo queda la pista de imagen; el audio y las otras pistas salen del
+  índice y **sus bytes quedan en cero**; fuera udta/meta/uuid (GPS, modelo del teléfono, título); fechas en cero; moov
+  adelante. El **hash** de la fila es el sha256 del MP4 limpio (`uploads/sitio-web/medios/<hash>-video.mp4`).
+- **Portada (póster):** un cuadro del video que el navegador captura (quien sube puede elegirlo); pasa por sharp como
+  cualquier foto (`-maestra.jpg`, `-800.webp`, `-1600.webp` con la misma ruta) y tiene que tener la forma del video
+  (±3 %). Si su imagen ya fue rechazada en otro lugar, 409.
+- **Publicar:** `videos.json` apunta a `<lugar>.<hash8>` con `ancho`/`alto` del video; van
+  `public/sitio/videos/<lugar>.<hash8>.mp4` y las dos WebP de la portada. Subir a GitHub un archivo > 1 MB tiene 120 s
+  de plazo (los demás, 30 s).
+- **Orden de los releases:** el validador de contratos es fail-closed: una Bóveda sin el bloque 6 rechaza un contrato con
+  `x-formato: "video"`. La Bóveda (con la mig 170) va a producción ANTES de mergear en lols.cl el PR que declara los videos.
+- CSP: `media-src 'self' blob:` (vista previa y captura del póster).
 
 ## Incidente «persona reconocible» (plan 7.3)
 

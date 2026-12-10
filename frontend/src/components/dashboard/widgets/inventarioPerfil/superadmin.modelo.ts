@@ -833,10 +833,13 @@ export function responsablesDe(
         ? 'nada por recibir'
         : conLinea(`${plural(porRecibir, 'aprobada', 'aprobadas')} por recibir`, laMasAntigua(diasObras));
 
-    const detalleDifs = [
-        faltan ? `${faltan} con ${plural(faltan, 'faltante', 'faltantes')}` : '',
-        sobran ? `${sobran} con ${plural(sobran, 'sobrante', 'sobrantes')}` : '',
-    ].filter(Boolean).join(' y ');
+    // Un solo nombre para la diferencia en toda la app: «con menos / con más de lo enviado»
+    // (antes «faltante/sobrante», que no calzaba con la pestaña «Diferencias»).
+    const partesDifs = [
+        faltan ? `${faltan} con menos` : '',
+        sobran ? `${sobran} con más` : '',
+    ].filter(Boolean);
+    const detalleDifs = partesDifs.length ? `${partesDifs.join(' y ')} de lo enviado` : '';
 
     return [
         {

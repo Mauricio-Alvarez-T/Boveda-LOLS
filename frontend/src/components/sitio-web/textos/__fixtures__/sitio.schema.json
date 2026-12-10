@@ -2814,6 +2814,190 @@
       ],
       "additionalProperties": false,
       "title": "Fotos y banners"
+    },
+    "privacidad": {
+      "type": "object",
+      "properties": {
+        "revisada": {
+          "type": "boolean",
+          "title": "Texto revisado por quien ve lo legal",
+          "description": "Marcada: la página deja de mostrarse como borrador [PENDIENTE] y puede salir a lols.cl.",
+          "x-permiso": "administrar"
+        },
+        "secciones": {
+          "minItems": 1,
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "titulo": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100,
+                "pattern": "^\\S(?:[^\\n\\r]*\\S)?$",
+                "title": "Título de la sección",
+                "x-formato": "linea"
+              },
+              "parrafos": {
+                "minItems": 1,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1500,
+                  "pattern": "^(?:[^\\s{}]|\\{empresa\\})(?:(?:[^\\n\\r{}]|\\{empresa\\})*(?:[^\\s{}]|\\{empresa\\}))?$",
+                  "title": "Párrafo",
+                  "x-formato": "linea"
+                },
+                "title": "Párrafos",
+                "description": "Escribe {empresa} donde va la razón social: el sitio pone la de «Datos de la empresa»."
+              }
+            },
+            "required": [
+              "titulo",
+              "parrafos"
+            ],
+            "additionalProperties": false,
+            "title": "Sección"
+          },
+          "title": "Secciones",
+          "x-permiso": "administrar"
+        }
+      },
+      "required": [
+        "revisada",
+        "secciones"
+      ],
+      "additionalProperties": false,
+      "title": "Política de privacidad"
+    },
+    "videos": {
+      "type": "object",
+      "properties": {
+        "portada": {
+          "type": "object",
+          "properties": {
+            "archivo": {
+              "type": "string",
+              "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+              "title": "Archivo publicado"
+            },
+            "alt": {
+              "type": "string",
+              "maxLength": 200,
+              "title": "Qué se ve en el video"
+            },
+            "ancho": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4000,
+              "title": "Ancho (px)"
+            },
+            "alto": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4000,
+              "title": "Alto (px)"
+            }
+          },
+          "required": [
+            "archivo",
+            "alt",
+            "ancho",
+            "alto"
+          ],
+          "additionalProperties": false,
+          "title": "Video de la portada",
+          "description": "El fondo de la primera pantalla de Inicio. MP4 de 2 a 60 segundos, de al menos 1280 px de ancho y hasta 5 MB, sin sonido (la Bóveda le saca el audio).",
+          "x-formato": "video",
+          "x-ancho-min": 1280
+        },
+        "empresa": {
+          "type": "object",
+          "properties": {
+            "archivo": {
+              "type": "string",
+              "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+              "title": "Archivo publicado"
+            },
+            "alt": {
+              "type": "string",
+              "maxLength": 200,
+              "title": "Qué se ve en el video"
+            },
+            "ancho": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4000,
+              "title": "Ancho (px)"
+            },
+            "alto": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4000,
+              "title": "Alto (px)"
+            }
+          },
+          "required": [
+            "archivo",
+            "alt",
+            "ancho",
+            "alto"
+          ],
+          "additionalProperties": false,
+          "title": "Video de Empresa",
+          "description": "El fondo de arriba de la página Empresa. MP4 de 2 a 60 segundos, de al menos 1280 px de ancho y hasta 5 MB, sin sonido (la Bóveda le saca el audio).",
+          "x-formato": "video",
+          "x-ancho-min": 1280
+        },
+        "trabaja": {
+          "type": "object",
+          "properties": {
+            "archivo": {
+              "type": "string",
+              "pattern": "^$|^[a-z0-9]+(?:-[a-z0-9]+)*\\.[0-9a-f]{8}$",
+              "title": "Archivo publicado"
+            },
+            "alt": {
+              "type": "string",
+              "maxLength": 200,
+              "title": "Qué se ve en el video"
+            },
+            "ancho": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4000,
+              "title": "Ancho (px)"
+            },
+            "alto": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4000,
+              "title": "Alto (px)"
+            }
+          },
+          "required": [
+            "archivo",
+            "alt",
+            "ancho",
+            "alto"
+          ],
+          "additionalProperties": false,
+          "title": "Video de Trabaja con nosotros",
+          "description": "El fondo de arriba de Trabaja con nosotros. MP4 de 2 a 60 segundos, de al menos 1280 px de ancho y hasta 5 MB, sin sonido (la Bóveda le saca el audio).",
+          "x-formato": "video",
+          "x-ancho-min": 1280
+        }
+      },
+      "required": [
+        "portada",
+        "empresa",
+        "trabaja"
+      ],
+      "additionalProperties": false,
+      "title": "Videos del sitio"
     }
   }
 }

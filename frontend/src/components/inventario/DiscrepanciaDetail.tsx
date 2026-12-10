@@ -458,7 +458,8 @@ const DiscrepanciaDetail: React.FC<Props> = ({
                                             "text-micro uppercase font-bold leading-none mb-0.5",
                                             esFaltante ? "text-red-700 dark:text-red-300" : "text-amber-800 dark:text-amber-300"
                                         )}>
-                                            {esFaltante ? 'Faltante' : 'Sobrante'}
+                                            {/* Un solo nombre en toda la app: «Diferencia» (el signo y el color dicen hacia dónde) */}
+                                            Diferencia
                                         </p>
                                         <p className={cn(
                                             "text-xs font-black leading-none",
@@ -469,6 +470,20 @@ const DiscrepanciaDetail: React.FC<Props> = ({
                                         </p>
                                     </div>
                                 </div>
+
+                                {/* Doble conteo: lo declarado de más puede ser parte de lo que no se envió al aprobar,
+                                    que ya está pedido en la solicitud de faltante. */}
+                                {isPendiente && !esFaltante && item.faltante_codigo && (
+                                    <div className="flex items-start gap-1.5 bg-amber-50 border border-amber-200 dark:bg-amber-950/40 dark:border-amber-900 rounded-lg px-2 py-1.5 mb-2 text-caption text-amber-900 dark:text-amber-200">
+                                        <AlertTriangle className="h-3 w-3 shrink-0 mt-0.5" aria-hidden="true" />
+                                        <p className="leading-tight break-words">
+                                            <span className="font-bold">Ojo:</span> lo que no se envió al aprobar ya está pedido en{' '}
+                                            <span className="font-bold">{item.faltante_codigo}</span>
+                                            {item.faltante_cantidad != null && <> ({fmtCantidad(item.faltante_cantidad)} {item.unidad})</>}.
+                                            {' '}Si lo que llegó de más es parte de eso, no apruebes esta diferencia: se contaría dos veces.
+                                        </p>
+                                    </div>
+                                )}
 
                                 {/* Nota que dejó quien recibió (si existe) */}
                                 {obs.nota && (

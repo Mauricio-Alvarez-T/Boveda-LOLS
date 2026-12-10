@@ -95,6 +95,8 @@ function setup(o = {}) {
         responsables: { ...(o.responsables || {}) },
         usuarios: { ...(o.usuarios || {}) },
         trfBorrada: false,
+        // Ítems personalizados aprobados (solicitudes mixtas): [{ id, cantidad, cantidad_aprobada, cantidad_recibida }]
+        custom: (o.custom || []).map(c => ({ ...c })),
     };
     const W = (sql) => state.escrituras.push(sql.replace(/\s+/g, ' ').trim().slice(0, 60));
     const conn = {
@@ -128,6 +130,11 @@ function setup(o = {}) {
                 W(sql);
                 state.items.filter(r => r.item_id === Number(p[2])).forEach(r => { r.cantidad_recibida = (r.cantidad_recibida ?? 0) + p[0]; });
                 return [{ affectedRows: 1 }];
+            }
+
+            // ── ítems personalizados (chequeo de «quedan más viajes» en un parcial) ──
+            if (/FROM transferencia_items_custom WHERE transferencia_id = \? AND aprobado = 1/.test(sql)) {
+                return [state.custom.map(c => ({ ...c }))];
             }
 
             // ── recepciones ──
@@ -362,6 +369,34 @@ describe('recibir() mueve SOLO lo enviado', () => {
         expect(state.items[0].cantidad_recibida).toBe(8);
         expect(state.discs).toEqual([expect.objectContaining({ cantidad_enviada: 10, cantidad_recibida: 8, diferencia_aplicada: 0 })]);
         expect(kardexDe(state, 'transferencia_entrada').map(m => m.cantidad_nueva - m.cantidad_anterior)).toEqual([4, 3, 3]);
+    });
+
+    test('«Faltan más viajes» con TODO lo enviado ya recibido → 400 sin escribir (caso TRF-202610-0001: 10 de 10)', async () => {
+        const { conn, state } = setup({ stock: { [ORIGEN]: 50 } });
+        await expect(recibir(10, 'parcial')).rejects.toMatchObject({ statusCode: 400, code: 'PARCIAL_SIN_PENDIENTE' });
+        expect(conn.rollback).toHaveBeenCalled();
+        expect(state.trf.estado).toBe('en_transito');
+        expect(state.escrituras).toEqual([]);
+    });
+
+    test('parcial que COMPLETA lo enviado tras un viaje previo (4 + 6 de 10) también → 400', async () => {
+        const { state } = setup({ stock: { [ORIGEN]: 50 } });
+        await recibir(4, 'parcial');
+        await expect(recibir(6, 'parcial')).rejects.toMatchObject({ statusCode: 400, code: 'PARCIAL_SIN_PENDIENTE' });
+        expect(state.items[0].cantidad_recibida).toBe(4);
+        // Cerrar con «Esta es toda la entrega» sí funciona
+        await recibir(6, 'total');
+        expect(state.trf.estado).toBe('recibida');
+        expect(state.discs).toEqual([]);
+    });
+
+    test('catálogo completo pero queda un personalizado por llegar → el parcial SÍ se permite', async () => {
+        const { state } = setup({
+            stock: { [ORIGEN]: 50 },
+            custom: [{ id: 900, cantidad: 5, cantidad_aprobada: 5, cantidad_recibida: 0 }],
+        });
+        await recibir(10, 'parcial');
+        expect(state.trf.estado).toBe('recepcion_parcial');
     });
 
     test('parcial + total con sobrante: 4 y luego 9 (13 de 10) → el total mueve solo 6', async () => {

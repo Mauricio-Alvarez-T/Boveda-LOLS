@@ -10,7 +10,8 @@ import api from '../../services/api';
  * últimas 60; las más viejas se liberan. `activo = false` (la tarjeta todavía no se ve) no pide nada.
  */
 
-export type AnchoFoto = 800 | 1600 | 'maestra';
+/** `video`: el MP4 limpio de un video del sitio (bloque 6). */
+export type AnchoFoto = 800 | 1600 | 'maestra' | 'video';
 /** De dónde sale la foto: la portada de una obra (`fotos`) o una foto del sitio (`medios`, bloque 3a). */
 export type RecursoFoto = 'fotos' | 'medios';
 

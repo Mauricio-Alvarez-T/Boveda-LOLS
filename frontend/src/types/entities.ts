@@ -625,6 +625,10 @@ export interface Transferencia {
     // respaldo de WhatsApp en estados terminales.
     rechazado_por_nombre?: string | null;
     cancelado_por_nombre?: string | null;
+    /** Código de la solicitud de faltante creada al aprobar esta TRF con menos de lo pedido (getById). */
+    faltante_codigo?: string | null;
+    /** Si ESTA TRF es una solicitud de faltante: código de la original (getById). */
+    faltante_de_codigo?: string | null;
     fecha_solicitud: string;
     fecha_aprobacion: string | null;
     fecha_despacho: string | null;
@@ -892,6 +896,12 @@ export interface TransferenciaDiscrepanciaItem {
     created_at: string;
     /** Foto de la recepción (mig 078). */
     foto_url?: string | null;
+    /**
+     * Solicitud de faltante VIVA del mismo ítem (aprobación parcial de esta TRF): código y cantidad
+     * pedida ahí. Si viene, una diferencia «de más» puede ser parte de eso → aprobarla contaría dos veces.
+     */
+    faltante_codigo?: string | null;
+    faltante_cantidad?: number | null;
     /**
      * Ajustes aplicados al resolver (mig 129, columna TEXT con JSON { ajustes, aviso }). Puede llegar
      * como objeto o como string JSON según la versión del backend: leer con `parseAjusteStock`.

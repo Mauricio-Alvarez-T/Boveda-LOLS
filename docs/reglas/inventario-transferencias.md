@@ -102,10 +102,24 @@ Implementación: `backend/src/services/transferencia.service.js`.
   **resto de lo enviado** aunque declare de más, de menos o 0: la diferencia NO entra al stock al
   recibir, queda pendiente hasta que se apruebe o rechace (§ Discrepancias).
 - Over-receive en parcial bloqueado (400, el tope suma las entradas repetidas de un mismo ítem);
-  sobrantes solo vía recepción total.
+  lo de más solo vía recepción total.
+- **Parcial que COMPLETA lo enviado bloqueado** (2026-10-23, 400 `PARCIAL_SIN_PENDIENTE`): si tras
+  este viaje todo el catálogo llega a su enviada y no queda ningún personalizado aprobado por
+  recibir, «Faltan más viajes» no tiene sentido → se cierra con «Esta es toda la entrega». Antes
+  dejaba la TRF abierta con 0 pendiente e invitaba a declarar en un «viaje 2» lo que iba en la
+  solicitud de faltante (doble conteo). UI: `llegaTodoEsteViaje` en `recepcionReglas.ts` apaga el
+  botón y explica por qué.
+- **Envío por menos de lo pedido** (aprobación parcial): la recepción muestra «Esta entrega es solo
+  por lo enviado» con `enviada de pedida` por ítem (`enviadosDeMenos`) y, si existe, el código de la
+  solicitud de faltante (`getById` → `faltante_codigo`): «no lo registres aquí».
+- **Un solo nombre: «Diferencia»** (2026-10-23). Lo declarado distinto de lo enviado se llama
+  diferencia en toda la UI (chip «+N de diferencia», aviso «Diferencia con lo enviado», pestaña
+  «Diferencias», etiqueta «Diferencia» en su detalle); la dirección la dicen el signo y el color, o
+  «con menos / con más de lo enviado». No usar «sobrante» para esto («material sobrante» de una
+  devolución es otra cosa). En BD la tabla sigue siendo `transferencia_discrepancias`.
 - SoD por evento de recepción: en una `aprobada`, quien aprobó no recibe. En tránsito o parcial no hay
   control de identidad (push directo y orden de gerencia consolidan roles por diseño).
-- En `solicitud_materiales` la recepción es simple: confirmar con observación de sobrantes
+- En `solicitud_materiales` la recepción es simple: confirmar con observación de diferencias
   (`MaterialesRecepcionPanel`), cierra con tipo 'total'.
 
 ## Bodeguero — scoping por bodega destino (mig 097)
@@ -846,6 +860,10 @@ de la diferencia trae todo lo que muestra desde `GET /discrepancias`.
   faltante es "Ajuste manual" (había stock y el aprobador envió menos a propósito) → preselecciona
   "No hacer nada" y el texto no dice "no se pudo"/"cuando llegue stock". Si algún ítem quedó corto
   por stock (Sin stock / Solo N disponible) → preselecciona "Crear nueva solicitud".
+- **Doble conteo al revisar diferencias**: `getDiscrepancias` trae por diferencia la solicitud de
+  faltante VIVA del mismo ítem (`faltante_codigo`, `faltante_cantidad`; excluye rechazadas/canceladas).
+  Si la diferencia es «de más» y está pendiente, `DiscrepanciaDetail` avisa: lo no enviado ya está
+  pedido en esa TRF; si lo de más es parte de eso, no aprobarla (se contaría dos veces).
 
 ## Respaldo por WhatsApp (`utils/transferenciaWhatsApp.ts`)
 

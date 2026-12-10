@@ -16,6 +16,8 @@ function directivasCsp(env = process.env) {
         'img-src': ["'self'", 'data:', 'blob:'],
         'frame-src': ["'self'", 'blob:', 'data:', origenSitio],
         'object-src': ["'self'", 'blob:', 'data:'],
+        // Bloque 6: vista previa de un video del sitio y captura de su póster (URL.createObjectURL de un MP4).
+        'media-src': ["'self'", 'blob:'],
     };
 }
 

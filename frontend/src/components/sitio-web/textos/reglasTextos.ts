@@ -29,7 +29,9 @@ export type EsquemaJson = {
     'x-ancho-min'?: number;
 };
 
-export type Valor = string | number | boolean | null | string[];
+/** Un elemento de una lista de objetos (bloque 6: una sección de la privacidad). */
+export type Objeto = Record<string, unknown>;
+export type Valor = string | number | boolean | null | string[] | Objeto[];
 
 export type CampoTexto = {
     puntero: string;
@@ -40,10 +42,17 @@ export type CampoTexto = {
     /**
      * `lista`: arreglo de textos de largo variable (bloque 4: ítems del equipamiento). `max` = largo de cada texto.
      * `medio`: una foto del sitio (bloque 3a, `x-formato: "medio"`): no se escribe, se sube y se aprueba (CampoMedio).
+     * `objetos`: lista de objetos de largo variable (bloque 6: las secciones de la privacidad); cada uno con `subcampos`.
      */
-    tipo: 'texto' | 'entero' | 'booleano' | 'opcion' | 'lista' | 'medio';
+    tipo: 'texto' | 'entero' | 'booleano' | 'opcion' | 'lista' | 'medio' | 'objetos';
+    /** Solo `objetos`: los campos de cada elemento, con punteros relativos al elemento («/titulo»). */
+    subcampos?: CampoTexto[];
+    /** Solo `objetos`: cómo se llama un elemento («Sección»). */
+    tituloItem?: string;
     /** Solo medios: ancho mínimo de la foto en px. */
     anchoMin?: number;
+    /** Bloque 6: el medio es un video (`x-formato: "video"`): MP4 + portada, sin «no se reconoce a nadie». */
+    video?: boolean;
     opciones?: Valor[];
     max?: number;
     min?: number;
@@ -70,8 +79,11 @@ export function camposDe(esquema: EsquemaJson): CampoTexto[] {
     const visitar = (s: EsquemaJson, puntero: string, grupo: string | undefined, obligatorio: boolean, admin: boolean) => {
         const esAdmin = admin || s['x-permiso'] === 'administrar';
         const t = tipoDe(s);
-        if (s['x-formato'] === 'medio') {
-            out.push({ puntero, titulo: s.title || puntero, ayuda: s.description, grupo, obligatorio, admin: esAdmin, tipo: 'medio', anchoMin: s['x-ancho-min'] ?? 800 });
+        if (s['x-formato'] === 'medio' || s['x-formato'] === 'video') {
+            // Bloque 6: un video del sitio es un medio más (se sube y se aprueba, no se escribe), con su propia subida.
+            const video = s['x-formato'] === 'video';
+            out.push({ puntero, titulo: s.title || puntero, ayuda: s.description, grupo, obligatorio, admin: esAdmin, tipo: 'medio',
+                anchoMin: s['x-ancho-min'] ?? (video ? 1280 : 800), ...(video ? { video: true } : {}) });
             return;
         }
         if (t === 'object' && s.properties) {
@@ -86,6 +98,11 @@ export function camposDe(esquema: EsquemaJson): CampoTexto[] {
         const base = { puntero, titulo: s.title || puntero, ayuda: s.description, grupo, obligatorio, admin: esAdmin };
         if (t === 'array' && s.items && tipoDe(s.items) === 'string') {
             out.push({ ...base, tipo: 'lista', max: s.items.maxLength, patron: s.items.pattern, minItems: s.minItems, maxItems: s.maxItems });
+            return;
+        }
+        if (t === 'array' && s.items && tipoDe(s.items) === 'object') {
+            const subcampos = camposDe(s.items).map(c => ({ ...c, admin: c.admin || esAdmin }));
+            out.push({ ...base, tipo: 'objetos', subcampos, tituloItem: s.items.title || 'Elemento', minItems: s.minItems, maxItems: s.maxItems });
             return;
         }
         if (s.enum) out.push({ ...base, tipo: 'opcion', opciones: s.enum });
@@ -120,6 +137,17 @@ export function escribir<T>(valor: T, puntero: string, nuevo: Valor): T {
     return raiz as T;
 }
 
+/** Un elemento nuevo de una lista de objetos: textos vacíos y las listas con su mínimo de ítems vacíos. */
+export function elementoVacio(c: CampoTexto): Objeto {
+    let o: Objeto = {};
+    for (const sc of c.subcampos || []) {
+        const v: Valor = sc.tipo === 'lista' ? Array.from({ length: sc.minItems ?? 0 }, () => '')
+            : sc.tipo === 'booleano' ? false : sc.tipo === 'entero' ? null : sc.tipo === 'opcion' ? (sc.opciones?.[0] ?? null) : '';
+        o = escribir(o, sc.puntero, v);
+    }
+    return o;
+}
+
 /** Los textos pendientes (vacíos que el sitio muestra como [PENDIENTE]) de un documento. */
 export const pendientesDe = (campos: CampoTexto[], valores: unknown) =>
     campos.filter(c => c.pendienteSiVacio && (leer(valores, c.puntero) ?? '') === '');
@@ -135,8 +163,21 @@ export function cambiosEntre(original: unknown, borrador: unknown, campos: Campo
 /** Qué le pasa a un valor antes de guardarlo (la misma regla que el backend, para avisar al escribir). */
 export function problemaDe(c: CampoTexto, v: Valor | undefined): string | null {
     if (c.tipo === 'medio') return null;
+    if (c.tipo === 'objetos') {
+        const lista = Array.isArray(v) ? (v as Objeto[]) : [];
+        const nombre = (c.tituloItem || 'elemento').toLowerCase();
+        if (c.minItems !== undefined && lista.length < c.minItems) return `Al menos ${c.minItems} ${nombre}${c.minItems === 1 ? '' : 'es'}.`;
+        if (c.maxItems !== undefined && lista.length > c.maxItems) return `Máximo ${c.maxItems}.`;
+        for (const [i, item] of lista.entries()) {
+            for (const sub of c.subcampos || []) {
+                const p = problemaDe({ ...sub, pendienteSiVacio: false }, leer(item, sub.puntero));
+                if (p) return `${c.tituloItem || 'Elemento'} ${i + 1} · ${sub.titulo}: ${p}`;
+            }
+        }
+        return null;
+    }
     if (c.tipo === 'lista') {
-        const lista = Array.isArray(v) ? v : [];
+        const lista = Array.isArray(v) ? (v as unknown[]).map(x => (typeof x === 'string' ? x : '')) : [];
         if (c.minItems !== undefined && lista.length < c.minItems) return `Al menos ${c.minItems} ítem${c.minItems === 1 ? '' : 's'}.`;
         if (c.maxItems !== undefined && lista.length > c.maxItems) return `Máximo ${c.maxItems} ítems.`;
         const i = lista.findIndex(x => problemaDe({ ...c, tipo: 'texto', pendienteSiVacio: false }, x) !== null);
@@ -166,11 +207,14 @@ export function paraPuente(campos: CampoTexto[], valores: Record<string, unknown
     for (const c of campos) {
         const bloqueado = !editar || (c.admin && !administrar);
         // Una lista se escribe en el lugar ítem por ítem (su índice); agregar o quitar va por el panel.
-        const punteros = c.tipo === 'texto' ? [c.puntero]
-            : c.tipo === 'lista' ? (Array.isArray(leer(valores, c.puntero)) ? (leer(valores, c.puntero) as string[]).map((_, i) => `${c.puntero}/${i}`) : [])
-                : [];
-        for (const p of punteros) {
-            max[p] = c.max ?? 200;
+        const punteros: [string, number | undefined][] = c.tipo === 'texto' ? [[c.puntero, c.max]]
+            : c.tipo === 'lista' ? (Array.isArray(leer(valores, c.puntero)) ? (leer(valores, c.puntero) as string[]).map((_, i) => [`${c.puntero}/${i}`, c.max]) : [])
+                // Una lista de objetos (bloque 6): los textos de cada elemento («/secciones/2/titulo»); el resto, en el panel.
+                : c.tipo === 'objetos' ? (Array.isArray(leer(valores, c.puntero)) ? (leer(valores, c.puntero) as Objeto[]).flatMap((_, i) =>
+                    (c.subcampos || []).filter(sc => sc.tipo === 'texto').map(sc => [`${c.puntero}/${i}${sc.puntero}`, sc.max] as [string, number | undefined])) : [])
+                    : [];
+        for (const [p, m] of punteros) {
+            max[p] = m ?? 200;
             if (bloqueado) bloqueados.push(p);
         }
     }
@@ -186,5 +230,9 @@ export function campoDePuntero(campos: CampoTexto[], puntero: string): { campo: 
     if (exacto) return { campo: exacto, indice: null };
     const m = puntero.match(/^(.*)\/(0|[1-9]\d{0,2})$/);
     const lista = m && campos.find(c => c.tipo === 'lista' && c.puntero === m[1]);
-    return lista ? { campo: lista, indice: Number(m![2]) } : null;
+    if (lista) return { campo: lista, indice: Number(m![2]) };
+    // Algo dentro de un elemento de una lista de objetos (`/secciones/2/titulo`, `/secciones/2/parrafos/0`): la lista.
+    const objetos = campos.find(c => c.tipo === 'objetos' && puntero.startsWith(`${c.puntero}/`));
+    const i = objetos ? puntero.slice(objetos.puntero.length + 1).match(/^(0|[1-9]\d{0,2})(\/|$)/) : null;
+    return objetos && i ? { campo: objetos, indice: Number(i[1]) } : null;
 }
