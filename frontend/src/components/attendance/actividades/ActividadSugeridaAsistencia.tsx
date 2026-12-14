@@ -494,6 +494,7 @@ const ActividadSugeridaAsistencia: React.FC<Props> = ({ actividadId, onBack }) =
                     onClose={() => setShowAddOther(false)}
                     obras={obras}
                     obraAnfitrionaId={current.obra_id}
+                    incluirObraAnfitriona
                     excludeWorkerIds={allRowIds}
                     onConfirm={handleAddExternal}
                 />
