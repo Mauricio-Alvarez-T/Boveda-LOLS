@@ -112,7 +112,9 @@ export function useActividadesSugeridas() {
             return true;
         } catch (err: any) {
             const msg = err?.response?.data?.error || 'Error al guardar asistencia';
-            toast.error(msg);
+            // 409 = alguien ya tiene asistencia en la lista de otra obra esa semana: el texto trae
+            // nombres y obras, así que se queda más tiempo a la vista para alcanzar a leerlo.
+            toast.error(msg, err?.response?.status === 409 ? { duration: 12000 } : undefined);
             return false;
         }
     }, []);

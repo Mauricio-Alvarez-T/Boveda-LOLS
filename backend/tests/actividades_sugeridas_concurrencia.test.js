@@ -46,9 +46,17 @@ describe('ActividadesSugeridas — concurrencia (SELECT FOR UPDATE)', () => {
         expect(body).toMatch(/SELECT[\s\S]*?FROM actividades_sugeridas[\s\S]*?WHERE obra_id = \? AND semana = \? FOR UPDATE/i);
     });
 
-    test.each(['editarLista', 'registrarAsistencia', 'cancelar'])('%s lockea cabecera con FOR UPDATE', (m) => {
+    test.each(['editarLista', 'cancelar'])('%s lockea cabecera con FOR UPDATE', (m) => {
         const body = getMethodBody(m);
         expect(body).toMatch(/SELECT[\s\S]*?FROM actividades_sugeridas[\s\S]*?WHERE id = \? FOR UPDATE/i);
+    });
+
+    // Una asistencia por persona y semana (2026-12-14): se bloquean TODAS las listas de la semana, en
+    // orden de id, para que dos obras que guardan a la vez vayan una tras otra y no se interbloqueen.
+    test('registrarAsistencia lockea las listas de la semana, en orden de id', () => {
+        const body = getMethodBody('registrarAsistencia');
+        expect(body).toMatch(/SELECT id, estado FROM actividades_sugeridas WHERE semana = \? ORDER BY id FOR UPDATE/i);
+        expect(body).not.toMatch(/WHERE id = \? FOR UPDATE/i);
     });
 
     test('todas las transiciones llaman beginTransaction + commit/rollback', () => {
