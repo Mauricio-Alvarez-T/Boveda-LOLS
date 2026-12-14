@@ -294,6 +294,11 @@
   del rol que viajó en el inicio de sesión) y, en el respaldo, del Administrador que deja; nunca el rol 1. «Coordinador»
   se lee como cargo junto al nombre (`cargoDe` de `leonardo.modelo.ts`). Probada dos veces, normal y respaldo, sobre
   MySQL 5.7 con los tres sql_mode. Test: `backend/tests/rol_coordinador_de_obra_140.test.js`.
+- **Mig 171 (2026-12-14): Presupuestos oculto.** `costos.gestionar` queda SOLO en el Super Administrador (Marcos y
+  Mauricio): sale de todos los demás roles (Supervisor y Gerente lo tenían por la mig 142) y de los permisos propios
+  «grant» de quien no es rol 1; re-login de los roles afectados (se sube `roles.version` antes de borrar, así repetirla
+  no saca a nadie). El módulo no se borra (ver [costos.md](costos.md)). Test:
+  `backend/tests/presupuestos_solo_super_admin_171.test.js`.
 - **Mig 142 (2026-10-26, «vuelta por los perfiles»)**, decisiones de Marcos sobre permisos heredados al separar roles:
   **Supervisor de Obra y Prevencionista** pierden `usuarios.ver` (venía de «En Terreno»: veían Configuración y la lista
   de usuarios con correos); **Presupuestos** (`costos.gestionar`) queda solo para **Supervisor (Rodrigo) y Gerente (don
