@@ -9,6 +9,15 @@ secretaria"), y se pierden datos. **Es un ESQUELETO**: Marcos le pregunta a Rodr
 > **No confundir** con la mini-app de cotizaciones que pidió don Luis el 16-09 (sobre su Excel de
 > cotización): esa es otra cosa, aparte.
 
+> **OCULTO desde el 2026-12-14 (mig `171_presupuestos_solo_super_admin.sql`).** Marcos: «ahora no lo quieren».
+> El módulo **no se borró**: solo lo ve el **Super Administrador** (Marcos y Mauricio). La mig 171 quitó
+> `costos.gestionar` de todos los demás roles y de los permisos propios («grant») de quien no es rol 1, con
+> re-login de los roles afectados. Código, tablas (`costo_*`), fotos (`uploads/costos/`) y el permiso en el
+> catálogo siguen intactos. Con eso también quedan solo para rol 1 los extras que cuelgan del permiso: «otros
+> gastos y presupuesto» en Análisis de trabajadores → Costos → Por obra, y la superficie sugerida en Sitio web.
+> **Pendiente:** Marcos y Mauricio deciden cómo retirarlo del todo. **No volver a asignar el permiso** a nadie
+> sin que lo pidan. Lo que sigue describe el módulo tal como quedó.
+
 ## Quién entra
 
 - Un solo permiso: **`costos.gestionar`** (ver, agregar, modificar y borrar). Sección
