@@ -113,7 +113,7 @@ describe('accesosPerfil: su menú y lo que puede hacer en cada parte', () => {
     test('Leonardo: sus propios marcados, los $ marcados y lo de Configuración (que no ve) en «Otros permisos»', () => {
         const r = accesosPerfil(leonardo());
         expect(r.tarjetas.map(t => t.clave)).toEqual([
-            'inicio', 'asistencia', 'gestiones', 'inventario', 'vehiculos', 'obras_finalizadas', 'ayuda', 'buzon_ideas', 'otros',
+            'inicio', 'asistencia', 'gestiones', 'inventario', 'vehiculos', 'obras_finalizadas', 'presupuestos', 'ayuda', 'buzon_ideas', 'otros',
         ]);
         expect(fila(tarjeta(r, 'inicio'), 'Tarjeta de Inventario')).toEqual([TEXTO_VISTA_INVENTARIO.leonardo]);
 
@@ -129,11 +129,12 @@ describe('accesosPerfil: su menú y lo que puede hacer en cada parte', () => {
         expect(tarjeta(r, 'asistencia').permisos.find(p => p.clave === 'asistencia.horas_extra.ver')).toMatchObject({ texto: 'Ver Horas Extra', financiero: true });
         // La lista de conductores llena el formulario de Vehículos.
         expect(textos(tarjeta(r, 'vehiculos'))).toEqual(['Ver Vehículos', 'Crear Vehículo', 'Editar Vehículo', 'Ver Conductores']);
+        expect(tarjeta(r, 'presupuestos').permisos).toEqual([expect.objectContaining({ clave: 'costos.gestionar', texto: 'Costos de obra', financiero: true })]);
         expect(tarjeta(r, 'obras_finalizadas').permisos.map(p => p.clave)).toEqual(['obras.ver']);
         // Gestiones: trabajadores primero, luego documentos y reportes; las listas de empresas y cargos (filtros y fichas).
         expect(tarjeta(r, 'gestiones').permisos.map(p => p.clave)).toEqual([
             'trabajadores.ver', 'trabajadores.financiero.ver', 'documentos.ver', 'documentos.descargar', 'reportes.ver', 'reportes.exportar',
-            'empresas.ver', 'cargos.ver', 'costos.gestionar', // Presupuestos sin menú: el permiso se usa en Análisis → Costos → Por obra
+            'empresas.ver', 'cargos.ver',
         ]);
         // Los sueldos por cargo solo se ven en Configuración, que no le aparece.
         expect(tarjeta(r, 'otros').permisos.map(p => [p.modulo, p.clave, p.texto])).toEqual([['Cargos', 'cargos.sueldo.ver', 'Ver Parámetros de Sueldo']]);
@@ -152,7 +153,7 @@ describe('accesosPerfil: su menú y lo que puede hacer en cada parte', () => {
         expect(r.tarjetas.some(t => t.clave === 'otros')).toBe(false);
         // revisar_ideas: quien revisa no ve «Comparte tu idea».
         expect(r.tarjetas.map(t => t.clave)).toEqual([
-            'inicio', 'asistencia', 'gestiones', 'inventario', 'vehiculos', 'obras_finalizadas', 'sitio_web', 'ayuda', 'revisar_ideas',
+            'inicio', 'asistencia', 'gestiones', 'inventario', 'vehiculos', 'obras_finalizadas', 'presupuestos', 'sitio_web', 'ayuda', 'revisar_ideas',
             'configuracion',
         ]);
     });
@@ -228,11 +229,11 @@ describe('dónde se usa cada permiso del catálogo', () => {
         expect(Object.keys(MODULO_DE_PREFIJO)).toEqual(expect.arrayContaining([...new Set(CATALOGO.map(([clave]) => clave.split('.')[0]))]));
     });
 
-    test('excepciones: «Ver Obras» abre Obras Finalizadas; revisar ideas es su propia sección; Presupuestos ya no está en el menú', () => {
+    test('excepciones: «Ver Obras» abre Obras Finalizadas; revisar ideas y presupuestos son su propia sección', () => {
         expect(menuDePermiso('obras.ver', 'Obras')).toEqual(['obras_finalizadas', 'configuracion']);
         expect(menuDePermiso('obras.crear', 'Obras')).toEqual(['configuracion', 'obras_finalizadas']);
         expect(menuDePermiso('ideas.revisar', 'Sistema')).toEqual(['revisar_ideas']);
-        expect(menuDePermiso('costos.gestionar', 'Sistema')).toEqual(['gestiones', 'sitio_web']); // Presupuestos salió del menú (2026-12-14)
+        expect(menuDePermiso('costos.gestionar', 'Sistema')).toEqual(['presupuestos']);
         // Sitio web (mig 147): su propia sección, con o sin la ficha.
         expect(menuDePermiso('sitio_web.publicar', 'Sitio web')).toEqual(['sitio_web']);
         expect(menuDePermiso('sitio_web.ver')).toEqual(['sitio_web']);

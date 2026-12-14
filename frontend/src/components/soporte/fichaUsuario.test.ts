@@ -38,7 +38,7 @@ describe('resumenFicha: qué ve cada perfil (con las funciones de la app)', () =
         expect(r.vistaInventario).toBe('leonardo');
         expect(r.textoInicioInventario).toMatch(/^Quien aprueba/);
         expect(r.inicioGerencia).toBe(false);
-        expect(r.menus.map(m => m.label)).toEqual(['Inicio', 'Asistencia', 'Gestiones', 'Inventario', 'Vehículos', 'Obras Finalizadas', 'Ayuda']);
+        expect(r.menus.map(m => m.label)).toEqual(['Inicio', 'Asistencia', 'Gestiones', 'Inventario', 'Vehículos', 'Obras Finalizadas', 'Presupuestos', 'Ayuda']);
         expect(r.pestanasInventario?.map(p => p.label)).toEqual(['Resumen Ejecutivo', 'Resumen', 'Solicitudes']);
         expect(r.seccionesGestiones).toEqual([{ clave: 'trabajadores', label: 'Trabajadores' }]);
         expect(r.cuenta).toEqual({ efectivos: 12, propios: 1, quitados: 0 });

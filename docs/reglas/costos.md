@@ -17,16 +17,6 @@ secretaria"), y se pierden datos. **Es un ESQUELETO**: Marcos le pregunta a Rodr
 > gastos y presupuesto» en Análisis de trabajadores → Costos → Por obra, y la superficie sugerida en Sitio web.
 > **Pendiente:** Marcos y Mauricio deciden cómo retirarlo del todo. **No volver a asignar el permiso** a nadie
 > sin que lo pidan. Lo que sigue describe el módulo tal como quedó.
->
-> **SIN MENÚ NI PANTALLA desde el 2026-12-14 (segunda pasada, Marcos: «ese módulo en específico»).** Salieron para
-> TODOS, también el Super Administrador: la entrada «Presupuestos» del menú lateral (`menuLateral.ts`), la ruta
-> `/costos` (`App.tsx`, `paginas.ts`; la dirección vieja cae en el Inicio) y su columna/tarjeta en Soporte. **Se
-> queda todo lo demás**: el código de la pantalla (`pages/Costos.tsx`, `components/costos/*`, sin enlazar), la API
-> `/api/costos/*`, las tablas, las fotos y el permiso `costos.gestionar` (sigue en Roles; en Soporte se muestra
-> bajo Gestiones y Sitio web). Marcos pidió expresamente NO tocar el resto de la plata: Análisis de trabajadores →
-> Costos (con «otros gastos» y la barra de presupuesto, que siguen leyendo `costo_*` aunque ya nadie cargue datos),
-> Inventario y la superficie sugerida de Sitio web. `components/costos/piezas.tsx` y `excelPresupuesto.ts` los usan
-> Sitio web y Vacaciones: no borrarlos.
 
 ## Quién entra
 

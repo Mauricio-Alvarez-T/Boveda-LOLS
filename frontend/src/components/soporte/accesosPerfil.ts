@@ -139,9 +139,7 @@ export const MENU_DE_CLAVE: Readonly<Record<string, readonly ClaveMenu[]>> = {
     'conductores.ver': ['configuracion', 'vehiculos'],
     // Módulo «Sistema» en el catálogo, pero cada una es su propia sección del menú.
     'ideas.revisar': ['revisar_ideas'],
-    // «Presupuestos» ya no está en el menú (2026-12-14); el permiso sigue y hoy solo abre «otros gastos y presupuesto»
-    // en Análisis de trabajadores → Costos → Por obra (Gestiones) y la superficie sugerida de Sitio web.
-    'costos.gestionar': ['gestiones', 'sitio_web'],
+    'costos.gestionar': ['presupuestos'],
 };
 
 /** Sin ficha: el módulo del catálogo según el comienzo de la clave (el mismo del catálogo; lo revisa el test). */
@@ -194,6 +192,7 @@ export const DESCRIPCION_MENU: Record<ClaveMenu, string> = {
     inventario: 'Materiales, bodegas y solicitudes',
     vehiculos: 'La flota y sus papeles',
     obras_finalizadas: 'Las obras ya cerradas',
+    presupuestos: 'Presupuesto y gastos de cada obra',
     sitio_web: 'Las obras que muestra lols.cl',
     ayuda: 'Guías paso a paso; la ven todos',
     revisar_ideas: 'Las ideas de mejora que manda la gente',

@@ -15,6 +15,7 @@ export const cargarPagina = {
     ayuda: () => import('./pages/CentroAyuda'),
     configuracion: () => import('./pages/Settings'),
     ideas: () => import('./pages/Ideas'),
+    costos: () => import('./pages/Costos'),
     sitioWeb: () => import('./pages/SitioWeb'),
     soporte: () => import('./pages/Soporte'),
 };
