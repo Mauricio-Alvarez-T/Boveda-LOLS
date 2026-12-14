@@ -332,6 +332,16 @@ claves de permiso, archivos) en la migración 116.
   (historial; la lista muestra ambas con su estado), no se borra.
 - Flujo/estados (ENUM interno intacto): `citada` (UI "Creada") → `realizada` (registro) →
   `cancelada` (soft-delete; detalle `cancelado`). Solo se edita en `citada`; la semana no se edita.
+- **Corregir después de registrar** (Héctor Herrera, EW 195, 2026-12-14: guardó la asistencia el viernes y
+  el lunes tuvo que sacar a uno y sumar a tres). La asistencia de una lista `realizada` se puede volver a
+  guardar **sin límite de fecha** (el «día cerrado» es solo de la asistencia diaria) con `…registrar`.
+  **No se quita a nadie**: al que no fue se le marca «No» (queda en «No asistieron» y no cuenta en el
+  informe). Para sumar a alguien, «Agregar trabajador fuera de la lista» (`AddFromOtherObraModal` con
+  `incluirObraAnfitriona`) ofrece **también la obra de la lista** («{obra} (esta obra)», primera): antes
+  solo mostraba las otras obras y a un trabajador de la misma obra que no venía en la lista no había
+  cómo agregarlo. Al **armar** la lista la ventana sigue mostrando solo las otras obras (los de la obra
+  ya están en pantalla). Un mismo trabajador puede quedar «asistió» en dos listas de la misma semana
+  (dos obras): el sistema no lo impide; lo corrige quien registra.
 - **Eliminar definitivamente (mig 136, jefatura 2026-10-26).** Para listas armadas por error,
   en CUALQUIER estado (también `realizada`): `DELETE /:id/definitivo` borra la cabecera y sus
   trabajadores (`SELECT … FOR UPDATE`; detalle antes que cabecera) y la lista **deja de contar en

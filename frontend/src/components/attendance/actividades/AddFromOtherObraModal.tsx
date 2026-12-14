@@ -3,6 +3,7 @@ import { Modal } from '../../ui/Modal';
 import { Button } from '../../ui/Button';
 import api from '../../../services/api';
 import WorkerCheckList, { SiluetaWorkerCheckList } from './WorkerCheckList';
+import { obrasParaAgregar } from './obrasParaAgregar';
 import type { Trabajador } from '../../../types/entities';
 
 interface Obra {
@@ -14,9 +15,16 @@ interface Props {
     isOpen: boolean;
     onClose: () => void;
     obras: Obra[];                       // todas las obras disponibles
-    obraAnfitrionaId: number;            // se filtra para ocultarla
+    obraAnfitrionaId: number;            // la obra de la lista: oculta, salvo `incluirObraAnfitriona`
     excludeWorkerIds: Set<number>;       // ya seleccionados, no se muestran
     onConfirm: (selected: Trabajador[]) => void;
+    /**
+     * Ofrece también la obra de la lista (primera, rotulada «esta obra»). Al ARMAR la lista no hace
+     * falta (sus trabajadores ya están en pantalla); al REGISTRAR la asistencia sí: la lista ya no se
+     * edita y era la única forma de sumar a alguien de la misma obra que no venía en ella
+     * (Héctor Herrera, EW 195, 2026-12-14).
+     */
+    incluirObraAnfitriona?: boolean;
 }
 
 /**
@@ -26,7 +34,7 @@ interface Props {
  * confirma y los agrega a la citación.
  */
 const AddFromOtherObraModal: React.FC<Props> = ({
-    isOpen, onClose, obras, obraAnfitrionaId, excludeWorkerIds, onConfirm
+    isOpen, onClose, obras, obraAnfitrionaId, excludeWorkerIds, onConfirm, incluirObraAnfitriona = false
 }) => {
     const [selectedObraId, setSelectedObraId] = useState<number | null>(null);
     const [workers, setWorkers] = useState<Trabajador[]>([]);
@@ -60,7 +68,7 @@ const AddFromOtherObraModal: React.FC<Props> = ({
             .finally(() => setLoading(false));
     }, [selectedObraId, excludeWorkerIds]);
 
-    const obrasDisponibles = obras.filter(o => o.id !== obraAnfitrionaId);
+    const obrasDisponibles = obrasParaAgregar(obras, obraAnfitrionaId, incluirObraAnfitriona);
 
     const toggle = (id: number) => {
         setSelected(prev => {
@@ -94,14 +102,14 @@ const AddFromOtherObraModal: React.FC<Props> = ({
         <Modal
             isOpen={isOpen}
             onClose={onClose}
-            title="Agregar trabajadores de otra obra"
+            title={incluirObraAnfitriona ? 'Agregar trabajadores fuera de la lista' : 'Agregar trabajadores de otra obra'}
             size="lg"
             footer={footer}
         >
             <div className="flex flex-col gap-4 p-4">
                 <div>
                     <label className="text-label font-black uppercase tracking-wider text-brand-dark mb-1.5 block">
-                        Obra de origen
+                        {incluirObraAnfitriona ? 'Obra del trabajador' : 'Obra de origen'}
                     </label>
                     <select
                         value={selectedObraId ?? ''}
@@ -110,7 +118,9 @@ const AddFromOtherObraModal: React.FC<Props> = ({
                     >
                         <option value="">— Seleccionar obra —</option>
                         {obrasDisponibles.map(o => (
-                            <option key={o.id} value={o.id}>{o.nombre}</option>
+                            <option key={o.id} value={o.id}>
+                                {o.id === obraAnfitrionaId ? `${o.nombre} (esta obra)` : o.nombre}
+                            </option>
                         ))}
                     </select>
                 </div>
