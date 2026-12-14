@@ -512,9 +512,16 @@ const VehiculosPage: React.FC = () => {
     );
 
     // ── Nivel 2: vista lista ──────────────────────────────────────────────────
+    // «Sin vehículos en esta empresa» solo vale con una empresa elegida. En el teléfono la lista se dibuja
+    // siempre y la primera empresa se preselecciona en un efecto: si los vehículos llegaban antes que las
+    // empresas (o en el frame previo a la preselección) el aviso de vacío se asomaba un instante (2026-12-14).
+    // Mientras tanto sigue el contorno. Sin empresas ni vehículos «sin empresa» no hay nada que preseleccionar
+    // y el vacío es real.
+    const esperandoEmpresa = !empresasCargadas
+        || (selectedEmpresa === null && (empresas.length > 0 || conteos.sin > 0));
     const ListView = (
         <div className={cn('flex flex-col flex-1 min-h-0 py-4 md:py-6 min-w-0', aparece)}>
-            {cargandoVehiculos ? (
+            {cargandoVehiculos || esperandoEmpresa ? (
                 // La forma de cada vehículo: marca · patente, modelo + tipo + km, y las acciones a la derecha.
                 <Cargando que="los vehículos">
                     {[0, 1, 2, 3].map(i => (
