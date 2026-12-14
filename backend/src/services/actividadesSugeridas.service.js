@@ -44,6 +44,19 @@ function err400(message) { const e = new Error(message); e.statusCode = 400; ret
 function err404(message) { const e = new Error(message); e.statusCode = 404; return e; }
 function err409(message) { const e = new Error(message); e.statusCode = 409; return e; }
 
+/** Texto del 409 cuando alguien ya tiene asistencia en la lista de otra obra esa semana. */
+function mensajeAsistenciaRepetida(repetidos) {
+    const nombre = r => [r.apellido_paterno, r.nombres].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+    if (repetidos.length === 1) {
+        const r = repetidos[0];
+        return `${nombre(r)} ya tiene asistencia esta semana en la lista de ${r.obra_nombre}. `
+            + 'Márquelo «No» aquí, o pida que lo corrijan en esa obra.';
+    }
+    const lista = repetidos.map(r => `${nombre(r)} (${r.obra_nombre})`).join(', ');
+    return `Ya tienen asistencia esta semana en la lista de otra obra: ${lista}. `
+        + 'Márquelos «No» aquí, o pida que los corrijan en esa obra.';
+}
+
 /** Lunes (00:00 local) de la semana que contiene `d`. */
 function lunesDeSemana(d) {
     const x = new Date(d);
@@ -351,17 +364,51 @@ const actividadesSugeridasService = {
 
         const normalizados = trabajadores || [];
 
+        // La semana no cambia nunca: se lee FUERA de la transacción y con ella se bloquean TODAS las
+        // listas de esa semana, en orden de id. Así dos obras que guardan a la vez van una tras otra
+        // y no se cruzan los bloqueos. OJO: dentro de la transacción no puede haber ninguna lectura
+        // antes del FOR UPDATE; con REPEATABLE READ fijaría la foto antes de esperar el bloqueo y la
+        // segunda obra no vería la asistencia que la primera acaba de guardar.
+        const [propia] = await db.query(
+            'SELECT semana FROM actividades_sugeridas WHERE id = ?',
+            [id]
+        );
+        if (propia.length === 0) throw err404('Lista no encontrada');
+
         const conn = await db.getConnection();
         try {
             await conn.beginTransaction();
 
-            const [headers] = await conn.query(
-                'SELECT estado FROM actividades_sugeridas WHERE id = ? FOR UPDATE',
-                [id]
+            const [deLaSemana] = await conn.query(
+                'SELECT id, estado FROM actividades_sugeridas WHERE semana = ? ORDER BY id FOR UPDATE',
+                [isoDe(propia[0].semana)]
             );
-            if (headers.length === 0) throw err404('Lista no encontrada');
-            if (headers[0].estado === 'cancelada') {
+            const header = deLaSemana.find(h => Number(h.id) === Number(id));
+            if (!header) throw err404('Lista no encontrada');
+            if (header.estado === 'cancelada') {
                 throw err409('No se puede registrar asistencia en una lista cancelada');
+            }
+
+            // Una persona, una asistencia por semana (Daphne/Marcos 2026-12-14: Pablo Isla quedó
+            // «asistió» en EW 195 y en Conferencia 622 la misma semana). Quien ya la tiene en la lista
+            // de otra obra no se puede guardar aquí como «asistió»: se marca «No» o se corrige allá.
+            const otras = deLaSemana
+                .filter(h => Number(h.id) !== Number(id) && h.estado !== 'cancelada')
+                .map(h => h.id);
+            const asistieronIds = normalizados.filter(t => t.asistio).map(t => t.trabajador_id);
+            if (otras.length > 0 && asistieronIds.length > 0) {
+                const [repetidos] = await conn.query(
+                    `SELECT w.apellido_paterno, w.nombres, o.nombre AS obra_nombre
+                     FROM actividades_sugeridas_trabajadores t
+                     JOIN actividades_sugeridas s ON s.id = t.actividad_id
+                     JOIN obras o ON o.id = s.obra_id
+                     JOIN trabajadores w ON w.id = t.trabajador_id
+                     WHERE t.actividad_id IN (?) AND t.estado = 'asistio' AND t.trabajador_id IN (?)
+                       AND o.es_prueba = 0
+                     ORDER BY w.apellido_paterno, w.nombres`,
+                    [otras, asistieronIds]
+                );
+                if (repetidos.length > 0) throw err409(mensajeAsistenciaRepetida(repetidos));
             }
 
             // Update cabecera

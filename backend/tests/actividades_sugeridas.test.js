@@ -284,22 +284,107 @@ describe('ActividadesSugeridas Service', () => {
 
     describe('registrarAsistencia', () => {
         test('404 si la lista no existe', async () => {
-            connQueryMock.mockResolvedValueOnce([[]]);
+            queryMock.mockResolvedValueOnce([[]]);
             await expect(
                 service.registrarAsistencia(999, { trabajadores: [] }, 1)
             ).rejects.toMatchObject({ statusCode: 404, message: 'Lista no encontrada' });
         });
 
         test('rechaza si la lista está cancelada', async () => {
-            connQueryMock.mockResolvedValueOnce([[{ estado: 'cancelada' }]]);
+            queryMock.mockResolvedValueOnce([[{ semana: '2026-12-07' }]]);
+            connQueryMock
+                .mockResolvedValueOnce([[{ id: 5, estado: 'cancelada' }]]);
             await expect(
                 service.registrarAsistencia(5, { trabajadores: [] }, 1)
             ).rejects.toMatchObject({ statusCode: 409 });
         });
 
+        // Una persona, una asistencia por semana (Daphne/Marcos 2026-12-14).
+        describe('asistencia repetida en la lista de otra obra', () => {
+            const ISLA = { apellido_paterno: 'ISLA', nombres: 'PABLO ANDRES', obra_nombre: 'CONFERENCIA 622' };
+
+            test('409 con el nombre y la obra si ya asistió en otra lista de esa semana; no guarda nada', async () => {
+                queryMock.mockResolvedValueOnce([[{ semana: new Date(2026, 11, 7) }]]);
+                connQueryMock
+                    .mockResolvedValueOnce([[{ id: 46, estado: 'realizada' }, { id: 47, estado: 'realizada' }]])
+                    .mockResolvedValueOnce([[ISLA]]);
+                await expect(
+                    service.registrarAsistencia(47, { trabajadores: [
+                        { trabajador_id: 431, asistio: true },
+                        { trabajador_id: 500, asistio: false },
+                    ] }, 7)
+                ).rejects.toMatchObject({
+                    statusCode: 409,
+                    message: 'ISLA PABLO ANDRES ya tiene asistencia esta semana en la lista de CONFERENCIA 622. '
+                        + 'Márquelo «No» aquí, o pida que lo corrijan en esa obra.',
+                });
+                // Bloquea toda la semana en orden de id y busca solo entre los marcados «asistió».
+                expect(connQueryMock.mock.calls[0][0]).toMatch(/WHERE semana = \? ORDER BY id FOR UPDATE/);
+                expect(connQueryMock.mock.calls[0][1]).toEqual(['2026-12-07']);
+                expect(connQueryMock.mock.calls[1][0]).toMatch(/t\.estado = 'asistio'/);
+                expect(connQueryMock.mock.calls[1][1]).toEqual([[46], [431]]);
+                expect(connQueryMock.mock.calls.some(c => /^\s*(UPDATE|INSERT)/i.test(c[0]))).toBe(false);
+                expect(rollbackMock).toHaveBeenCalled();
+            });
+
+            test('varios repetidos: los nombra a todos con su obra', async () => {
+                queryMock.mockResolvedValueOnce([[{ semana: '2026-12-07' }]]);
+                connQueryMock
+                    .mockResolvedValueOnce([[{ id: 46, estado: 'realizada' }, { id: 47, estado: 'citada' }]])
+                    .mockResolvedValueOnce([[ISLA, { apellido_paterno: 'CERDA', nombres: 'LUIS', obra_nombre: 'DOMEYKO' }]]);
+                await expect(
+                    service.registrarAsistencia(47, { trabajadores: [
+                        { trabajador_id: 431, asistio: true }, { trabajador_id: 333, asistio: true },
+                    ] }, 7)
+                ).rejects.toMatchObject({
+                    statusCode: 409,
+                    message: expect.stringContaining('ISLA PABLO ANDRES (CONFERENCIA 622), CERDA LUIS (DOMEYKO)'),
+                });
+            });
+
+            test('marcado «No» aquí se guarda: no se busca entre los que no asistieron', async () => {
+                queryMock.mockResolvedValueOnce([[{ semana: '2026-12-07' }]]);
+                connQueryMock
+                    .mockResolvedValueOnce([[{ id: 46, estado: 'realizada' }, { id: 47, estado: 'realizada' }]])
+                    .mockResolvedValueOnce([{ affectedRows: 1 }])
+                    .mockResolvedValueOnce([[{ trabajador_id: 431 }]])
+                    .mockResolvedValueOnce([{ affectedRows: 1 }]);
+                await expect(
+                    service.registrarAsistencia(47, { trabajadores: [{ trabajador_id: 431, asistio: false }] }, 7)
+                ).resolves.toEqual({ id: 47 });
+                expect(connQueryMock.mock.calls.some(c => /t\.estado = 'asistio'/.test(c[0]))).toBe(false);
+            });
+
+            test('una lista cancelada de otra obra no cuenta', async () => {
+                queryMock.mockResolvedValueOnce([[{ semana: '2026-12-07' }]]);
+                connQueryMock
+                    .mockResolvedValueOnce([[{ id: 46, estado: 'cancelada' }, { id: 47, estado: 'citada' }]])
+                    .mockResolvedValueOnce([{ affectedRows: 1 }])
+                    .mockResolvedValueOnce([[{ trabajador_id: 431 }]])
+                    .mockResolvedValueOnce([{ affectedRows: 1 }]);
+                await expect(
+                    service.registrarAsistencia(47, { trabajadores: [{ trabajador_id: 431, asistio: true }] }, 7)
+                ).resolves.toEqual({ id: 47 });
+                expect(connQueryMock.mock.calls.some(c => /t\.estado = 'asistio'/.test(c[0]))).toBe(false);
+            });
+
+            test('las obras de prueba no bloquean a las reales', async () => {
+                queryMock.mockResolvedValueOnce([[{ semana: '2026-12-07' }]]);
+                connQueryMock
+                    .mockResolvedValueOnce([[{ id: 46, estado: 'realizada' }, { id: 47, estado: 'citada' }]])
+                    .mockResolvedValueOnce([[]])
+                    .mockResolvedValueOnce([{ affectedRows: 1 }])
+                    .mockResolvedValueOnce([[{ trabajador_id: 431 }]])
+                    .mockResolvedValueOnce([{ affectedRows: 1 }]);
+                await service.registrarAsistencia(47, { trabajadores: [{ trabajador_id: 431, asistio: true }] }, 7);
+                expect(connQueryMock.mock.calls[1][0]).toMatch(/o\.es_prueba = 0/);
+            });
+        });
+
         test('registro sin horas: el UPDATE de detalle no toca horas_trabajadas y usa actividad_id', async () => {
+            queryMock.mockResolvedValueOnce([[{ semana: '2026-12-07' }]]);
             connQueryMock
-                .mockResolvedValueOnce([[{ estado: 'citada' }]])
+                .mockResolvedValueOnce([[{ id: 5, estado: 'citada' }]])
                 .mockResolvedValueOnce([{ affectedRows: 1 }])
                 .mockResolvedValueOnce([[{ trabajador_id: 10 }]])
                 .mockResolvedValueOnce([{ affectedRows: 1 }]);

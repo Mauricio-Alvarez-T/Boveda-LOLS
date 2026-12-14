@@ -340,8 +340,22 @@ claves de permiso, archivos) en la migración 116.
   `incluirObraAnfitriona`) ofrece **también la obra de la lista** («{obra} (esta obra)», primera): antes
   solo mostraba las otras obras y a un trabajador de la misma obra que no venía en la lista no había
   cómo agregarlo. Al **armar** la lista la ventana sigue mostrando solo las otras obras (los de la obra
-  ya están en pantalla). Un mismo trabajador puede quedar «asistió» en dos listas de la misma semana
-  (dos obras): el sistema no lo impide; lo corrige quien registra.
+  ya están en pantalla).
+- **Una persona, una asistencia por semana** (Daphne/Marcos 2026-12-14: Pablo Isla quedó «asistió» en
+  EW 195 y en Conferencia 622 la misma semana y salía dos veces en el informe de pagos; «en la semana
+  están fijos en una sola obra», la lista es la de la actividad de esa semana). `registrarAsistencia`
+  rechaza con **409** a quien se guarda como «asistió» y ya figura `asistio` en la lista **no cancelada**
+  de **otra obra** de esa misma semana: «{trabajador} ya tiene asistencia esta semana en la lista de
+  {obra}. Márquelo «No» aquí, o pida que lo corrijan en esa obra.» (varios: los nombra a todos). No se
+  guarda nada de esa lista hasta resolverlo. **Gana el primero que guarda**; el otro jefe de obra tiene
+  que pedir la corrección. Estar **citado** en dos listas sí se permite (se sabe a cuál fue recién ese
+  día), y marcarlo «No» siempre se puede. Las obras de prueba no bloquean. Concurrencia: se bloquean
+  con `FOR UPDATE` **todas las listas de la semana en orden de id**, así dos obras que guardan a la vez
+  van una tras otra y no hay interbloqueo. **La semana se lee FUERA de la transacción** (`db.query`):
+  una lectura dentro, antes del `FOR UPDATE`, fija la foto de REPEATABLE READ antes de esperar el
+  bloqueo y la segunda obra no vería lo que la primera acaba de guardar (probado con dos sesiones en
+  la copia local el 2026-12-14: con la lectura adentro el repetido no aparece). El aviso sale
+  como toast (12 s). El texto no menciona el sábado (jefatura 2026-09-21).
 - **Eliminar definitivamente (mig 136, jefatura 2026-10-26).** Para listas armadas por error,
   en CUALQUIER estado (también `realizada`): `DELETE /:id/definitivo` borra la cabecera y sus
   trabajadores (`SELECT … FOR UPDATE`; detalle antes que cabecera) y la lista **deja de contar en
