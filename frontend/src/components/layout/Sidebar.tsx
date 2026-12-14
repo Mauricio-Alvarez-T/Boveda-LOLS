@@ -17,7 +17,6 @@ import {
     BookOpen,
     Lightbulb,
     Inbox,
-    Calculator,
     Globe,
     UserSearch
 } from 'lucide-react';
@@ -117,7 +116,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, setIsCollapsed, m
             badgeUrgente: vencimientos.vencidos > 0,
         },
         obras_finalizadas: { icon: Archive },
-        presupuestos: { icon: Calculator },
         sitio_web: {
             icon: Globe,
             // Por hacer = ÁMBAR. El clic lleva a la lista filtrada («acción en el lugar»).

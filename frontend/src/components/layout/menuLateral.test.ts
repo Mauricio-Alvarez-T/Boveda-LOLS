@@ -10,7 +10,7 @@ describe('menuVisible (la regla del Sidebar)', () => {
 
     test('cada sección con su permiso, en el orden del menú', () => {
         expect(claves(['usuarios.ver', 'asistencia.ver', 'inventario.ver', 'vehiculos.ver', 'obras.ver', 'costos.gestionar', 'sitio_web.ver', 'ideas.revisar', 'trabajadores.ver']))
-            .toEqual(['inicio', 'asistencia', 'gestiones', 'inventario', 'vehiculos', 'obras_finalizadas', 'presupuestos', 'sitio_web', 'ayuda', 'revisar_ideas', 'configuracion']);
+            .toEqual(['inicio', 'asistencia', 'gestiones', 'inventario', 'vehiculos', 'obras_finalizadas', 'sitio_web', 'ayuda', 'revisar_ideas', 'configuracion']);
     });
 
     test.each(PERMISOS_MENU_GESTIONES)('Gestiones se abre con %s', (p) => {

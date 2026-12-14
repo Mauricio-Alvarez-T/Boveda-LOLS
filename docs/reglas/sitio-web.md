@@ -306,7 +306,7 @@ la próxima publicación aborte con `SITIO_WEB_REPO_MODIFICADO`:
 
 ## La pantalla (plan 4.8)
 
-Menú lateral **«Sitio web»** (`/sitio-web`, ícono `Globe`, después de Presupuestos) con cualquiera de las tres claves
+Menú lateral **«Sitio web»** (`/sitio-web`, ícono `Globe`, después de Obras Finalizadas; Presupuestos salió del menú el 2026-12-14) con cualquiera de las tres claves
 (`PERMISOS_MENU_SITIO_WEB` en `menuLateral.ts`: editar y publicar no traen `ver`). Quien publica ve en el menú un
 **número ámbar** = fotos por aprobar + obras que la próxima publicación cambia (`GET /pendientes`,
 `hooks/useSitioWebPendientes.ts`, cada 5 min y después de cada acción); el número lleva a la lista filtrada

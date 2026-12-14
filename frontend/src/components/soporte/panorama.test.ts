@@ -39,7 +39,7 @@ describe('columnasPanorama: las secciones del menú lateral, en su orden, y «Co
         const cols = columnasPanorama('Comparte tu idea');
         expect(cols.map(c => c.clave)).toEqual([...SECCIONES_MENU.map(s => s.clave), 'buzon_ideas']);
         expect(cols.map(c => c.clave)).toEqual([
-            'inicio', 'asistencia', 'gestiones', 'inventario', 'vehiculos', 'obras_finalizadas', 'presupuestos', 'sitio_web', 'ayuda',
+            'inicio', 'asistencia', 'gestiones', 'inventario', 'vehiculos', 'obras_finalizadas', 'sitio_web', 'ayuda',
             'revisar_ideas', 'soporte', 'configuracion', 'buzon_ideas',
         ]);
         expect(cols.find(c => c.clave === 'obras_finalizadas')?.label).toBe('Obras Finalizadas');
@@ -79,9 +79,9 @@ describe('filaPanorama: las mismas reglas del menú (y de la ficha)', () => {
         expect(f.inicio.tipo).toBe('general');
     });
 
-    test('jefe de obra: Asistencia e Inventario; ni Configuración ni Presupuestos', () => {
+    test('jefe de obra: Asistencia e Inventario; ni Configuración ni Gestiones', () => {
         const f = filaPanorama(TOMAS);
-        expect(f.ve).toMatchObject({ asistencia: true, inventario: true, configuracion: false, presupuestos: false, gestiones: false });
+        expect(f.ve).toMatchObject({ asistencia: true, inventario: true, configuracion: false, gestiones: false });
     });
 });
 
@@ -127,7 +127,6 @@ describe('armarPanorama: grupos por rol, filtro y totales', () => {
         expect(p.totales.ayuda).toBe(LISTA.length);
         expect(p.totales.soporte).toBe(1);
         expect(p.totales.configuracion).toBe(2);             // Marcos y Daphne (usuarios.ver)
-        expect(p.totales.presupuestos).toBe(5);              // los 4 Administradores + Marcos
         expect(p.totales.revisar_ideas).toBe(1);
         expect(p.totales.buzon_ideas).toBe(LISTA.length - 1); // todos menos quien revisa
     });

@@ -9,7 +9,8 @@ import type { ClaveTarjeta } from './accesosPerfil';
  * Los íconos del menú lateral (Sidebar.tsx, `extras`; «Comparte tu idea» = el botón del pie), para Soporte: el recuadro
  * «Lo que puede usar…» (AccesosVerComo) y el Panorama. Si cambian en el Sidebar, cambiarlos aquí.
  */
-export const ICONO_MENU: Record<ClaveTarjeta, React.ElementType> = {
+// `presupuestos` ya no es sección del menú (2026-12-14) pero sigue siendo un grupo de la pantalla de Roles (GrupoId).
+export const ICONO_MENU: Record<ClaveTarjeta | 'presupuestos', React.ElementType> = {
     inicio: LayoutDashboard,
     asistencia: CheckSquare,
     gestiones: SearchCheck,

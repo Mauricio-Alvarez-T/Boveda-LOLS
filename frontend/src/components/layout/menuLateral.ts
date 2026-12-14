@@ -8,7 +8,7 @@ import { esSuperAdmin } from '../dashboard/widgets/inventarioPerfil/perfil';
  */
 export type ClaveMenu =
     | 'inicio' | 'asistencia' | 'gestiones' | 'inventario' | 'vehiculos' | 'obras_finalizadas'
-    | 'presupuestos' | 'sitio_web' | 'ayuda' | 'revisar_ideas' | 'soporte' | 'configuracion';
+    | 'sitio_web' | 'ayuda' | 'revisar_ideas' | 'soporte' | 'configuracion';
 
 export interface SeccionMenu {
     clave: ClaveMenu;
@@ -50,8 +50,8 @@ const SECCIONES: readonly (SeccionMenu & { visible: (tiene: Tiene, user: Quien) 
     { clave: 'inventario', label: 'Inventario', path: '/inventario', visible: t => t('inventario.ver') },
     { clave: 'vehiculos', label: 'Vehículos', path: '/vehiculos', visible: t => t('vehiculos.ver') },
     { clave: 'obras_finalizadas', label: 'Obras Finalizadas', path: '/obras-finalizadas', visible: t => t('obras.ver') },
-    // Costos de obra (mig 122): don Luis, Rodrigo y el arquitecto, por usuario.
-    { clave: 'presupuestos', label: 'Presupuestos', path: '/costos', visible: t => t('costos.gestionar') },
+    // «Presupuestos» (/costos, mig 122) salió del menú para todos el 2026-12-14 (Marcos: ya no lo quieren). El código
+    // de la pantalla, las tablas y el permiso `costos.gestionar` siguen: ver docs/reglas/costos.md.
     // Sitio web (mig 147): las obras de lols.cl. Con cualquiera de sus tres permisos (ver, editar o publicar).
     { clave: 'sitio_web', label: 'Sitio web', path: '/sitio-web', visible: t => PERMISOS_MENU_SITIO_WEB.some(p => t(p)) },
     { clave: 'ayuda', label: 'Ayuda', path: '/ayuda', visible: () => true },
