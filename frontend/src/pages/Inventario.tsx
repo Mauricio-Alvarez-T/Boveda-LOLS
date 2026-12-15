@@ -304,15 +304,22 @@ const InventarioPage: React.FC = () => {
     }, [activeTab, fetchResumen]);
 
     // ── Load stock when ubicacion selected ──
+    // `stockListoPara`: la ubicación cuya carga ya terminó (bien o mal). Hasta entonces sigue la silueta y no el aviso
+    // «Selecciona una ubicación…»: la preselección y la carga corren en efectos, y entre medio el aviso se asomaba
+    // un instante (análisis celular 2026-12-15, mismo caso que Vehículos el 14-12).
+    const [stockListoPara, setStockListoPara] = useState('');
     useEffect(() => {
         if (activeTab === 'por_ubicacion' && selectedUbicacion) {
-            if (selectedUbicacion.type === 'bodega') {
-                fetchStockBodega(selectedUbicacion.id);
-            } else {
-                fetchStockObra(selectedUbicacion.id);
-            }
+            const key = selectedUbicacionKey;
+            const carga = selectedUbicacion.type === 'bodega'
+                ? fetchStockBodega(selectedUbicacion.id)
+                : fetchStockObra(selectedUbicacion.id);
+            carga.finally(() => setStockListoPara(key));
         }
     }, [activeTab, selectedUbicacionKey, fetchStockObra, fetchStockBodega]);
+    const esperandoStock = !selectedUbicacionKey
+        ? allUbicaciones.length > 0 || !resumen // sin elegida: espera la preselección (las bodegas llegan con el resumen)
+        : stockListoPara !== selectedUbicacionKey;
 
     // ── Normalize stock data for StockUbicacionTable ──
     // Auditoría 6.2: el backend ya devuelve total_facturacion/descuento_* en
@@ -537,7 +544,7 @@ const InventarioPage: React.FC = () => {
                             )}
                         </div>
 
-                        {loading ? (
+                        {loading || (!currentStockData && esperandoStock) ? (
                             <SiluetaTablaStock
                                 que="el stock"
                                 columnas={columnasSiluetaUbic}

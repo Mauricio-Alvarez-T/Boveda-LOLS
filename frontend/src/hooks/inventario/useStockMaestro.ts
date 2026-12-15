@@ -54,11 +54,13 @@ interface AdjustmentPayload {
  */
 export function useStockMaestro() {
     const [rows, setRows] = useState<StockRow[]>([]);
-    const [loading, setLoading] = useState(false);
+    // Arranca en true: la pestaña pide sus datos al montarse (en un efecto) y con `false` el aviso de vacío se asomaba
+    // un cuadro antes de que empezara la carga (análisis celular 2026-12-15).
+    const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
 
     const fetchByUbicacion = useCallback(async (ubi: UbicacionRef | null) => {
-        if (!ubi) { setRows([]); return; }
+        if (!ubi) { setRows([]); setLoading(false); return; }
         setLoading(true);
         try {
             const url = ubi.type === 'obra'

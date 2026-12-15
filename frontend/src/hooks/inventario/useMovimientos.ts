@@ -53,7 +53,9 @@ interface Pagination {
 export function useMovimientos() {
     const [movimientos, setMovimientos] = useState<Movimiento[]>([]);
     const [pagination, setPagination] = useState<Pagination | null>(null);
-    const [loading, setLoading] = useState(false);
+    // Arranca en true: la pestaña pide sus datos al montarse (en un efecto) y con `false` el aviso de vacío se asomaba
+    // un cuadro antes de que empezara la carga (análisis celular 2026-12-15).
+    const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
     const fetchMovimientos = useCallback(async (filtros: MovimientosFiltros = {}) => {
