@@ -259,8 +259,9 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
     });
     const guardarDesdeIsla = async () => {
         if (saving) return;
-        // Abrió «Corregir» y no cambió nada: se vuelve a bloquear sin guardar de nuevo (no cambia quién la guardó).
-        if (corrigiendo && estadoGuardar === 'guardada') {
+        // Abrió «Corregir» y no cambió nada: se vuelve a bloquear sin guardar de nuevo (no cambia quién la guardó). Si
+        // quedó un fallo a la vista, se guarda igual: así se va la franja de «no se pudo guardar».
+        if (corrigiendo && estadoGuardar === 'guardada' && !falloGuardar) {
             setCorrigiendo(false);
             avisarIsla(AVISO_SIN_CAMBIOS);
             return;
