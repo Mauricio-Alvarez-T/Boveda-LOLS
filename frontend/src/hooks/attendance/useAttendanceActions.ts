@@ -65,10 +65,12 @@ export function useAttendanceActions({
     }, [selectedObra, date, workers, attendance, feriadoActual, updateAttendance]);
 
     /**
-     * Devuelve si quedó guardada («Guardar y enviar» del WhatsApp solo envía si se guardó, 2026-11-27). `sinAviso`: la
-     * isla del celular ya muestra «Guardada HH:MM» y el aviso de abajo taparía justo el «Enviar» (2026-12-15).
+     * Devuelve si quedó guardada («Guardar y enviar» del WhatsApp solo envía si se guardó, 2026-11-27). Desde la isla del
+     * celular (2026-12-15): `sinAvisoExito` porque la isla ya muestra «Guardada HH:MM», y `avisosArriba` porque abajo
+     * el aviso taparía justo la isla («Enviar», o el riel para reintentar).
      */
-    const handleSave = useCallback(async (opciones?: { sinAviso?: boolean }): Promise<boolean> => {
+    const handleSave = useCallback(async (opciones?: { sinAvisoExito?: boolean; avisosArriba?: boolean }): Promise<boolean> => {
+        const ubicacion = opciones?.avisosArriba === true ? { position: 'top-center' as const } : {};
         const { selectedObra: currentObra, date: currentDate, workers: currentWorkers, attendance: currentAttendance } = latestData.current;
         const isGlobal = !currentObra;
         if (isGlobal && !hasPermission('asistencia.tomar.global')) return false;
@@ -108,7 +110,7 @@ export function useAttendanceActions({
 
             await api.post(`/asistencias/bulk/${globalObraId}`, payload);
             alGuardar?.(contexto.obraId, contexto.fecha);
-            if (opciones?.sinAviso !== true) toast.success('Asistencia guardada correctamente');
+            if (opciones?.sinAvisoExito !== true) toast.success('Asistencia guardada correctamente', ubicacion);
             window.dispatchEvent(new Event(EVENTO_ASISTENCIA_GUARDADA));
             setUltimoGuardado({ estado: 'listo', ...contexto });
             setResultado({ ...contexto, fallo: null, hora: horaAhora() });
@@ -118,7 +120,7 @@ export function useAttendanceActions({
         } catch (error) {
             console.error('Error saving attendance', error);
             // El servidor explica los rechazos con sentido (p. ej. «Este día ya cerró…», 2026-11-18).
-            toast.error((error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Error al guardar la asistencia');
+            toast.error((error as { response?: { data?: { error?: string } } })?.response?.data?.error || 'Error al guardar la asistencia', ubicacion);
             setUltimoGuardado({ estado: 'fallo', ...contexto });
             setResultado(r => ({ ...contexto, fallo: motivoFallo(error), hora: r.fecha === contexto.fecha && r.obraId === contexto.obraId ? r.hora : null }));
             statusTimer.current = window.setTimeout(() => setUltimoGuardado(u => ({ ...u, estado: 'idle' })), 2500);

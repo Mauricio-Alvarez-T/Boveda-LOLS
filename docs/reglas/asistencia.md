@@ -143,8 +143,9 @@ siempre, pero la lista usa todo el teléfono y «Guardar» baja al pulgar. Solo 
     Caso típico: llegó un trabajador tarde después de enviar la lista → Corregir, JI y la hora en Detalle, deslizar y
     Enviar. Los límites de días pasados no cambian (jefes de obra: días del mes en curso; antes, RR.HH.).
   - **Si el guardado falla:** franja ámbar sobre la isla («Sin señal: no se pudo guardar» solo cuando el servidor no
-    respondió; si rechazó, «No se pudo guardar», y el motivo sale en el aviso de abajo) y el riel dice «Desliza para
-    reintentar». Día cerrado («Día cerrado · Solo RR.HH.…» con candado), fin de semana / feriado o sin permiso de
+    respondió; si rechazó, «No se pudo guardar», y el motivo sale en un aviso **arriba** de la pantalla —abajo taparía la isla—)
+    y el riel dice «Desliza para reintentar». En Reporte Global (sin obra) sí sale «Asistencia guardada correctamente»,
+    también arriba: ahí la isla no queda en «Guardada». Día cerrado («Día cerrado · Solo RR.HH.…» con candado), fin de semana / feriado o sin permiso de
     guardar: sin riel, solo el texto; el WhatsApp activo (redondo verde) si la lista está guardada.
   - En el celular el Guardar ya no es rojo: es el botón verde del riel (vista elegida por Marcos el 15-12). Ya no sale
     el texto «N cambios sin guardar · A salvo en este teléfono» (el borrador del teléfono sigue funcionando igual).
