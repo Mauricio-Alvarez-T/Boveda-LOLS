@@ -157,11 +157,13 @@ const FormDocumento: React.FC<{
                 {pendientes > 0 && <Chip tone="warning" label={`${pendientes} pendiente${pendientes === 1 ? '' : 's'}`} />}
                 {doc.publicado_at && <span className="text-caption text-muted-foreground">Publicado {fmtFecha(doc.publicado_at)}</span>}
             </header>
+            {/* min-w-0 + grid-cols-1 en cada grupo: un <fieldset> mide al menos lo que su contenido (min-content) y una
+                grilla sin columnas se estira al ítem más ancho → a 360 px las categorías se salían de la pantalla (2026-12-15). */}
             <div className="flex flex-col gap-5 px-4 py-4">
                 {grupos.map(([grupo, lista]) => (
-                    <fieldset key={grupo || 'raiz'} className="flex flex-col gap-3">
+                    <fieldset key={grupo || 'raiz'} className="flex min-w-0 flex-col gap-3">
                         {grupo && <legend className="mb-1 text-sm font-semibold text-brand-dark">{grupo}</legend>}
-                        <div className="grid gap-3 md:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                             {lista.map(c => c.tipo === 'medio' ? (
                                 <CampoMedio key={c.puntero} campo={c} documento={doc.clave} fotos={medios.de(doc.clave, c.puntero)}
                                     puedeEditar={escribe} puedePublicar={permisos.publicar && !permisos.verComo} onCambio={onFoto} />
