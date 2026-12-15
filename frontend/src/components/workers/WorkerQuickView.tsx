@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Pencil, FileText, Calendar, Building2, Briefcase, MapPin, Clock, Loader2, Phone, Mail, Download, ArrowLeft, FilePlus, Save, Eye, CalendarCheck, CalendarOff, AlertTriangle, IdCard, FolderOpen, BarChart3 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -147,6 +147,8 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
     const [refreshKey, setRefreshKey] = useState(0);
     const [viewingDocId, setViewingDocId] = useState<number | null>(null);
     const [tab, setTab] = useState<'resumen' | 'documentos' | 'datos'>('resumen');
+    // Trabajador cuya pestaña ya se fijó: recargar (emitir un kit, actualizar la Solicitud…) no la cambia.
+    const tabDeTrabajador = useRef<number | null>(null);
     const [isMobile, setIsMobile] = useState(() =>
         typeof window !== 'undefined' ? window.innerWidth < 1024 : false
     );
@@ -177,14 +179,19 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
     };
 
     useEffect(() => {
-        if (!workerId) return;
+        if (!workerId) { tabDeTrabajador.current = null; return; }   // al cerrar: reabrir al mismo vuelve a «Resumen»
         // ... (rest of search/data logic remains identical)
 
         setLoading(true);
         setWorker(null);
         setDocs([]);
         setResumen(null);
-        setTab('resumen');   // cada trabajador abre en su resumen
+        // Cada trabajador abre en su resumen; una recarga del MISMO (refreshKey) deja la pestaña donde estaba,
+        // si no, al actualizar la Solicitud o emitir un kit la ficha saltaba a «Resumen» (2026-12-15).
+        if (tabDeTrabajador.current !== workerId) {
+            tabDeTrabajador.current = workerId;
+            setTab('resumen');
+        }
 
         const p1 = api.get(`/trabajadores/${workerId}`)
             .then(res => {
