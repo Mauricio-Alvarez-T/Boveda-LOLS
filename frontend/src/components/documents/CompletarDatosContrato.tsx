@@ -15,7 +15,8 @@ import { Select } from '../ui/Select';
 import { SearchableSelect } from '../ui/SearchableSelect';
 import { ESTADO_CIVIL_OPTIONS } from '../consultas/solicitudIngresoSchema';
 import { COMUNAS_RM, toSelectOptions } from '../../config/catalogosPersonales';
-import { LABEL_CAMPO_CONTRATO, MAXLEN_CAMPO_CONTRATO, hoyYmd, type CampoContrato } from './documentosLaborales';
+import { LABEL_CAMPO_CONTRATO, MAXLEN_CAMPO_CONTRATO, type CampoContrato } from './documentosLaborales';
+import { FechaNacimientoCampo } from '../workers/FechaNacimientoCampo';
 
 interface Props {
     /** Campos que faltan, en el orden en que salen impresos. */
@@ -71,7 +72,7 @@ export const CompletarDatosContrato: React.FC<Props> = ({ faltan, valores, onCha
                         options={[{ value: '', label: 'Seleccionar…' }, ...ESTADO_CIVIL_OPTIONS.map(o => ({ value: o.value, label: o.label }))]} />
                 )}
                 {faltan.includes('fecha_nacimiento') && (
-                    <Input label="Fecha de nacimiento" type="date" max={hoyYmd()} value={val('fecha_nacimiento')}
+                    <FechaNacimientoCampo value={val('fecha_nacimiento')}
                         error={err('fecha_nacimiento')} onChange={e => onChange('fecha_nacimiento', e.target.value)} />
                 )}
                 {faltan.includes('comuna') && (

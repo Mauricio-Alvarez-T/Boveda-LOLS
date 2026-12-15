@@ -13,6 +13,21 @@ function fila(label, valor) {
     return `<tr><td width="34%"><b>${g.escapeHtml(label)}</b></td><td>${g.escapeHtml(valor == null || valor === '' ? '—' : String(valor))}</td></tr>`;
 }
 
+/**
+ * Datos corregidos DESPUÉS de aprobar, desde la ficha del trabajador (pedido Daphne/Paula 2026-12-14, tras
+ * dos fechas de nacimiento con el año en curso). La ficha se rehace con el dato bueno y acá queda escrito
+ * qué decía antes, cuándo se corrigió y quién: sigue siendo el registro honesto de lo que se pidió.
+ */
+function correccionesHtml(correcciones, seccion) {
+    if (!Array.isArray(correcciones) || !correcciones.length) return '';
+    const filas = correcciones.map(c => {
+        const quien = [c.fecha ? g.fechaCorta(c.fecha) : null, c.por].filter(Boolean).join(' · ');
+        const que = (c.cambios || []).map(x => `${x.etiqueta}: ${x.de} → ${x.a}`).join('; ');
+        return `<tr><td width="34%"><b>${g.escapeHtml(quien || '—')}</b></td><td>${g.escapeHtml(que || '—')}</td></tr>`;
+    }).join('');
+    return seccion('CORREGIDA DESPUÉS DE APROBAR (desde la ficha del trabajador)') + filas;
+}
+
 function build(ctx) {
     const s = ctx.solicitud;
     const nombre = [s.nombres, s.apellido_paterno, s.apellido_materno].filter(Boolean).join(' ');
@@ -47,6 +62,7 @@ function build(ctx) {
         fila('Banco', s.banco) + fila('Tipo de cuenta', s.tipo_cuenta) + fila('N° de cuenta', s.numero_cuenta) +
         seccion('OBSERVACIONES') +
         `<tr><td colspan="2">${g.escapeHtml(s.observaciones || '—')}</td></tr>` +
+        correccionesHtml(ctx.correcciones, seccion) +
         // Sin bloque de firmas (dueño, 2026-10-01): la ficha es un registro de lo que se pidió en
         // terreno, no un documento que alguien firme; quién la pidió y quién la resolvió ya va arriba.
         '</table>'
@@ -55,12 +71,14 @@ function build(ctx) {
 
 module.exports = {
     codigo: 'SOLICITUD_INGRESO',
-    version: '1.1',
+    version: '1.2',
     titulo: 'Ficha de Solicitud de Ingreso',
     requiere: (ctx) => (ctx.solicitud ? [] : ['solicitud']),
     nombreBase: (ctx) => `Solicitud_Ingreso_${g.slug(ctx.solicitud.apellido_paterno)}_${g.slug(ctx.solicitud.nombres)}`,
     build,
     metadata: (ctx) => ({
         solicitud: { id: ctx.solicitud.id, estado: ctx.solicitud.estado, rut: ctx.solicitud.rut, solicitante: ctx.solicitud.solicitante_nombre || null, resuelto_por: ctx.solicitud.resuelto_por_nombre || null },
+        // Historial de correcciones posteriores: la siguiente actualización lo arrastra (no se pierde).
+        ...(Array.isArray(ctx.correcciones) && ctx.correcciones.length ? { correcciones: ctx.correcciones } : {}),
     }),
 };

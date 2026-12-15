@@ -5,6 +5,7 @@ import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
 import { SearchableSelect } from '../ui/SearchableSelect';
 import { CampoSilueta } from './CampoSilueta';
+import { FechaNacimientoCampo } from './FechaNacimientoCampo';
 import { ESTADO_CIVIL_OPTIONS } from '../consultas/solicitudIngresoSchema';
 import {
     COMUNAS_RM, AFP_OPTIONS, SALUD_OPTIONS, toSelectOptions,
@@ -67,16 +68,16 @@ export const DatosPersonalesSilueta: React.FC<{ incluirTelefono?: boolean }> = (
  */
 export const DatosPersonalesFields: React.FC<Props> = ({ register, errors, control, incluirTelefono = true }) => {
     // Valores actuales: legado como opción extra + ramas del bloque de pago.
-    const [comunaActual, afpActual, saludActual, bancoActual, cuentaRut] = useWatch({
-        control, name: ['comuna', 'afp', 'salud', 'banco', 'cuenta_rut'],
+    const [comunaActual, afpActual, saludActual, bancoActual, cuentaRut, fechaNacimiento] = useWatch({
+        control, name: ['comuna', 'afp', 'salud', 'banco', 'cuenta_rut', 'fecha_nacimiento'],
     }) as (string | undefined)[];
 
     return (
         <>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Input
-                    label="Fecha de nacimiento"
-                    type="date"
+                {/* Fecha escrita + edad debajo: «12 de marzo de 2026 · 0 años» delata el año sin cambiar (2026-12-14). */}
+                <FechaNacimientoCampo
+                    valor={fechaNacimiento}
                     error={msg(errors.fecha_nacimiento)}
                     {...register('fecha_nacimiento')}
                 />

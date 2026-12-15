@@ -105,6 +105,7 @@ try {
   // Los hooks corren después del filtro de whitelist y antes de armar el SQL.
   const { hasCols } = require('./src/utils/schema');
   const { sqlCerrados } = require('./src/utils/periodosLaborales');
+  const { problemaFechaNacimiento } = require('./src/utils/fechaNacimiento');
   const quitarRepresentanteSiFalta = async (safeData) => {
     // Solo se paga la introspección cuando el body trae los campos nuevos.
     if (safeData.representante_nombre === undefined && safeData.representante_rut === undefined) return;
@@ -367,6 +368,22 @@ try {
     safeData.fecha_termino_contrato = s;
   };
 
+  // Fecha de nacimiento creíble (2026-12-14: llegaron fichas con el año en curso desde el calendario del
+  // celular y el contrato las imprimió). Misma regla que la solicitud de ingreso y el contrato
+  // (utils/fechaNacimiento). '' → NULL (el dato es opcional en la ficha). Solo si el body trae el campo.
+  const validarFechaNacimiento = (safeData) => {
+    if (safeData.fecha_nacimiento === undefined) return;
+    const v = safeData.fecha_nacimiento;
+    if (v === null || (typeof v === 'string' && v.trim() === '')) {
+      safeData.fecha_nacimiento = null;
+      return;
+    }
+    const s = String(v).trim().slice(0, 10);
+    const problema = problemaFechaNacimiento(s);
+    if (problema) throw Object.assign(new Error(problema), { statusCode: 400 });
+    safeData.fecha_nacimiento = s;
+  };
+
   // Reingreso (mig 152): `fecha_ingreso` = inicio del período ACTUAL. Si cambia y el trabajador tiene
   // períodos anteriores, no puede caer en o antes del último egreso (se solaparían). Así RRHH corrige a
   // los reactivados con el flujo viejo (ingreso del primer período) desde Editar. Solo cuando CAMBIA:
@@ -425,10 +442,12 @@ try {
     // Herencia: un trabajador nuevo asignado a una obra de prueba hereda el flag
     // (salvo que el body ya traiga es_prueba explícito).
     beforeUpdate: async (id, safeData) => {
+      validarFechaNacimiento(safeData);
       await normalizarTerminoContrato(safeData);
       await guardIngresoPeriodos(id, safeData);
     },
     beforeCreate: async (safeData, dbConn) => {
+      validarFechaNacimiento(safeData);
       await normalizarTerminoContrato(safeData);
       if (safeData.es_prueba === undefined && safeData.obra_id) {
         const [rows] = await dbConn.query('SELECT es_prueba FROM obras WHERE id = ?', [safeData.obra_id]);

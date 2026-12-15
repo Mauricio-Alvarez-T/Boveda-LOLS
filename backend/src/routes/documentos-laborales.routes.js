@@ -35,10 +35,11 @@ router.get('/catalogo', auth, (req, res) => {
     res.json({ data: service.catalogo() });
 });
 
-// Documentos generados de un trabajador (sin metadata).
+// Documentos generados de un trabajador (sin metadata). Lo corregido en la ficha después de emitir la Ficha de
+// Solicitud (`solicitud_cambios`, con valores de dirección, teléfono, banco…) solo va a quien puede actualizarla.
 router.get('/trabajador/:trabajadorId', auth, checkPermission('documentos.ver'), async (req, res, next) => {
     try {
-        res.json({ data: await service.listar(req.params.trabajadorId) });
+        res.json({ data: await service.listar(req.params.trabajadorId, { conCambiosSolicitud: tiene(req, 'documentos.laborales.emitir') }) });
     } catch (err) { next(err); }
 });
 
@@ -60,6 +61,14 @@ router.post('/emitir/:trabajadorId', auth, checkPermission('documentos.laborales
 router.post('/kit-ingreso/:trabajadorId', auth, checkPermission('documentos.laborales.emitir'), validateBody(schema.kitIngreso, { strip: true }), async (req, res, next) => {
     try {
         res.status(201).json({ data: await service.emitirKit(req.params.trabajadorId, req.body, req.user.id, req) });
+    } catch (err) { next(err); }
+});
+
+// Rehacer la Ficha de Solicitud de Ingreso con los datos personales corregidos en la ficha del trabajador
+// (pedido Daphne/Paula 2026-12-14). Es una emisión: mismo permiso que el kit.
+router.post('/:id/actualizar-solicitud', auth, checkPermission('documentos.laborales.emitir'), async (req, res, next) => {
+    try {
+        res.json({ data: await service.actualizarSolicitud(req.params.id, req.user.id, req) });
     } catch (err) { next(err); }
 });
 

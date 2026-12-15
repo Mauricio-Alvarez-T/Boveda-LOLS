@@ -25,6 +25,7 @@
 const db = require('../config/db');
 const { cleanRut, formatRut, validateRut } = require('../utils/rut');
 const { logManualActivity } = require('../middleware/logger');
+const { problemaFechaNacimiento } = require('../utils/fechaNacimiento');
 const desvinculacionService = require('./desvinculacion.service');
 const logger = require('../utils/logger-structured');
 const { nombreEnMayusculas } = require('../utils/nombrePersona');
@@ -144,6 +145,12 @@ function _normalizarFicha(data = {}) {
     const fechaIngreso = dateOrNull(data.fecha_ingreso);
     if (!fechaIngreso) throw httpError('fecha_ingreso es requerida', 400);
 
+    // Una fecha de nacimiento con el año en curso (calendario del celular sin cambiar el año) llegó al
+    // contrato el 2026-12-14: se rechaza acá, que es por donde pasan crear y aprobar.
+    const fechaNacimiento = dateOrNull(data.fecha_nacimiento);
+    const problemaNac = problemaFechaNacimiento(fechaNacimiento);
+    if (problemaNac) throw httpError(problemaNac, 400);
+
     const cargas = intOrNull(data.cargas_familiares);
     if (cargas !== null && (cargas < 0 || cargas > 255)) {
         throw httpError('cargas_familiares debe estar entre 0 y 255', 400);
@@ -175,7 +182,7 @@ function _normalizarFicha(data = {}) {
         cargo_id: cargoId,
         obra_id: obraId,
         fecha_ingreso: fechaIngreso,
-        fecha_nacimiento: dateOrNull(data.fecha_nacimiento),
+        fecha_nacimiento: fechaNacimiento,
         estado_civil: strOrNull(data.estado_civil),
         direccion: strOrNull(data.direccion),
         comuna: strOrNull(data.comuna),

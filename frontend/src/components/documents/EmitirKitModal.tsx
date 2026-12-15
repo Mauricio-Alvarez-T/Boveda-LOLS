@@ -13,6 +13,10 @@
  * los documentos". Con el contrato marcado se muestra editable acá y, si no coincide con la fecha de
  * los documentos, se avisa (sin bloquear: firmar un día e ingresar otro es válido). Si se cambia, se
  * guarda en la ficha antes de emitir, igual que los datos personales.
+ *
+ * Fecha de nacimiento (2026-12-14): con el contrato marcado se muestra SIEMPRE, escrita con palabras y con la
+ * edad («Nació el 12 de marzo de 1985 · 41 años»), porque dos contratos salieron «nacido el 12 de marzo de 2026»
+ * (calendario del celular sin cambiar el año). Si no es creíble no se emite; corregirla acá la guarda en la ficha.
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Download, Printer, AlertTriangle, PackageOpen } from 'lucide-react';
@@ -35,6 +39,9 @@ import {
 } from './documentosLaborales';
 import { abrirGenerado } from './abrirDocumentoGenerado';
 import { CompletarDatosContrato } from './CompletarDatosContrato';
+import { FechaNacimientoCampo } from '../workers/FechaNacimientoCampo';
+import { normalizarFecha } from '../../utils/fechas';
+import { problemaFechaNacimiento } from '../../utils/fechaNacimiento';
 
 interface Props {
     isOpen: boolean;
@@ -72,6 +79,9 @@ export const EmitirKitModal: React.FC<Props> = ({ isOpen, onClose, worker, onEmi
     const [faltantesServidor, setFaltantesServidor] = useState<CampoContrato[] | null>(null);
     // Fecha de ingreso que el usuario escribió. null = no la tocó (se muestra la de la ficha).
     const [fechaIngresoEdit, setFechaIngresoEdit] = useState<string | null>(null);
+    // Fecha de nacimiento que el usuario escribió (null = la de la ficha) y su error al intentar emitir.
+    const [fechaNacEdit, setFechaNacEdit] = useState<string | null>(null);
+    const [errorNac, setErrorNac] = useState<string | undefined>(undefined);
     // `worker` puede ser null mientras el modal está cerrado; el efecto necesita un id estable.
     const workerId = worker?.id ?? null;
     // La ficha rápida pasa la fila completa. `undefined` = objeto parcial (otro caller): hay que pedirla.
@@ -82,6 +92,7 @@ export const EmitirKitModal: React.FC<Props> = ({ isOpen, onClose, worker, onEmi
         setMarcados([...KIT_INGRESO]); setFechaDocumento(hoyYmd()); setDiasPlazo(String(DIAS_PLAZO_DEFAULT));
         setDuracion(DURACION_CHARLA_DEFAULT); setFaltan(null); setEmitidos(null);
         setDatos({}); setErrores({}); setFaltantesServidor(null); setFicha(null); setFechaIngresoEdit(null);
+        setFechaNacEdit(null); setErrorNac(undefined);
         api.get<{ data: CatalogoDocumentos }>('/documentos-laborales/catalogo')
             .then(r => {
                 const c = r.data?.data;
@@ -114,7 +125,15 @@ export const EmitirKitModal: React.FC<Props> = ({ isOpen, onClose, worker, onEmi
     const conOdi = marcados.includes('ODI_D40');
     // El servidor manda si ya respondió; si no, lo que dice la ficha que tenemos a mano.
     const faltanPersonales = faltantesServidor ?? faltanDatosContrato(ficha ?? worker);
-    const pideDatos = conContrato && faltanPersonales.length > 0;
+    // La fecha de nacimiento tiene su propio campo (siempre visible con el contrato): no va en el recuadro ámbar.
+    const faltanOtros = faltanPersonales.filter(c => c !== 'fecha_nacimiento');
+    const pideDatos = conContrato && faltanOtros.length > 0;
+    const nacFicha = normalizarFecha((ficha ?? worker).fecha_nacimiento);
+    const fechaNac = fechaNacEdit ?? nacFicha;
+    const problemaNac = conContrato
+        ? (!fechaNac ? 'Completa la fecha de nacimiento: el contrato la imprime.' : problemaFechaNacimiento(fechaNac))
+        : null;
+    const cambiaNac = conContrato && puedeEditarTrabajador && !!fechaNac && fechaNac !== nacFicha;
     const ingresoFicha = fechaIngresoDe(ficha ?? worker);
     const fechaIngreso = fechaIngresoEdit ?? ingresoFicha;
     // Solo se guarda si el contrato va y la fecha realmente cambió (una fecha vacía no borra la de la ficha).
@@ -132,8 +151,15 @@ export const EmitirKitModal: React.FC<Props> = ({ isOpen, onClose, worker, onEmi
             toast.error('Faltan datos del trabajador para el contrato', { description: 'Desmarca el contrato o pide a administración que complete la ficha.' });
             return;
         }
+        if (problemaNac) {
+            setErrorNac(problemaNac);
+            toast.error('Revisa la fecha de nacimiento antes de emitir el contrato', {
+                description: puedeEditarTrabajador ? problemaNac : 'Tu rol no puede corregirla: pide a administración que la arregle en la ficha, o desmarca el contrato.',
+            });
+            return;
+        }
         if (pideDatos) {
-            const errs = validarDatosContrato(faltanPersonales, datos);
+            const errs = validarDatosContrato(faltanOtros, datos);
             if (Object.keys(errs).length) {
                 setErrores(errs);
                 toast.error('Completa los datos del trabajador que faltan para el contrato');
@@ -148,11 +174,13 @@ export const EmitirKitModal: React.FC<Props> = ({ isOpen, onClose, worker, onEmi
             // quedaron guardados. El payload lleva SOLO lo completado (un null borraría datos existentes).
             const payload: Record<string, string> = pideDatos ? buildDatosPersonalesPayload(datos) : {};
             if (cambiaIngreso) payload.fecha_ingreso = fechaIngreso;
+            if (cambiaNac) payload.fecha_nacimiento = fechaNac;
             if (Object.keys(payload).length) {
                 await api.put(`/trabajadores/${worker.id}`, payload);
                 setFicha(prev => ({ ...(prev ?? worker), ...payload }));
                 setFaltantesServidor(null);
                 setFechaIngresoEdit(null);
+                setFechaNacEdit(null);
                 onFichaActualizada?.(payload);   // la ficha ya cambió, aunque la emisión falle después
             }
             etapa = 'emision';
@@ -277,6 +305,14 @@ export const EmitirKitModal: React.FC<Props> = ({ isOpen, onClose, worker, onEmi
                                         ? 'La cláusula 9 del contrato usa esta fecha. Si la cambias, se guarda en la ficha.'
                                         : 'La cláusula 9 del contrato usa esta fecha. Solo administración puede cambiarla.'} />
                             )}
+                            {conContrato && (
+                                <FechaNacimientoCampo label="Fecha de nacimiento (ficha)" value={fechaNac} error={errorNac}
+                                    onChange={(e) => { setFechaNacEdit(e.target.value); setErrorNac(undefined); }}
+                                    disabled={!puedeEditarTrabajador}
+                                    helperText={puedeEditarTrabajador
+                                        ? 'El contrato imprime esta fecha. Si la cambias, se guarda en la ficha.'
+                                        : 'El contrato imprime esta fecha. Solo administración puede cambiarla.'} />
+                            )}
                             {conOdi && (
                                 <Input label="Duración de la charla ODI" value={duracion} onChange={(e) => setDuracion(e.target.value)} placeholder="30 minutos" />
                             )}
@@ -290,7 +326,7 @@ export const EmitirKitModal: React.FC<Props> = ({ isOpen, onClose, worker, onEmi
                         {/* El contrato imprime estos datos: si la ficha no los tiene, se piden acá (B2b). */}
                         {pideDatos && (
                             <CompletarDatosContrato
-                                faltan={faltanPersonales}
+                                faltan={faltanOtros}
                                 valores={datos}
                                 onChange={setDato}
                                 puedeEditar={puedeEditarTrabajador}

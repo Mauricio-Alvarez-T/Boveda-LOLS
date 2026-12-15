@@ -451,6 +451,9 @@ export interface Documento {
     lote_retirado_en?: string | null;
     portador_nombre?: string | null;
     fecha_firmado?: string | null;
+    // Solo la Ficha de Solicitud de Ingreso (2026-12-15): datos que se corrigieron en la ficha del trabajador
+    // DESPUÉS de emitirla. La lista avisa y ofrece «Actualizar» (POST /documentos-laborales/:id/actualizar-solicitud).
+    solicitud_cambios?: { etiqueta: string; de: string; a: string }[];
 }
 
 export interface EstadoAsistencia {

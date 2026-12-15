@@ -8,9 +8,11 @@
  * Carta de aviso de término (mig 160): botón e impresión SOLO con documentos.cartas_aviso (Marcos 2026-11-26: «que
  * solo Matías pueda imprimir»); a quien no lo tiene, la carta le aparece en la lista pero no la abre. Desde
  * 2026-12-02 el botón sale también con el trabajador ACTIVO (el aviso antes de desvincular; pedido de Matías).
+ * Ficha de Solicitud desactualizada (2026-12-15, pedido Daphne/Paula): si la ficha del trabajador se corrigió
+ * después de emitirla (`solicitud_cambios`), la fila lo dice y ofrece «Actualizar» (con permiso de emitir).
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import { FileText, Download, Printer, PackageOpen, FileWarning, FileSignature, FileX2, Loader2, Lock, Trash2 } from 'lucide-react';
+import { FileText, Download, Printer, PackageOpen, FileWarning, FileSignature, FileX2, Loader2, Lock, Trash2, AlertTriangle, RefreshCw } from 'lucide-react';
 
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -27,6 +29,7 @@ import { EmitirFiniquitoModal } from './EmitirFiniquitoModal';
 import { EmitirCartaAvisoModal } from './EmitirCartaAvisoModal';
 import { PERMISO_CARTAS_AVISO } from './cartaAviso';
 import { EliminarDocumentoModal } from './EliminarDocumentoModal';
+import { ActualizarSolicitudModal } from './ActualizarSolicitudModal';
 import { abrirGenerado } from './abrirDocumentoGenerado';
 import type { WorkerBasico } from './documentosLaborales';
 import type { UltimaDesvinculacion } from '../workers/desvinculacionSchema';
@@ -65,6 +68,7 @@ export const DocumentosGeneradosList: React.FC<Props> = ({ trabajadorId, worker,
     const [modal, setModal] = useState<'kit' | 'amonestacion' | 'finiquito' | 'carta' | null>(null);
     const [ocupado, setOcupado] = useState<string | null>(null);
     const [aEliminar, setAEliminar] = useState<Documento | null>(null);
+    const [aActualizar, setAActualizar] = useState<Documento | null>(null);
 
     const cargar = useCallback(async () => {
         if (!puedeVer) return;
@@ -170,6 +174,22 @@ export const DocumentosGeneradosList: React.FC<Props> = ({ trabajadorId, worker,
                                     {d.estado === 'descargado' && d.lote_id ? ' · en oficina, esperando retiro' : ''}
                                     {d.estado === 'firmado' && d.fecha_firmado ? ` · firmado ${fmtFechaHora(d.fecha_firmado)}` : ''}
                                 </p>
+                                {/* La ficha del trabajador cambió después de emitir la Solicitud (2026-12-15). Solo llega a quien puede emitir. */}
+                                {!!d.solicitud_cambios?.length && (
+                                    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+                                        <p className="flex min-w-0 items-start gap-1.5 text-caption text-foreground">
+                                            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" />
+                                            <span className="break-words">
+                                                Cambió en la ficha después de emitirla: {d.solicitud_cambios.map(c => `${c.etiqueta} ${c.de} → ${c.a}`).join(' · ')}
+                                            </span>
+                                        </p>
+                                        {puedeEmitir && (
+                                            <Button size="sm" variant="outline" leftIcon={<RefreshCw className="h-3.5 w-3.5" />} onClick={() => setAActualizar(d)}>
+                                                Actualizar
+                                            </Button>
+                                        )}
+                                    </div>
+                                )}
                             </div>
                             <StatusBadge domain="documentoEstado" status={d.estado || 'generado'} showIcon />
                             <div className="flex gap-1 shrink-0">
@@ -195,6 +215,7 @@ export const DocumentosGeneradosList: React.FC<Props> = ({ trabajadorId, worker,
             <EmitirKitModal isOpen={modal === 'kit'} onClose={() => setModal(null)} worker={worker} onEmitido={emitido} onFichaActualizada={onCambio} />
             <EmitirAmonestacionModal isOpen={modal === 'amonestacion'} onClose={() => setModal(null)} worker={worker} onEmitido={emitido} />
             {aEliminar && <EliminarDocumentoModal documento={aEliminar} onClose={() => setAEliminar(null)} onEliminado={emitido} />}
+            {aActualizar && <ActualizarSolicitudModal documento={aActualizar} onClose={() => setAActualizar(null)} onActualizado={emitido} />}
             {puedeCartas && <EmitirCartaAvisoModal isOpen={modal === 'carta'} onClose={() => setModal(null)} worker={worker} desvinculacion={ultimaDesvinculacion} onEmitido={emitido} />}
             <EmitirFiniquitoModal isOpen={modal === 'finiquito'} onClose={() => setModal(null)} worker={worker} desvinculacion={ultimaDesvinculacion} onEmitido={emitido} />
         </div>

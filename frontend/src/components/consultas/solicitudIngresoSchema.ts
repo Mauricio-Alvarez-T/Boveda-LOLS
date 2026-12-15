@@ -16,6 +16,7 @@
 import * as z from 'zod';
 import { validateRut } from '../../utils/rut';
 import { fmtFecha, normalizarFecha } from '../../utils/format';
+import { problemaFechaNacimiento } from '../../utils/fechaNacimiento';
 import type { SolicitudIngreso } from '../../types/entities';
 import { BANCO_CUENTA_RUT, TIPOS_CUENTA } from '../../config/catalogosPersonales';
 import { nombreEnMayusculas } from '../../utils/nombrePersona';
@@ -50,7 +51,12 @@ const tallaStr = (min: number, max: number) => z.string().optional()
     .refine(v => !v || (/^\d+$/.test(v.trim()) && Number(v) >= min && Number(v) <= max), `Entre ${min} y ${max}`);
 
 export const datosPersonalesSchema = z.object({
-    fecha_nacimiento: z.string().optional(),
+    // 2026-12-14: llegaron fechas con el año en curso (calendario del celular sin cambiar el año) y el
+    // contrato las imprimió. Mismo texto que el servidor; vacío sigue siendo válido (dato opcional).
+    fecha_nacimiento: z.string().optional().superRefine((v, ctx) => {
+        const problema = problemaFechaNacimiento(v);
+        if (problema) ctx.addIssue({ code: 'custom', message: problema });
+    }),
     estado_civil: z.string().optional(),
     direccion: z.string().optional(),
     comuna: z.string().optional(),

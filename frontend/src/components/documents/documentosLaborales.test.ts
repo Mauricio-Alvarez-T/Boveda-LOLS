@@ -71,6 +71,8 @@ describe('documentosLaborales (plan Gestiones B2)', () => {
         // Un valor en blanco no cuenta como dato.
         expect(faltanDatosContrato({ ...completo, nacionalidad: '   ' })).toEqual(['nacionalidad']);
         expect(faltanDatosContrato(null)).toEqual([]);
+        // Una fecha con el año en curso no sirve para el contrato: cuenta como faltante (como en el servidor).
+        expect(faltanDatosContrato({ ...completo, fecha_nacimiento: `${new Date().getFullYear()}-01-01T03:00:00.000Z` })).toEqual(['fecha_nacimiento']);
     });
 
     it('buildDatosPersonalesPayload: solo campos completados, nunca nulls ni vacíos', () => {
@@ -84,7 +86,11 @@ describe('documentosLaborales (plan Gestiones B2)', () => {
 
     it('validarDatosContrato: exige lo que falta, rechaza fecha futura y textos largos', () => {
         expect(validarDatosContrato(['nacionalidad', 'fecha_nacimiento'], { nacionalidad: '', fecha_nacimiento: '2099-01-01' }, '2026-09-11'))
-            .toEqual({ nacionalidad: 'Completa este dato', fecha_nacimiento: 'No puede ser una fecha futura' });
+            .toEqual({ nacionalidad: 'Completa este dato', fecha_nacimiento: 'La fecha de nacimiento 01-01-2099 es una fecha futura: revisa el año.' });
+        // El caso real (2026-12-14): año en curso desde el calendario del celular.
+        expect(validarDatosContrato(['fecha_nacimiento'], { fecha_nacimiento: '2026-03-12' }, '2026-12-15').fecha_nacimiento)
+            .toMatch(/tendría 0 años: revisa el año/);
+        expect(validarDatosContrato(['fecha_nacimiento'], { fecha_nacimiento: '1985-03-12' }, '2026-12-15')).toEqual({});
         expect(validarDatosContrato(['nacionalidad'], { nacionalidad: 'Chilena' })).toEqual({});
         // Un campo que no falta no se valida aunque venga vacío.
         expect(validarDatosContrato(['nacionalidad'], { nacionalidad: 'Chilena', comuna: '' })).toEqual({});

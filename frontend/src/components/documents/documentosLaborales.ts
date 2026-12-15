@@ -5,6 +5,7 @@
  */
 import type { Documento, SolicitudIngreso } from '../../types/entities';
 import { fmtFechaCorta, normalizarFecha } from '../../utils/fechas';
+import { problemaFechaNacimiento } from '../../utils/fechaNacimiento';
 
 export const KIT_INGRESO = ['CONTRATO', 'ODI_D40', 'DAS', 'PTS_ALTURA', 'EPP_RECEPCION', 'RI_RECEPCION'] as const;
 export type CodigoKit = typeof KIT_INGRESO[number];
@@ -187,7 +188,9 @@ const vacio = (v: unknown) => v == null || String(v).trim() === '';
  */
 export function faltanDatosContrato(w: Partial<WorkerBasico> | null | undefined): CampoContrato[] {
     if (!w) return [];
-    return CAMPOS_CONTRATO.filter(k => vacio(w[k]));
+    // Una fecha de nacimiento que no es creíble (año en curso, futura…) cuenta como faltante, igual que en
+    // el servidor: el contrato no la imprime y se pide de nuevo (caso real 2026-12-14).
+    return CAMPOS_CONTRATO.filter(k => vacio(w[k]) || (k === 'fecha_nacimiento' && !!problemaFechaNacimiento(normalizarFecha(w[k]))));
 }
 
 /**
@@ -223,7 +226,8 @@ export function validarDatosContrato(
     for (const c of faltan) {
         const v = (valores[c] ?? '').trim();
         if (!v) { errs[c] = 'Completa este dato'; continue; }
-        if (c === 'fecha_nacimiento' && v > hoy) errs[c] = 'No puede ser una fecha futura';
+        const problemaNac = c === 'fecha_nacimiento' ? problemaFechaNacimiento(v, hoy) : null;
+        if (problemaNac) errs[c] = problemaNac;
         else if (v.length > MAXLEN_CAMPO_CONTRATO[c]) errs[c] = `Máximo ${MAXLEN_CAMPO_CONTRATO[c]} caracteres`;
     }
     return errs;

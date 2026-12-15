@@ -50,6 +50,64 @@ const SELECT_SOLICITUD = `
 const toYmd = (v) => (v == null ? null : (v instanceof Date ? g.hoyYmd(v) : String(v).slice(0, 10)));
 const nombreCompleto = (t) => [t.nombres, t.apellido_paterno, t.apellido_materno].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 
+/**
+ * Datos de la PERSONA que imprime la Ficha de Solicitud y que la oficina puede corregir después en la ficha
+ * del trabajador (pedido Daphne/Paula 2026-12-14: «que se pueda modificar una solicitud de ingreso», tras dos
+ * fechas de nacimiento con el año en curso). Lo de contratación (empresa, obra, cargo, fecha de ingreso) NO
+ * entra: es la foto del ingreso y el trabajador cambia de obra o de cargo con el tiempo.
+ */
+const CAMPOS_SOLICITUD_PERSONALES = [
+    ['nombres', 'Nombres'], ['apellido_paterno', 'Apellido paterno'], ['apellido_materno', 'Apellido materno'],
+    ['fecha_nacimiento', 'Fecha de nacimiento'], ['nacionalidad', 'Nacionalidad'], ['estado_civil', 'Estado civil'],
+    ['direccion', 'Dirección'], ['comuna', 'Comuna'], ['telefono', 'Teléfono'], ['afp', 'AFP'], ['salud', 'Salud'],
+    ['cargas_familiares', 'Cargas familiares'], ['talla_calzado', 'Calzado'], ['talla_pantalon', 'Pantalón'], ['talla_polera', 'Polera'],
+    ['cuenta_rut', 'Cuenta RUT'], ['banco', 'Banco'], ['tipo_cuenta', 'Tipo de cuenta'], ['numero_cuenta', 'N° de cuenta'],
+];
+const FECHAS_SOLICITUD = new Set(['fecha_nacimiento']);
+const BOOLEANOS_SOLICITUD = new Set(['cuenta_rut']);
+
+/** Valor comparable: mayúsculas, sin tildes ni espacios de más (pasar «Pérez» a «PÉREZ» no es una corrección). */
+function _comparable(campo, v) {
+    if (v == null || v === '') return null;
+    if (FECHAS_SOLICITUD.has(campo)) return toYmd(v);
+    if (BOOLEANOS_SOLICITUD.has(campo)) return v === true || v === 1 || v === '1' ? 'SI' : 'NO';
+    const t = String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase();
+    return t || null;
+}
+
+/** Cómo se lee el valor en la nota de corrección y en la pantalla. */
+function _legible(campo, v) {
+    if (v == null || v === '') return '—';
+    if (FECHAS_SOLICITUD.has(campo)) return g.fechaCorta(toYmd(v));
+    if (BOOLEANOS_SOLICITUD.has(campo)) return v === true || v === 1 || v === '1' ? 'Sí' : 'No';
+    return String(v).trim();
+}
+
+/**
+ * Qué corrigió la oficina en la ficha del trabajador DESPUÉS de aprobar la solicitud. Un dato que la ficha
+ * no tiene (null/'') nunca borra el de la solicitud: editar la ficha con Cuenta RUT deja el N° de cuenta en
+ * null y eso no es una corrección.
+ * @returns {{ campo: string, etiqueta: string, de: string, a: string, valor: any }[]}
+ */
+function _diferenciasSolicitud(sol, trab) {
+    const out = [];
+    for (const [campo, etiqueta] of CAMPOS_SOLICITUD_PERSONALES) {
+        const nuevo = _comparable(campo, trab[campo]);
+        if (nuevo == null || nuevo === _comparable(campo, sol[campo])) continue;
+        const valor = FECHAS_SOLICITUD.has(campo) ? toYmd(trab[campo])
+            : BOOLEANOS_SOLICITUD.has(campo) ? (nuevo === 'SI' ? 1 : 0)
+            : trab[campo];
+        out.push({ campo, etiqueta, de: _legible(campo, sol[campo]), a: _legible(campo, trab[campo]), valor });
+    }
+    return out;
+}
+
+const _metadataDe = (raw) => {
+    if (!raw) return {};
+    if (typeof raw === 'object') return raw;
+    try { return JSON.parse(raw) || {}; } catch { return {}; }
+};
+
 /** Trabajador + empresa (con representante si la mig 110 ya corrió; si no, degrada sin las columnas). */
 async function _cargarTrabajador(trabajadorId, conn = db) {
     const id = Number(trabajadorId);
@@ -247,10 +305,138 @@ const documentosLaboralesService = {
         return { persistido: false, nombre_archivo: `${nombreBase}_${g.stamp()}.doc`, html };
     },
 
-    /** Documentos generados de un trabajador (sin metadata), con su custodia vigente (lote/portador, B6). */
-    async listar(trabajadorId) {
+    /**
+     * Documentos generados de un trabajador (sin metadata), con su custodia vigente (lote/portador, B6).
+     * `conCambiosSolicitud` (solo quien puede emitir): marca la Ficha de Solicitud desactualizada; los valores
+     * de antes y después (dirección, teléfono, cuenta…) no viajan a quien solo ve documentos.
+     */
+    async listar(trabajadorId, { conCambiosSolicitud = false } = {}) {
         const rows = await documentoService.getByTrabajador(trabajadorId, { origen: 'generado' });
-        return documentosLotesService.decorarCustodia(rows);
+        const decorados = await documentosLotesService.decorarCustodia(rows);
+        return conCambiosSolicitud ? documentosLaboralesService._marcarSolicitudesDesactualizadas(trabajadorId, decorados) : decorados;
+    },
+
+    /**
+     * Agrega `solicitud_cambios` ([{ etiqueta, de, a }]) a la Ficha de Solicitud cuya ficha del trabajador se
+     * corrigió después: la lista muestra el aviso y el botón «Actualizar». Best-effort: si algo falla, la
+     * lista sale igual, sin el aviso.
+     */
+    async _marcarSolicitudesDesactualizadas(trabajadorId, rows) {
+        if (!Array.isArray(rows)) return rows;
+        const fichas = rows.filter(r => r.tipo_codigo === 'SOLICITUD_INGRESO');
+        if (!fichas.length) return rows;
+        try {
+            const [meta] = await db.query(
+                `SELECT id, JSON_VALUE(metadata, '$.solicitud.id') AS solicitud_id FROM documentos WHERE id IN (${fichas.map(() => '?').join(', ')})`,
+                fichas.map(f => f.id)
+            );
+            const porDoc = new Map((meta || []).map(m => [Number(m.id), Number(m.solicitud_id) || null]));
+            const sids = [...new Set([...porDoc.values()].filter(Boolean))];
+            if (!sids.length) return rows;
+            const [sols] = await db.query(`SELECT * FROM solicitudes_ingreso WHERE id IN (${sids.map(() => '?').join(', ')})`, sids);
+            const [trabs] = await db.query(
+                `SELECT ${CAMPOS_SOLICITUD_PERSONALES.map(([c]) => c).join(', ')} FROM trabajadores WHERE id = ?`,
+                [Number(trabajadorId)]
+            );
+            const trab = trabs && trabs[0];
+            if (!trab) return rows;
+            const solPorId = new Map((sols || []).map(x => [Number(x.id), x]));
+            return rows.map(r => {
+                if (r.tipo_codigo !== 'SOLICITUD_INGRESO') return r;
+                const sol = solPorId.get(porDoc.get(Number(r.id)));
+                if (!sol || sol.estado !== 'aprobada' || Number(sol.trabajador_id) !== Number(trabajadorId)) return r;
+                const cambios = _diferenciasSolicitud(sol, trab).map(({ etiqueta, de, a }) => ({ etiqueta, de, a }));
+                return cambios.length ? { ...r, solicitud_cambios: cambios } : r;
+            });
+        } catch (err) {
+            logger.warn('No se pudo comparar la Ficha de Solicitud con la ficha del trabajador', { trabajadorId, err: err.message });
+            return rows;
+        }
+    },
+
+    /**
+     * POST /:id/actualizar-solicitud — rehace la Ficha de Solicitud con los datos personales corregidos en la
+     * ficha del trabajador. La fila de la solicitud se actualiza con esos datos, la ficha anterior queda
+     * eliminada (borrado lógico) y la nueva lleva al pie qué se corrigió, cuándo y quién (también lo que se
+     * había corregido antes). 404 sin documento; 400 si no es una Ficha de Solicitud; 409 sin cambios, en un
+     * lote de custodia en curso o sin la solicitud aprobada de ese trabajador.
+     */
+    async actualizarSolicitud(id, userId, req) {
+        const docId = Number(id);
+        if (!Number.isInteger(docId) || docId <= 0) throw httpError('Documento inválido', 400);
+        const [docs] = await db.query(
+            `SELECT d.id, d.trabajador_id, d.lote_id, d.metadata, td.codigo AS tipo_codigo, l.estado AS lote_estado
+               FROM documentos d
+               JOIN tipos_documento td ON td.id = d.tipo_documento_id
+               LEFT JOIN documentos_lotes l ON l.id = d.lote_id
+              WHERE d.id = ? AND d.activo = TRUE AND d.origen = 'generado'`,
+            [docId]
+        );
+        const anterior = docs && docs[0];
+        if (!anterior) throw httpError('Documento no encontrado', 404);
+        if (anterior.tipo_codigo !== 'SOLICITUD_INGRESO') throw httpError('Solo la Ficha de Solicitud de Ingreso se actualiza con la ficha del trabajador.', 400);
+        if (anterior.lote_id && anterior.lote_estado && anterior.lote_estado !== 'cerrado') {
+            throw httpError('Esta ficha está en un lote de custodia en curso: ciérralo o resuélvelo en Documentos físicos antes de actualizarla.', 409, { code: 'EN_LOTE' });
+        }
+        const metaAnterior = _metadataDe(anterior.metadata);
+        const sid = Number(metaAnterior?.solicitud?.id);
+        if (!Number.isInteger(sid) || sid <= 0) throw httpError('No se sabe de qué solicitud es esta ficha: no se puede actualizar.', 409);
+
+        const [sols] = await db.query(SELECT_SOLICITUD, [sid]);
+        const sol = sols && sols[0];
+        if (!sol || sol.estado !== 'aprobada' || Number(sol.trabajador_id) !== Number(anterior.trabajador_id)) {
+            throw httpError('La solicitud de esta ficha no está aprobada para este trabajador.', 409);
+        }
+        const [trabs] = await db.query(
+            `SELECT ${CAMPOS_SOLICITUD_PERSONALES.map(([c]) => c).join(', ')} FROM trabajadores WHERE id = ?`,
+            [anterior.trabajador_id]
+        );
+        if (!trabs || !trabs[0]) throw httpError('Trabajador no encontrado', 404);
+        const cambios = _diferenciasSolicitud(sol, trabs[0]);
+        if (!cambios.length) throw httpError('La Ficha de Solicitud ya coincide con la ficha del trabajador.', 409, { code: 'SIN_CAMBIOS' });
+
+        const [usuarios] = await db.query('SELECT nombre FROM usuarios WHERE id = ?', [userId]);
+        const hoy = g.hoyYmd();
+        const correcciones = [
+            ...(Array.isArray(metaAnterior.correcciones) ? metaAnterior.correcciones : []),
+            { fecha: hoy, por: (usuarios && usuarios[0]?.nombre) || null, cambios: cambios.map(({ etiqueta, de, a }) => ({ etiqueta, de, a })) },
+        ];
+        const solNueva = { ...sol };
+        for (const c of cambios) solNueva[c.campo] = c.valor;
+
+        const plantilla = getPlantilla('SOLICITUD_INGRESO');
+        const ctx = { hoy, solicitud: solNueva, correcciones, datos: {} };
+        const html = g.wrapHtml(plantilla.titulo, plantilla.build(ctx), plantilla.pagina);
+        // Primero la ficha nueva y después se apaga la anterior: si algo falla a mitad, quedan dos fichas
+        // (se borra una a mano) y nunca ninguna.
+        const doc = await documentoService.crearGenerado({
+            trabajadorId: anterior.trabajador_id, tipoCodigo: 'SOLICITUD_INGRESO', html, userId,
+            metadata: plantilla.metadata(ctx), plantillaVersion: plantilla.version, nombreBase: plantilla.nombreBase(ctx),
+        });
+
+        const conn = await db.getConnection();
+        try {
+            await conn.beginTransaction();
+            await conn.query(
+                `UPDATE solicitudes_ingreso SET ${cambios.map(c => `${c.campo} = ?`).join(', ')} WHERE id = ?`,
+                [...cambios.map(c => c.valor), sid]
+            );
+            await conn.query('UPDATE documentos SET activo = FALSE WHERE id = ?', [docId]);
+            await conn.commit();
+        } catch (err) {
+            await conn.rollback().catch(() => {});
+            await db.query('UPDATE documentos SET activo = FALSE WHERE id = ?', [doc.id]).catch(() => {});
+            throw err;
+        } finally {
+            conn.release();
+        }
+
+        const resumenCambios = cambios.map(c => `${c.etiqueta}: ${c.de} → ${c.a}`).join(' | ');
+        await logManualActivity(userId, 'documentos', 'UPDATE', String(doc.id),
+            JSON.stringify({ evento: 'solicitud_actualizada', tipo: 'SOLICITUD_INGRESO', trabajador_id: Number(anterior.trabajador_id), solicitud_id: sid,
+                reemplaza_documento_id: docId, cambios: cambios.map(({ campo, de, a }) => ({ campo, de, a })),
+                resumen: `Ficha de Solicitud #${sid} actualizada con la ficha del trabajador — ${resumenCambios}` }), req);
+        return { documento_id: doc.id, nombre_archivo: doc.nombre_archivo, reemplaza_documento_id: docId, cambios: cambios.map(({ etiqueta, de, a }) => ({ etiqueta, de, a })) };
     },
 
     /**
