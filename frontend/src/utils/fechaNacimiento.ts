@@ -84,8 +84,6 @@ export interface LecturaFechaNacimiento {
     edad: number;
     /** Mensaje si la fecha no sirve (el campo lo muestra en rojo y el formulario no guarda). */
     problema: string | null;
-    /** Practicante de 15 a 17 años: se acepta; bajo el campo se dice que es menor (sin alarma). */
-    menor: boolean;
 }
 
 /** Cómo leer la fecha escrita bajo el campo. null = vacío o incompleto (todavía no hay nada que leer). */
@@ -95,8 +93,8 @@ export function leerFechaNacimiento(
     opciones: OpcionesEdad = {}
 ): LecturaFechaNacimiento | null {
     const p = partes(nac);
-    if (!p) return nac && String(nac).trim() ? { texto: '', edad: 0, problema: problemaFechaNacimiento(nac, hoy, opciones), menor: false } : null;
+    if (!p) return nac && String(nac).trim() ? { texto: '', edad: 0, problema: problemaFechaNacimiento(nac, hoy, opciones) } : null;
     const edad = edadEn(p.s, hoy) ?? 0;
     const problema = problemaFechaNacimiento(p.s, hoy, opciones);
-    return { texto: `${p.d} de ${MESES[p.m - 1]} de ${p.y}`, edad, problema, menor: !problema && edad < EDAD_MINIMA };
+    return { texto: `${p.d} de ${MESES[p.m - 1]} de ${p.y}`, edad, problema };
 }
