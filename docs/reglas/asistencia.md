@@ -114,9 +114,12 @@ siempre, pero la lista usa todo el teléfono y «Guardar» baja al pulgar. Solo 
 - **A ras de borde y todo el alto:** sin el marco de tarjeta ni el pie «N trabajadores»; la columna es `flex-1` (antes
   una altura calculada que no contaba la franja de pruebas ni las pestañas) y anula el `p-2 pb-12` de `MainLayout`
   con márgenes negativos (el layout es compartido y no se toca).
-- **Cabecera que se achica:** al bajar la lista (más de 56 px y si sobra lista), la fecha y los contadores pasan a una
-  sola línea («Jue 04-12» + chips); al volver arriba (o tocar la fecha corta) se abre de nuevo. Cambia solo al cruzar
-  el umbral, nunca por cuadro de scroll.
+- **Cabecera en una sola línea, y la fecha se despliega** (Marcos 2026-12-15; antes partía abierta y se achicaba al
+  bajar la lista: «está cruzado»). Al entrar, la fecha y los contadores van siempre en una línea («Mar 15-12 ⌄» + Total +
+  estados). **Tocar la fecha** despliega el selector (‹ fecha ›) sobre los contadores, sin mover la lista. Se pliega con
+  la flecha ⌃ junto a los contadores o al bajar la lista más de 56 px desde donde se abrió; cambiar de día con ‹ › no lo
+  cierra. El scroll nunca lo abre. La silueta de carga (`SiluetaRegistroDiario`) va plegada o abierta igual que la
+  cabecera, para que no salte. Lógica con test en `components/attendance/cabeceraFecha.ts`.
 - **Isla blanca de abajo** (Marcos 2026-12-15, vista 2 del lienzo «6 vistas para Guardar y WhatsApp»; reemplaza la
   barra de un botón del 04-12). `ui/IslaGuardarMovil.tsx`; lógica con test en `islaGuardar.ts` (los textos de fallo y
   de día cerrado siguen saliendo de `barraGuardar.ts`). Flota sobre la lista (blanca, bordes redondos como los botones

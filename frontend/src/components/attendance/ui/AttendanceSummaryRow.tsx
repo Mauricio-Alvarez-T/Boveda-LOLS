@@ -1,12 +1,13 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, Calendar, CheckSquare, Users, BarChart3, Search, X, ClipboardList } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Calendar, CheckSquare, Users, BarChart3, Search, X, ClipboardList } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { NumeroRodante } from '../../ui/NumeroRodante';
 import { BordeScroll } from '../../ui/BordeScroll';
 import { useBordesScroll } from '../../../hooks/useBordesScroll';
 import { useTheme } from '../../../context/ThemeContext';
+import { fechaCorta } from '../cabeceraFecha';
 import type { EstadoAsistencia } from '../../../types/entities';
 
 // Estilo de los chips de estado. En claro el texto se oscurece sobre tinte pálido;
@@ -36,20 +37,23 @@ interface AttendanceSummaryRowProps {
     /** Callback para ir a la pestaña Actividades sugeridas. Si no se pasa, no se muestra el ícono. */
     onGoActividades?: () => void;
     /**
-     * Celular, con la lista bajada (propuesta A, 2026-12-04): fecha y contadores en una sola línea para dejar más lista
-     * a la vista. Tocar la fecha corta vuelve arriba (`onExpandir`).
+     * Celular (Marcos 2026-12-15): plegada (false) = fecha corta y contadores en una sola línea, como parte siempre;
+     * abierta = selector de fecha con flechas arriba de los contadores. Se abre y se cierra con `onAlternarFecha`.
      */
-    compacta?: boolean;
-    onExpandir?: () => void;
+    fechaAbierta?: boolean;
+    onAlternarFecha?: () => void;
 }
 
-const DIAS_CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-/** «Jue 04-12» a partir de «2026-12-04». */
-const fechaCorta = (iso: string): string => {
-    const d = new Date(iso + 'T12:00:00');
-    if (Number.isNaN(d.getTime())) return iso;
-    return `${DIAS_CORTOS[d.getDay()]} ${iso.slice(8, 10)}-${iso.slice(5, 7)}`;
-};
+/** Lo que se lee en la cabecera plegada del celular: «Mar 15-12 ⌄». También lo dibuja la silueta de carga. */
+export const RotuloFechaCorta: React.FC<{ date: string }> = ({ date }) => (
+    <>
+        <Calendar className="h-3.5 w-3.5 text-brand-primary/60" aria-hidden />
+        {fechaCorta(date)}
+        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+    </>
+);
+/** Alto de 36 px a la vista; el `before` agranda la zona que se toca a 44 px. */
+export const CLASE_FECHA_CORTA = "relative flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-1 text-sm font-black text-brand-dark before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']";
 
 export const AttendanceSummaryRow: React.FC<AttendanceSummaryRowProps> = ({
     date,
@@ -62,8 +66,8 @@ export const AttendanceSummaryRow: React.FC<AttendanceSummaryRowProps> = ({
     searchQuery,
     setSearchQuery,
     onGoActividades,
-    compacta = false,
-    onExpandir,
+    fechaAbierta = false,
+    onAlternarFecha,
 }) => {
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === 'dark';
@@ -79,8 +83,12 @@ export const AttendanceSummaryRow: React.FC<AttendanceSummaryRowProps> = ({
     return (
         <>
             {/* Sub-header Móvil: Selector de Fecha y Estadísticas */}
-            <div className={`md:hidden flex flex-col gap-2 px-4 bg-card border-b border-border shrink-0 ${compacta ? 'py-2' : 'pt-4 pb-3'}`}>
-                <div className={`items-center justify-between bg-card rounded-2xl p-1 border border-border shadow-sm ${compacta ? 'hidden' : 'flex'}`}>
+            <div className={`md:hidden flex flex-col gap-2 px-4 bg-card border-b border-border shrink-0 ${fechaAbierta ? 'pt-4 pb-3' : 'py-2'}`}>
+                {/* Entra con un fundido corto y sin animar el alto (la lista de abajo puede traer 183 filas). `initial={false}`:
+                    al cambiar de día con el selector abierto la cabecera se monta de nuevo y no debe repetirlo. */}
+                <AnimatePresence initial={false}>
+                {fechaAbierta && (
+                <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }} className="flex items-center justify-between bg-card rounded-2xl p-1 border border-border shadow-sm">
                     <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-brand-primary active:bg-brand-primary/10 rounded-xl shrink-0" onClick={() => navigateDate(-1)}>
                         <ChevronLeft className="h-5 w-5" />
                     </Button>
@@ -97,14 +105,15 @@ export const AttendanceSummaryRow: React.FC<AttendanceSummaryRowProps> = ({
                     <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-brand-primary active:bg-brand-primary/10 rounded-xl shrink-0" onClick={() => navigateDate(1)}>
                         <ChevronRight className="h-5 w-5" />
                     </Button>
-                </div>
+                </motion.div>
+                )}
+                </AnimatePresence>
 
                 <div className="relative flex items-center gap-2">
-                    {compacta && (
-                        // eslint-disable-next-line no-restricted-syntax -- fecha corta de la cabecera compacta: texto que vuelve arriba, no un botón de acción
-                        <button type="button" onClick={onExpandir} aria-label="Ver la fecha y volver arriba" className="flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-1 text-sm font-black text-brand-dark">
-                            <Calendar className="h-3.5 w-3.5 text-brand-primary/60" aria-hidden />
-                            {fechaCorta(date)}
+                    {!fechaAbierta && (
+                        // eslint-disable-next-line no-restricted-syntax -- fecha corta de la cabecera plegada: texto que despliega el selector, no un botón de acción
+                        <button type="button" onClick={onAlternarFecha} aria-expanded={false} aria-label={`${fechaCorta(date)}: cambiar la fecha`} className={CLASE_FECHA_CORTA}>
+                            <RotuloFechaCorta date={date} />
                         </button>
                     )}
                     <div className="relative min-w-0 flex-1">
@@ -132,6 +141,15 @@ export const AttendanceSummaryRow: React.FC<AttendanceSummaryRowProps> = ({
                     <BordeScroll lado="inicio" visible={chips.antes} />
                     <BordeScroll lado="fin" visible={chips.despues} />
                     </div>
+                    {fechaAbierta && (
+                        <IconButton
+                            onClick={onAlternarFecha}
+                            aria-expanded
+                            aria-label="Cerrar el selector de fecha"
+                            className="relative h-9 w-9 shrink-0 rounded-xl text-muted-foreground before:absolute before:-inset-1 before:content-['']"
+                            icon={<ChevronUp className="h-5 w-5" />}
+                        />
+                    )}
                 </div>
             </div>
 

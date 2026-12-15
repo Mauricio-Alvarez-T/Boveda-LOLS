@@ -29,6 +29,7 @@ import { BorrarAsistenciaModal } from './modals/BorrarAsistenciaModal';
 import { AvisoAsistenciaNoGuardada, type MotivoSinGuardar } from './modals/AvisoAsistenciaNoGuardada';
 import { estadoBotonGuardar } from './listaGuardada';
 import { barraGuardar } from './barraGuardar';
+import { plegarAlBajar } from './cabeceraFecha';
 import { AVISO_CORREGIR, AVISO_LISTA_BLOQUEADA, AVISO_SIN_CAMBIOS, islaGuardar, listaBloqueada } from './islaGuardar';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { RecordatorioListaOlvidada } from './RecordatorioListaOlvidada';
@@ -222,15 +223,21 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
         if (showSearchBox) setSearchQuery('');
         setShowSearchBox(!showSearchBox);
     }, [showSearchBox, setSearchQuery]);
-    // Celular (propuesta A, 2026-12-04): con la lista bajada, la fecha y los contadores van en una sola línea. Solo se
-    // cambia al cruzar un umbral (nunca un setState por cuadro de scroll: con 183 trabajadores se nota) y solo si sobra
-    // lista para bajar, para que achicar la cabecera no la devuelva arriba y quede saltando.
-    const [cabeceraCompacta, setCabeceraCompacta] = useState(false);
+    // Celular (Marcos 2026-12-15): la fecha y los contadores parten en una sola línea y el selector se despliega al
+    // tocar la fecha. Se pliega con su flecha o al bajar la lista (cabeceraFecha.ts): un solo setState al cruzar el
+    // umbral, nunca uno por cuadro de scroll. Vive aquí, no en la cabecera: al cambiar de día la silueta la desmonta.
+    const [fechaAbierta, setFechaAbierta] = useState(false);
     const listaRef = useRef<HTMLDivElement>(null);
+    const bajadaDesde = useRef(0);
+    const alternarFecha = () => {
+        bajadaDesde.current = listaRef.current?.scrollTop ?? 0;
+        setFechaAbierta(a => !a);
+    };
     const alBajarLista = (e: React.UIEvent<HTMLDivElement>) => {
-        const el = e.currentTarget;
-        if (!cabeceraCompacta && el.scrollTop > 56 && el.scrollHeight - el.clientHeight > 160) setCabeceraCompacta(true);
-        else if (cabeceraCompacta && el.scrollTop < 8) setCabeceraCompacta(false);
+        if (!fechaAbierta) return;
+        const { plegar, desde } = plegarAlBajar(bajadaDesde.current, e.currentTarget.scrollTop);
+        bajadaDesde.current = desde;
+        if (plegar) setFechaAbierta(false);
     };
 
     // Isla de abajo del celular: deslizar para guardar → «Guardada · Corregir» + Enviar (barraGuardar.ts + islaGuardar.ts).
@@ -508,7 +515,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
 
             {/* Sin estados el hook aún no pide los trabajadores (loading sigue en false): también es carga, no «sin trabajadores». */}
             {loading || estados.length === 0 ? (
-                <SiluetaRegistroDiario date={date} horasExtra={verHorasExtra} conActividades={!!onGoActividades} />
+                <SiluetaRegistroDiario date={date} horasExtra={verHorasExtra} conActividades={!!onGoActividades} fechaAbierta={fechaAbierta} />
             ) : workers.length === 0 ? (
                 <div className="bg-card rounded-2xl border border-border">
                     <EmptyState icon={Users} title="No hay trabajadores asignados a esta obra." />
@@ -528,8 +535,8 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                         searchQuery={searchQuery}
                         setSearchQuery={setSearchQuery}
                         onGoActividades={onGoActividades}
-                        compacta={cabeceraCompacta}
-                        onExpandir={() => listaRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+                        fechaAbierta={fechaAbierta}
+                        onAlternarFecha={alternarFecha}
                     />
 
                     <div ref={listaRef} onScroll={alBajarLista} className={cn(

@@ -30,7 +30,7 @@ const CONFIG: Record<Flujo, FlujoConfig> = {
     diaria: {
         pantalla: 'diaria',
         labels: ['Guardar'],
-        instruccion: 'Cambia el estado de un trabajador (A / F / JI…) y pulsa "Guardar". Si hoy es fin de semana, usa las flechas ← → para ir a un día hábil.',
+        instruccion: 'Cambia el estado de un trabajador (A / F / JI…) y pulsa "Guardar". Si hoy es fin de semana, usa las flechas ← → para ir a un día hábil (en el celular, toca primero la fecha).',
         accion: 'guardar',
         finTitulo: '¡Asistencia registrada! Así se hace el día a día.',
         recap: [
