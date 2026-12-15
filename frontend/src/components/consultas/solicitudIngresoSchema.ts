@@ -18,6 +18,7 @@ import { validateRut } from '../../utils/rut';
 import { fmtFecha, normalizarFecha } from '../../utils/format';
 import type { SolicitudIngreso } from '../../types/entities';
 import { BANCO_CUENTA_RUT, TIPOS_CUENTA } from '../../config/catalogosPersonales';
+import { nombreEnMayusculas } from '../../utils/nombrePersona';
 
 export const ESTADO_CIVIL_OPTIONS = [
     { value: 'Soltero/a', label: 'Soltero/a' },
@@ -157,9 +158,10 @@ export function normalizarDatosPersonales(d: DatosPersonalesFormValues) {
 export function buildSolicitudPayload(d: SolicitudIngresoFormValues) {
     return {
         rut: d.rut,
-        nombres: d.nombres.trim(),
-        apellido_paterno: d.apellido_paterno.trim(),
-        apellido_materno: strOrNull(d.apellido_materno),
+        // Nombres y apellidos SIEMPRE en mayúscula (2026-12-15).
+        nombres: nombreEnMayusculas(d.nombres),
+        apellido_paterno: nombreEnMayusculas(d.apellido_paterno),
+        apellido_materno: nombreEnMayusculas(strOrNull(d.apellido_materno)),
         cargo_id: d.cargo_id,
         obra_id: d.obra_id,
         fecha_ingreso: d.fecha_ingreso,

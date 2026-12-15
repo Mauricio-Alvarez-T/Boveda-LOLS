@@ -135,9 +135,10 @@ describe('normalizarDatosPersonales / payloads', () => {
         expect(normalizarDatosPersonales({ ...fichaTerreno, cargas_familiares: '0' }).cargas_familiares).toBe(0);
     });
 
-    it('buildSolicitudPayload arma el body del POST sin empresa y con nombres limpios', () => {
+    it('buildSolicitudPayload arma el body del POST sin empresa y con nombres limpios EN MAYÚSCULA', () => {
         const p = buildSolicitudPayload(fichaTerreno);
-        expect(p.nombres).toBe('Juan Andrés');
+        expect(p.nombres).toBe('JUAN ANDRÉS');
+        expect(p.apellido_paterno).toBe('PÉREZ');
         expect(p.apellido_materno).toBeNull();
         expect(p.observaciones).toBeNull();
         expect(p.cargo_id).toBe(3);
@@ -146,7 +147,8 @@ describe('normalizarDatosPersonales / payloads', () => {
     });
 
     it('buildAprobarPayload suma empresa_id y categoria_reporte', () => {
-        const p = buildAprobarPayload({ ...fichaTerreno, empresa_id: 4, categoria_reporte: 'obra' });
+        const p = buildAprobarPayload({ ...fichaTerreno, apellido_materno: 'muñoz', empresa_id: 4, categoria_reporte: 'obra' });
+        expect(p.apellido_materno).toBe('MUÑOZ');
         expect(p.empresa_id).toBe(4);
         expect(p.categoria_reporte).toBe('obra');
         expect(p.rut).toBe(RUT_OK);

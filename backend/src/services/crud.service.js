@@ -26,8 +26,21 @@ const createCrudService = (tableName, options = {}) => {
         // semántica de "prueba". getAll/exportToExcel excluyen `=1` por defecto
         // salvo que se pase ?<hiddenFlagParam>=true o el filtro explícito.
         hiddenFlagColumn = null,
-        hiddenFlagParam = null
+        hiddenFlagParam = null,
+        // Campos de texto que se guardan SIEMPRE en mayúscula (ej. nombres y apellidos de trabajadores).
+        // Corre antes de la whitelist y de los hooks, así el INSERT/UPDATE y la respuesta llevan lo mismo.
+        uppercaseFields = []
     } = options;
+
+    const aplicarMayusculas = (data) => {
+        if (!uppercaseFields.length || !data || typeof data !== 'object') return data;
+        const { nombreEnMayusculas } = require('../utils/nombrePersona');
+        const copia = { ...data };
+        uppercaseFields.forEach(f => {
+            if (typeof copia[f] === 'string') copia[f] = nombreEnMayusculas(copia[f]);
+        });
+        return copia;
+    };
 
     return {
         // ... (getAll, getById, create, update, softDelete methods remain the same)
@@ -148,6 +161,7 @@ const createCrudService = (tableName, options = {}) => {
         },
 
         async create(data) {
+            data = aplicarMayusculas(data);
             // ── SEGURIDAD: Whitelist de campos ──
             const safeData = {};
             if (allowedFields.length > 0) {
@@ -221,6 +235,7 @@ const createCrudService = (tableName, options = {}) => {
         },
 
         async update(id, data) {
+            data = aplicarMayusculas(data);
             // ── SEGURIDAD: Whitelist de campos ──
             const safeData = {};
             if (allowedFields.length > 0) {

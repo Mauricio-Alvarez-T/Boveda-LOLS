@@ -27,6 +27,7 @@ const { cleanRut, formatRut, validateRut } = require('../utils/rut');
 const { logManualActivity } = require('../middleware/logger');
 const desvinculacionService = require('./desvinculacion.service');
 const logger = require('../utils/logger-structured');
+const { nombreEnMayusculas } = require('../utils/nombrePersona');
 
 const PERMISO_APROBAR = 'trabajadores.solicitud.aprobar';
 const ESTADOS = ['pendiente', 'aprobada', 'rechazada'];
@@ -129,8 +130,9 @@ function _normalizarFicha(data = {}) {
     const rutIn = strOrNull(data.rut);
     if (!rutIn || !validateRut(rutIn)) throw httpError('RUT inválido (revisa el dígito verificador)', 400);
 
-    const nombres = strOrNull(data.nombres);
-    const apellidoPaterno = strOrNull(data.apellido_paterno);
+    // Nombres y apellidos SIEMPRE en mayúscula (2026-12-15): crear y aprobar pasan por acá.
+    const nombres = nombreEnMayusculas(strOrNull(data.nombres));
+    const apellidoPaterno = nombreEnMayusculas(strOrNull(data.apellido_paterno));
     if (!nombres) throw httpError('nombres es requerido', 400);
     if (!apellidoPaterno) throw httpError('apellido_paterno es requerido', 400);
 
@@ -169,7 +171,7 @@ function _normalizarFicha(data = {}) {
         rut,
         nombres,
         apellido_paterno: apellidoPaterno,
-        apellido_materno: strOrNull(data.apellido_materno),
+        apellido_materno: nombreEnMayusculas(strOrNull(data.apellido_materno)),
         cargo_id: cargoId,
         obra_id: obraId,
         fecha_ingreso: fechaIngreso,

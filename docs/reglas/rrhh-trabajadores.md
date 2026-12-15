@@ -229,6 +229,15 @@
   cargos o empresas); sin él el error sigue al `errorHandler` → **409 "El registro ya existe
   (dato duplicado)"**. Para recontratar a un finiquitado se **reactiva** el existente (desde 2026-09-11 con `PUT /:id/reactivar`, ver § Desvinculación con causal), no se crea
   otro. Detalle y diagnóstico en `docs/RUNBOOK.md § 6`.
+- **Nombres y apellidos SIEMPRE en MAYÚSCULA (2026-12-15, pedido de Marcos).** `nombres`,
+  `apellido_paterno` y `apellido_materno` se guardan en mayúscula, sin espacios de sobra, por los dos
+  caminos que los escriben: la solicitud de ingreso (`_normalizarFicha`: crear y aprobar) y el CRUD de
+  `/api/trabajadores` (opción `uppercaseFields` de `crud.service`: crear **y editar**). Regla única en
+  `backend/src/utils/nombrePersona.js` (`toUpperCase()` sin configuración regional: ñ→Ñ, é→É). En pantalla
+  (`frontend/src/utils/nombrePersona.ts`) los tres campos se ven en mayúscula al escribir (CSS `uppercase` +
+  `autoCapitalize="characters"`) y el valor se convierte **al enviar**, nunca en cada tecla (en teclados de
+  Android cambiar el texto mientras se escribe duplica letras). Las fichas viejas en minúscula (12 de 392 al
+  02-12) no se tocaron: quedan en mayúscula la próxima vez que alguien las edite y guarde.
 
 ## Solicitudes de ingreso (ficha digital) — 2026-09-07
 

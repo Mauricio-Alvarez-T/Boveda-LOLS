@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Loader2, XCircle, CheckCircle2, AlertTriangle } from 'lucide-react';
 
 import { formatRut, validateRut } from '../../utils/rut';
+import { nombreEnMayusculas, PROPS_INPUT_NOMBRE } from '../../utils/nombrePersona';
 
 import { Input } from '../ui/Input';
 import { Select } from '../ui/Select';
@@ -180,7 +181,13 @@ export const WorkerForm: React.FC<WorkerFormProps> = ({ initialData, onSuccess, 
         }
         setLoading(true);
         // Datos personales: '' → null y cargas a número (la API no quiere strings vacíos).
-        const payload: Record<string, unknown> = { ...data, ...normalizarDatosPersonales(data) };
+        const payload: Record<string, unknown> = {
+            ...data, ...normalizarDatosPersonales(data),
+            // Nombres y apellidos SIEMPRE en mayúscula (2026-12-15; el backend aplica la misma regla).
+            nombres: nombreEnMayusculas(data.nombres),
+            apellido_paterno: nombreEnMayusculas(data.apellido_paterno),
+            apellido_materno: nombreEnMayusculas(data.apellido_materno),
+        };
         // Fecha de término del contrato (mig 138): '' → null (indefinido). Al editar viaja SOLO si se tocó: el CRUD
         // escribe los null, y una ficha abierta desde una lista sin la columna no debe borrar la fecha guardada.
         if (initialData && !dirtyFields.fecha_termino_contrato) delete payload.fecha_termino_contrato;
@@ -297,18 +304,21 @@ export const WorkerForm: React.FC<WorkerFormProps> = ({ initialData, onSuccess, 
                     label="Nombres"
                     placeholder="Juan Andrés"
                     error={errors.nombres?.message}
+                    {...PROPS_INPUT_NOMBRE}
                     {...register('nombres')}
                 />
                 <Input
                     label="Apellido Paterno"
                     placeholder="Pérez"
                     error={errors.apellido_paterno?.message}
+                    {...PROPS_INPUT_NOMBRE}
                     {...register('apellido_paterno')}
                 />
                 <Input
                     label="Apellido Materno"
                     placeholder="Cotapos"
                     error={errors.apellido_materno?.message}
+                    {...PROPS_INPUT_NOMBRE}
                     {...register('apellido_materno')}
                 />
             </div>
