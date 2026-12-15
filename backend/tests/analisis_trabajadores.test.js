@@ -18,6 +18,9 @@ const pool = require('../src/config/db');
 const app = require('../index');
 const C = require('../src/utils/analisisCalculos');
 const service = require('../src/services/analisisTrabajadores.service');
+// Relativa a hoy: con la fecha fija '2026-12-10' el test empezó a fallar el 2026-12-11 (ya no «vence pronto»).
+const { hoyChile, sumarDias } = require('../src/utils/fechaChile');
+const VENCE_EN_5_DIAS = sumarDias(hoyChile(), 5);
 
 const token = (p) => jwt.sign({ id: 1, email: 'test@lols.cl', rol_id: 2, rv: 1, p }, process.env.JWT_SECRET || 'secret');
 const VER = 'trabajadores.analisis.ver';
@@ -194,7 +197,7 @@ describe('GET /api/analisis-trabajadores', () => {
         pool.query.mockImplementation(async (sql) => {
             if (/falta_contrato/.test(sql)) {
                 return [[
-                    { fecha_nacimiento: '1990-05-01', fecha_ingreso: '2026-10-01', nacionalidad: 'chilena', comuna: 'MAIPÚ', afp: 'Modelo', salud: 'Fonasa', estado_civil: 'soltero', cargas_familiares: 0, fecha_termino_contrato: '2026-12-10', falta_contrato: 0, falta_pago: 1, falta_tallas: 0 },
+                    { fecha_nacimiento: '1990-05-01', fecha_ingreso: '2026-10-01', nacionalidad: 'chilena', comuna: 'MAIPÚ', afp: 'Modelo', salud: 'Fonasa', estado_civil: 'soltero', cargas_familiares: 0, fecha_termino_contrato: VENCE_EN_5_DIAS, falta_contrato: 0, falta_pago: 1, falta_tallas: 0 },
                     { fecha_nacimiento: null, fecha_ingreso: '2020-01-01', nacionalidad: 'Chilena', comuna: 'Maipú', afp: null, salud: 'Fonasa', estado_civil: null, cargas_familiares: 4, fecha_termino_contrato: null, falta_contrato: 1, falta_pago: 1, falta_tallas: 1 },
                 ]];
             }
