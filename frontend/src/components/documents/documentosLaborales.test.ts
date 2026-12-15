@@ -73,6 +73,10 @@ describe('documentosLaborales (plan Gestiones B2)', () => {
         expect(faltanDatosContrato(null)).toEqual([]);
         // Una fecha con el año en curso no sirve para el contrato: cuenta como faltante (como en el servidor).
         expect(faltanDatosContrato({ ...completo, fecha_nacimiento: `${new Date().getFullYear()}-01-01T03:00:00.000Z` })).toEqual(['fecha_nacimiento']);
+        // 17 años: falta salvo con cargo de practicante (RR.HH. 2026-12-15).
+        const fecha17 = `${new Date().getFullYear() - 17}-01-01`;
+        expect(faltanDatosContrato({ ...completo, fecha_nacimiento: fecha17, cargo_nombre: 'Jornal' })).toEqual(['fecha_nacimiento']);
+        expect(faltanDatosContrato({ ...completo, fecha_nacimiento: fecha17, cargo_nombre: 'PRACTICANTES' })).toEqual([]);
     });
 
     it('buildDatosPersonalesPayload: solo campos completados, nunca nulls ni vacíos', () => {
@@ -91,6 +95,9 @@ describe('documentosLaborales (plan Gestiones B2)', () => {
         expect(validarDatosContrato(['fecha_nacimiento'], { fecha_nacimiento: '2026-03-12' }, '2026-12-15').fecha_nacimiento)
             .toMatch(/tendría 0 años: revisa el año/);
         expect(validarDatosContrato(['fecha_nacimiento'], { fecha_nacimiento: '1985-03-12' }, '2026-12-15')).toEqual({});
+        // Practicante de 17: pasa solo con la opción del cargo.
+        expect(validarDatosContrato(['fecha_nacimiento'], { fecha_nacimiento: '2009-06-01' }, '2026-12-15').fecha_nacimiento).toMatch(/es menor de edad/);
+        expect(validarDatosContrato(['fecha_nacimiento'], { fecha_nacimiento: '2009-06-01' }, '2026-12-15', { practicante: true })).toEqual({});
         expect(validarDatosContrato(['nacionalidad'], { nacionalidad: 'Chilena' })).toEqual({});
         // Un campo que no falta no se valida aunque venga vacío.
         expect(validarDatosContrato(['nacionalidad'], { nacionalidad: 'Chilena', comuna: '' })).toEqual({});

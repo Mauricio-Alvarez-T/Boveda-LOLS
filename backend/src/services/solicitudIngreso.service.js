@@ -25,7 +25,7 @@
 const db = require('../config/db');
 const { cleanRut, formatRut, validateRut } = require('../utils/rut');
 const { logManualActivity } = require('../middleware/logger');
-const { problemaFechaNacimiento } = require('../utils/fechaNacimiento');
+const { problemaFechaNacimientoSegunCargo } = require('../utils/fechaNacimiento');
 const desvinculacionService = require('./desvinculacion.service');
 const logger = require('../utils/logger-structured');
 const { nombreEnMayusculas } = require('../utils/nombrePersona');
@@ -123,6 +123,19 @@ const SELECT_SOLICITUD = `
     LEFT JOIN usuarios ur ON ur.id = s.resuelto_por`;
 
 /**
+ * Fecha de nacimiento creíble (crear y aprobar pasan por acá). Caso real 2026-12-14: llegó con el año en
+ * curso (calendario del celular sin cambiar el año) y el contrato la imprimió. Mínimo 18 años; con cargo
+ * de practicante, desde 15 (RR.HH. 2026-12-15). El cargo se consulta solo si la fecha da menos de 18.
+ */
+async function _verificarFechaNacimiento(ficha) {
+    const problema = await problemaFechaNacimientoSegunCargo(ficha.fecha_nacimiento, async () => {
+        const [rows] = await db.query('SELECT nombre FROM cargos WHERE id = ?', [ficha.cargo_id]);
+        return rows && rows[0] ? rows[0].nombre : null;
+    });
+    if (problema) throw httpError(problema, 400);
+}
+
+/**
  * Normaliza y valida la ficha (POST crear y PUT aprobar comparten forma).
  * validateBody ya garantizó tipos/largos; acá van las reglas de negocio:
  * DV del RUT, trims, '' → NULL, rangos.
@@ -145,11 +158,8 @@ function _normalizarFicha(data = {}) {
     const fechaIngreso = dateOrNull(data.fecha_ingreso);
     if (!fechaIngreso) throw httpError('fecha_ingreso es requerida', 400);
 
-    // Una fecha de nacimiento con el año en curso (calendario del celular sin cambiar el año) llegó al
-    // contrato el 2026-12-14: se rechaza acá, que es por donde pasan crear y aprobar.
+    // Fecha de nacimiento: la revisa _verificarFechaNacimiento (necesita el nombre del cargo).
     const fechaNacimiento = dateOrNull(data.fecha_nacimiento);
-    const problemaNac = problemaFechaNacimiento(fechaNacimiento);
-    if (problemaNac) throw httpError(problemaNac, 400);
 
     const cargas = intOrNull(data.cargas_familiares);
     if (cargas !== null && (cargas < 0 || cargas > 255)) {
@@ -284,6 +294,7 @@ const solicitudIngresoService = {
      */
     async crear(data, userId) {
         const ficha = _normalizarFicha(data);
+        await _verificarFechaNacimiento(ficha);
         const cleaned = cleanRut(ficha.rut);
 
         const existente = await _buscarTrabajadorPorRut(db, cleaned);
@@ -361,6 +372,7 @@ const solicitudIngresoService = {
     async aprobar(id, payload = {}, userId, req = null) {
         const sid = parseId(id);
         const ficha = _normalizarFicha(payload);
+        await _verificarFechaNacimiento(ficha);
 
         const empresaId = intOrNull(payload.empresa_id);
         if (!empresaId) throw httpError('empresa_id es requerido para crear el trabajador', 400);

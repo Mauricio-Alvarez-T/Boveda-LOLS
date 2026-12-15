@@ -105,7 +105,7 @@ try {
   // Los hooks corren después del filtro de whitelist y antes de armar el SQL.
   const { hasCols } = require('./src/utils/schema');
   const { sqlCerrados } = require('./src/utils/periodosLaborales');
-  const { problemaFechaNacimiento } = require('./src/utils/fechaNacimiento');
+  const { problemaFechaNacimientoSegunCargo } = require('./src/utils/fechaNacimiento');
   const quitarRepresentanteSiFalta = async (safeData) => {
     // Solo se paga la introspección cuando el body trae los campos nuevos.
     if (safeData.representante_nombre === undefined && safeData.representante_rut === undefined) return;
@@ -371,7 +371,9 @@ try {
   // Fecha de nacimiento creíble (2026-12-14: llegaron fichas con el año en curso desde el calendario del
   // celular y el contrato las imprimió). Misma regla que la solicitud de ingreso y el contrato
   // (utils/fechaNacimiento). '' → NULL (el dato es opcional en la ficha). Solo si el body trae el campo.
-  const validarFechaNacimiento = (safeData) => {
+  // Menor de 18 solo con cargo de practicante (RR.HH. 2026-12-15): el cargo sale del body o, si no viene,
+  // de la ficha guardada — y solo se consulta cuando la fecha da 15 a 17 años.
+  const validarFechaNacimiento = async (safeData, { id = null, dbConn = db } = {}) => {
     if (safeData.fecha_nacimiento === undefined) return;
     const v = safeData.fecha_nacimiento;
     if (v === null || (typeof v === 'string' && v.trim() === '')) {
@@ -379,7 +381,18 @@ try {
       return;
     }
     const s = String(v).trim().slice(0, 10);
-    const problema = problemaFechaNacimiento(s);
+    const cargoNombre = async () => {
+      if (safeData.cargo_id != null && safeData.cargo_id !== '') {
+        const [rows] = await dbConn.query('SELECT nombre FROM cargos WHERE id = ?', [safeData.cargo_id]);
+        return rows && rows[0] ? rows[0].nombre : null;
+      }
+      if (id == null) return null;
+      const [rows] = await dbConn.query(
+        'SELECT c.nombre FROM trabajadores t LEFT JOIN cargos c ON c.id = t.cargo_id WHERE t.id = ?', [id]
+      );
+      return rows && rows[0] ? rows[0].nombre : null;
+    };
+    const problema = await problemaFechaNacimientoSegunCargo(s, cargoNombre);
     if (problema) throw Object.assign(new Error(problema), { statusCode: 400 });
     safeData.fecha_nacimiento = s;
   };
@@ -442,12 +455,12 @@ try {
     // Herencia: un trabajador nuevo asignado a una obra de prueba hereda el flag
     // (salvo que el body ya traiga es_prueba explícito).
     beforeUpdate: async (id, safeData) => {
-      validarFechaNacimiento(safeData);
+      await validarFechaNacimiento(safeData, { id });
       await normalizarTerminoContrato(safeData);
       await guardIngresoPeriodos(id, safeData);
     },
     beforeCreate: async (safeData, dbConn) => {
-      validarFechaNacimiento(safeData);
+      await validarFechaNacimiento(safeData, { dbConn });
       await normalizarTerminoContrato(safeData);
       if (safeData.es_prueba === undefined && safeData.obra_id) {
         const [rows] = await dbConn.query('SELECT es_prueba FROM obras WHERE id = ?', [safeData.obra_id]);

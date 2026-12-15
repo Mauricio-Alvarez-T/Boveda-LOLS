@@ -14,9 +14,11 @@
  * cargas → número). El backend (validateBody) acepta null en opcionales.
  */
 import * as z from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
+import type { Resolver } from 'react-hook-form';
 import { validateRut } from '../../utils/rut';
 import { fmtFecha, normalizarFecha } from '../../utils/format';
-import { problemaFechaNacimiento } from '../../utils/fechaNacimiento';
+import { problemaFechaNacimiento, esCargoPracticante } from '../../utils/fechaNacimiento';
 import type { SolicitudIngreso } from '../../types/entities';
 import { BANCO_CUENTA_RUT, TIPOS_CUENTA } from '../../config/catalogosPersonales';
 import { nombreEnMayusculas } from '../../utils/nombrePersona';
@@ -50,11 +52,16 @@ export const avisoRutReingreso = (nombre: string) =>
 const tallaStr = (min: number, max: number) => z.string().optional()
     .refine(v => !v || (/^\d+$/.test(v.trim()) && Number(v) >= min && Number(v) <= max), `Entre ${min} y ${max}`);
 
-export const datosPersonalesSchema = z.object({
+/**
+ * `practicante`: el cargo elegido es de practicante → la fecha de nacimiento se acepta desde 15 años; si
+ * no, desde 18 (RR.HH. 2026-12-15). Cada schema tiene su versión `crear…(practicante)`; el formulario
+ * elige cuál usar según el cargo con `resolverSegunCargo`.
+ */
+export const crearDatosPersonalesSchema = (practicante = false) => z.object({
     // 2026-12-14: llegaron fechas con el año en curso (calendario del celular sin cambiar el año) y el
     // contrato las imprimió. Mismo texto que el servidor; vacío sigue siendo válido (dato opcional).
     fecha_nacimiento: z.string().optional().superRefine((v, ctx) => {
-        const problema = problemaFechaNacimiento(v);
+        const problema = problemaFechaNacimiento(v, undefined, { practicante });
         if (problema) ctx.addIssue({ code: 'custom', message: problema });
     }),
     estado_civil: z.string().optional(),
@@ -76,8 +83,10 @@ export const datosPersonalesSchema = z.object({
         .refine(v => !v || /^[A-Za-z0-9-]{1,30}$/.test(v.trim()), 'Solo dígitos, letras y guiones (máx. 30)'),
 });
 
+export const datosPersonalesSchema = crearDatosPersonalesSchema();
+
 /** Ficha que llena TERRENO (○ + —). Sin empresa: la pone la oficina al aprobar. */
-export const solicitudIngresoSchema = datosPersonalesSchema.extend({
+export const crearSolicitudIngresoSchema = (practicante = false) => crearDatosPersonalesSchema(practicante).extend({
     rut: z.string().min(1, 'El RUT es requerido').refine(validateRut, 'RUT inválido'),
     nombres: z.string().trim().min(2, 'Requerido'),
     apellido_paterno: z.string().trim().min(2, 'Requerido'),
@@ -89,13 +98,42 @@ export const solicitudIngresoSchema = datosPersonalesSchema.extend({
     observaciones: z.string().optional(),
 });
 
+export const solicitudIngresoSchema = crearSolicitudIngresoSchema();
+
 /** Ficha FINAL que aprueba la oficina: la de terreno + empresa obligatoria + categoría de reporte. */
-export const aprobarSolicitudSchema = solicitudIngresoSchema.extend({
+export const crearAprobarSolicitudSchema = (practicante = false) => crearSolicitudIngresoSchema(practicante).extend({
     empresa_id: z.coerce.number().min(1, 'Selecciona una empresa'),
     categoria_reporte: z.enum(['obra', 'operaciones', 'rotativo'], {
         error: () => ({ message: 'Selecciona una categoría de reporte' }),
     }),
 });
+export const aprobarSolicitudSchema = crearAprobarSolicitudSchema();
+
+/** Nombre del cargo `cargoId` en la lista de cargos del formulario (las opciones traen el nombre tal cual). */
+export function nombreDeCargo(cargos: ReadonlyArray<{ value: string | number; label: string }>, cargoId: unknown): string | null {
+    const id = Number(cargoId);
+    if (!id) return null;
+    return cargos.find(c => Number(c.value) === id)?.label ?? null;
+}
+
+/**
+ * Resolver de react-hook-form que valida con la regla del cargo ELEGIDO en el mismo formulario: con cargo
+ * de practicante usa `crear(true)` (fecha de nacimiento desde 15 años); si no, `crear(false)` (desde 18).
+ * `nombreCargo` traduce el `cargo_id` del formulario a su nombre.
+ */
+export function resolverSegunCargo(
+    crear: (practicante: boolean) => z.ZodType,
+    nombreCargo: (cargoId: unknown) => string | null | undefined
+): ResolverFicha {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- mismo `zodResolver(...) as any` que usaban los forms
+    const armar = (practicante: boolean) => zodResolver(crear(practicante) as any) as ResolverFicha;
+    const general = armar(false);
+    const comoPracticante = armar(true);
+    return (values, context, options) =>
+        (esCargoPracticante(nombreCargo(values?.cargo_id)) ? comoPracticante : general)(values, context, options);
+}
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- lo comparten tres formularios con valores distintos
+type ResolverFicha = Resolver<any>;
 
 export type DatosPersonalesFormValues = z.infer<typeof datosPersonalesSchema>;
 export type SolicitudIngresoFormValues = z.infer<typeof solicitudIngresoSchema>;

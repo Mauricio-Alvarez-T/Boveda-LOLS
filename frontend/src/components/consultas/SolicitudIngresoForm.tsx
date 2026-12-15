@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useForm, Controller, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { Loader2, AlertTriangle, CheckCircle2, Send } from 'lucide-react';
 
@@ -26,10 +25,11 @@ import WhatsAppIcon from '../ui/WhatsAppIcon';
 import { copyAndShare } from '../../utils/whatsappShare';
 import { buildSolicitudIngresoMessage, fechaContratacion, nombreCompletoSolicitud } from './solicitudIngresoWhatsApp';
 import {
-    solicitudIngresoSchema, buildSolicitudPayload, datosPersonalesDefaults,
+    crearSolicitudIngresoSchema, buildSolicitudPayload, datosPersonalesDefaults, nombreDeCargo, resolverSegunCargo,
     avisoRutExiste, avisoRutReingreso, AVISO_SOLICITUD_PENDIENTE,
     type SolicitudIngresoFormValues,
 } from './solicitudIngresoSchema';
+import { esCargoPracticante } from '../../utils/fechaNacimiento';
 
 /** Respuesta de GET /solicitudes-ingreso/check-rut/:rut (gate `trabajadores.solicitud.crear`). */
 export interface CheckRutResponse {
@@ -114,13 +114,16 @@ export const SolicitudIngresoForm: React.FC<Props> = ({ onEnviada, onClose, onCa
 
     useEffect(() => () => { if (rutTimer.current) clearTimeout(rutTimer.current); }, []);
 
+    // Fecha de nacimiento según el cargo elegido: practicante desde 15 años, el resto desde 18 (RR.HH. 2026-12-15).
+    const resolver = useMemo(() => resolverSegunCargo(crearSolicitudIngresoSchema, id => nombreDeCargo(cargos, id)), [cargos]);
+
     const {
         register,
         handleSubmit,
         control,
         formState: { errors, isDirty },
     } = useForm<SolicitudIngresoFormValues>({
-        resolver: zodResolver(solicitudIngresoSchema) as any,
+        resolver,
         // Defaults explícitos: garantizan el mensaje en español del schema (no "Invalid input").
         defaultValues: {
             rut: '',
@@ -137,6 +140,7 @@ export const SolicitudIngresoForm: React.FC<Props> = ({ onEnviada, onClose, onCa
 
     // Una vez enviada, ya no hay nada que perder: no bloquear el cierre.
     useFormDirtyProtection(isDirty && !enviada);
+    const cargoId = useWatch({ control, name: 'cargo_id' });
 
     const handleWhatsApp = async () => {
         if (!enviada) return;
@@ -388,6 +392,7 @@ export const SolicitudIngresoForm: React.FC<Props> = ({ onEnviada, onClose, onCa
                 <Controller
                     name="cargo_id"
                     control={control}
+                    rules={{ deps: ['fecha_nacimiento'] }}
                     render={({ field: { onChange, value, ref } }) => (
                         <SearchableSelect
                             ref={ref}
@@ -427,7 +432,8 @@ export const SolicitudIngresoForm: React.FC<Props> = ({ onEnviada, onClose, onCa
                 Siguen siendo opcionales — oficina completa lo que falte. Subtítulo neutro (DS: sin tinte). ── */}
             <div id="solicitud-datos-personales" className="space-y-4 pt-2 border-t border-border">
                 <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Datos personales</p>
-                <DatosPersonalesFields register={register} errors={errors} control={control} />
+                <DatosPersonalesFields register={register} errors={errors} control={control}
+                    practicante={esCargoPracticante(nombreDeCargo(cargos, cargoId))} />
                 <div className="w-full space-y-1.5">
                     <label htmlFor="solicitud-observaciones" className="text-sm font-medium text-muted-foreground ml-0.5">Observaciones</label>
                     <textarea

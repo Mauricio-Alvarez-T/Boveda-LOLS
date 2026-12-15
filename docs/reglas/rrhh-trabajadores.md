@@ -303,13 +303,21 @@ Android llegaron con el día y el mes bien y el **año en curso** (p. ej. 12-03-
 12-03-1985): el calendario del celular abre en la fecha de hoy y el año no se cambió. Bóveda las aceptó, la oficina
 las aprobó y el contrato salió «nacido el 12 de marzo de 2026». Regla única (`backend/src/utils/fechaNacimiento.js`
 + espejo `frontend/src/utils/fechaNacimiento.ts`, mismos textos): la fecha es **opcional**, pero si viene debe
-ser un día real, **no futura** y dar entre **15 y 80 años** a la fecha de hoy. 15 y no 18 porque hay
-trabajadores reales de 17 (no se impide; el campo lo avisa en ámbar «es menor de edad, revisa»); 80 atrapa un
-1926 escrito por 1996. Se aplica en: `_normalizarFicha` (crear y aprobar solicitud → 400), el CRUD de
-trabajadores (`beforeCreate`/`beforeUpdate` en `index.js` → 400; `''` → `NULL`), el schema zod de los tres
-formularios (`datosPersonalesSchema`) y el contrato (ver «Datos personales del trabajador»). En pantalla el
-campo es `workers/FechaNacimientoCampo.tsx`: bajo el calendario escribe la fecha con palabras y la edad
-(«Nació el 12 de marzo de 1985 · 41 años»); fuera de rango, en rojo y no guarda. ⚠️ Un trabajador con una fecha
+ser un día real, **no futura** y dar entre **18 y 80 años** a la fecha de hoy; 80 atrapa un 1926 escrito por 1996.
+**Practicantes (decisión de RR.HH., 2026-12-15):** los alumnos en práctica de liceo tienen 15 a 17 años, así que
+con un cargo cuyo nombre diga «practicante» (en prod «PRACTICANTES»; `esCargoPracticante`, sin mayúsculas ni
+tildes) el mínimo baja a **15** — 15 y no 0 para seguir atrapando el año del celular. Un menor de 18 con otro cargo
+no se guarda: «…tendría 17 años: es menor de edad. Solo con el cargo de practicante se puede ingresar a un menor de
+18; si no lo es, revisa el año.». Se mide con el cargo **elegido**: en la solicitud, el `cargo_id` de la ficha; en
+Editar, el del body o, si el PUT no lo trae, el guardado; en el contrato, `cargo_nombre` de la ficha. El cargo solo
+se consulta cuando la fecha da menos de 18 (`problemaFechaNacimientoSegunCargo`). Se aplica en:
+`_verificarFechaNacimiento` (crear y aprobar solicitud → 400), el CRUD de trabajadores
+(`beforeCreate`/`beforeUpdate` en `index.js` → 400; `''` → `NULL`), los tres formularios (`resolverSegunCargo`
+elige `crear…Schema(practicante)` según el cargo elegido; cambiar el cargo revalida la fecha) y el contrato (ver
+«Datos personales del trabajador»). En pantalla el campo es `workers/FechaNacimientoCampo.tsx`: bajo el
+calendario escribe la fecha con palabras y la edad («Nació el 12 de marzo de 1985 · 41 años»; un practicante
+menor: «… · 17 años · menor de edad, cargo de practicante», sin alarma); fuera de rango, en rojo y no guarda.
+Antes del 2026-12-15 el mínimo era 15 para todos (había 3 practicantes de 17 en prod). ⚠️ Un trabajador con una fecha
 vieja fuera de rango no se puede guardar en Editar hasta corregirla (el mensaje dice qué fecha leyó y qué edad da).
 Al 2026-12-15 en prod había UNA así: 30-11-1899, la «fecha cero» de una importación antigua.
 
@@ -935,7 +943,8 @@ ficha del trabajador y su descarga o impresión es "solo oficina".
   requisito: no imprimen esos datos. La ficha rápida avisa los que faltan antes de llegar a emitir.
 - **Fecha de nacimiento a la vista al emitir (2026-12-15)**. Una fecha que no es creíble (regla «Fecha de
   nacimiento creíble» en Solicitudes de ingreso) cuenta como **faltante**: `requiere()` agrega el motivo («tendría 0
-  años: revisa el año») y `camposTrabajadorFaltantes` devuelve `fecha_nacimiento`. Con el contrato marcado,
+  años: revisa el año»; un menor de 18 sin cargo de practicante, «es menor de edad») y `camposTrabajadorFaltantes`
+  devuelve `fecha_nacimiento`. Con el contrato marcado,
   `EmitirKitModal` muestra SIEMPRE **«Fecha de nacimiento (ficha)»** con la fecha escrita y la edad (no dentro de la
   caja ámbar); si no sirve no emite, y si se corrige ahí viaja en el mismo `PUT /trabajadores/:id` que el resto.
 - **Dos fechas en el contrato (caso real 2026-10-13)**. El encabezado ("En Santiago, a …") imprime la
