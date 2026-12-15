@@ -89,7 +89,7 @@ const CONFIG: Record<Flujo, FlujoConfig> = {
     whatsapp: {
         pantalla: 'diaria',
         labels: ['Compartir por WhatsApp'],
-        instruccion: 'Pulsa el botón de WhatsApp en la barra superior. Se arma el resumen del día y se copia; luego aparece un aviso para enviarlo por WhatsApp. (Si no ves el botón, ábrelo desde el menú ⋯ de la barra.)',
+        instruccion: 'Pulsa el botón de WhatsApp en la barra superior (en el celular está abajo, junto a la lupa, y se activa al guardar). Se arma el resumen del día y se copia; luego aparece un aviso para enviarlo por WhatsApp. (Si no ves el botón, ábrelo desde el menú ⋯ de la barra.)',
         accion: 'whatsapp',
         finTitulo: '¡Resumen listo para enviar!',
         recap: [

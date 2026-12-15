@@ -29,6 +29,8 @@ import { BorrarAsistenciaModal } from './modals/BorrarAsistenciaModal';
 import { AvisoAsistenciaNoGuardada, type MotivoSinGuardar } from './modals/AvisoAsistenciaNoGuardada';
 import { estadoBotonGuardar } from './listaGuardada';
 import { barraGuardar } from './barraGuardar';
+import { AVISO_CORREGIR, AVISO_LISTA_BLOQUEADA, AVISO_SIN_CAMBIOS, islaGuardar, listaBloqueada } from './islaGuardar';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { RecordatorioListaOlvidada } from './RecordatorioListaOlvidada';
 import { AvisoObraEnPreparacion } from './AvisoObraEnPreparacion';
 import { toast } from 'sonner';
@@ -36,7 +38,7 @@ import api from '../../services/api';
 
 // Nuevos hooks y componentes modulares
 import { useAttendanceData, useAttendanceActions, useAttendanceExport } from '../../hooks/attendance';
-import { AttendanceHeaderActions, AttendanceSummaryRow, BarraGuardarMovil, SiluetaRegistroDiario } from './ui';
+import { AttendanceHeaderActions, AttendanceSummaryRow, IslaGuardarMovil, SiluetaRegistroDiario, type AvisoIsla } from './ui';
 
 import type { Trabajador, Asistencia } from '../../types/entities';
 import { conDuracion } from '../../utils/avisos';
@@ -114,6 +116,21 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
         conObra: !!selectedObra, cargando: loading, hayTrabajadores: workers.length > 0, noLaboral,
         diaCerrado, puedeGuardar, listaGuardada, hayCambios,
     });
+
+    // Isla del celular (Marcos 2026-12-15): guardada, la lista queda bloqueada hasta tocar «Corregir». «Corregir» vale
+    // para ese día y esa obra: al cambiar cualquiera de los dos se cierra (ajuste de estado en el render, sin efecto).
+    const esCelular = useMediaQuery('(max-width: 767.98px)');
+    const [corrigiendo, setCorrigiendo] = useState(false);
+    const claveDia = `${selectedObra?.id ?? 'global'}|${date}`;
+    const [claveCorregir, setClaveCorregir] = useState(claveDia);
+    if (claveCorregir !== claveDia) {
+        setClaveCorregir(claveDia);
+        setCorrigiendo(false);
+    }
+    const bloqueada = listaBloqueada({ esCelular, estado: estadoGuardar, corrigiendo });
+    const [avisoIsla, setAvisoIsla] = useState<AvisoIsla | null>(null);
+    const avisarIsla = useCallback((texto: string) => setAvisoIsla(a => ({ texto, n: (a?.n ?? 0) + 1 })), []);
+    const cerrarAvisoIsla = useCallback(() => setAvisoIsla(null), []);
 
     // Advertencia del WhatsApp (Marcos 2026-11-27): lo que no está guardado (día sin lista —las filas de licencias y
     // vacaciones solas no cuentan— o cambios sin guardar, el botón en rojo) no se envía como si estuviera guardado.
@@ -200,7 +217,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
     };
     const [trasladoWorker, setTrasladoWorker] = useState<Trabajador | null>(null);
     const [showSearchBox, setShowSearchBox] = useState(false);
-    // El buscador del celular se abre desde el header (antes un botón flotante, donde ahora va la barra de Guardar).
+    // El buscador del celular se abre con la lupa de la isla de abajo (2026-12-15) y sale arriba, donde el teclado no lo tapa.
     const alternarBusqueda = useCallback(() => {
         if (showSearchBox) setSearchQuery('');
         setShowSearchBox(!showSearchBox);
@@ -216,7 +233,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
         else if (cabeceraCompacta && el.scrollTop < 8) setCabeceraCompacta(false);
     };
 
-    // Barra de abajo del celular: un solo botón, Guardar → Enviar por WhatsApp (barraGuardar.ts).
+    // Isla de abajo del celular: deslizar para guardar → «Guardada · Corregir» + Enviar (barraGuardar.ts + islaGuardar.ts).
     const barra = barraGuardar({
         estado: estadoGuardar,
         guardando: saving,
@@ -231,6 +248,29 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
         noLaboral,
         trabajadores: filteredWorkers.length,
     });
+    const isla = islaGuardar({
+        barra,
+        corrigiendo,
+        puedeWhatsApp: !!selectedObra && hasPermission('asistencia.enviar_whatsapp'),
+        listaGuardada,
+        hayCambios,
+        noLaboral,
+        horaGuardada,
+    });
+    const guardarDesdeIsla = async () => {
+        if (saving) return;
+        // Abrió «Corregir» y no cambió nada: se vuelve a bloquear sin guardar de nuevo (no cambia quién la guardó).
+        if (corrigiendo && estadoGuardar === 'guardada') {
+            setCorrigiendo(false);
+            avisarIsla(AVISO_SIN_CAMBIOS);
+            return;
+        }
+        if (await handleSave({ sinAviso: true })) setCorrigiendo(false);
+    };
+    const corregirLista = () => {
+        setCorrigiendo(true);
+        avisarIsla(AVISO_CORREGIR);
+    };
 
     const toggleMarkedRow = (index: number) => {
         setMarkedRows(prev => {
@@ -256,6 +296,11 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
         worker: Trabajador,
         est: { id: number; codigo: string; es_presente: boolean }
     ) => {
+        // Celular con la lista guardada: no se cambia sin tocar «Corregir» (también el TO, que abre su ventana).
+        if (bloqueada) {
+            avisarIsla(AVISO_LISTA_BLOQUEADA);
+            return;
+        }
         if (est.codigo === 'TO') {
             setTrasladoWorker(worker);
             return;
@@ -353,12 +398,9 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                 reportYear={reportYear}
                 setReportMonth={setReportMonth}
                 setReportYear={setReportYear}
-                onBuscar={alternarBusqueda}
-                buscando={showSearchBox}
-                hayBusqueda={!!searchQuery}
             />
         );
-    }, [alternarBusqueda, showSearchBox, searchQuery, selectedObra, canTakeGlobal, pedirWhatsApp, handleExportExcel, toggleFeriado, handleSave, saving, saveStatus, loading, workers.length, permisoDelDia, feriadoActual, isSunday, isSaturday, selectedEmpresaId, setSelectedEmpresaId, availableEmpresas, repetirDiaAnterior, repeating, reportMonth, reportYear, setReportMonth, setReportYear]);
+    }, [selectedObra, canTakeGlobal, pedirWhatsApp, handleExportExcel, toggleFeriado, handleSave, saving, saveStatus, loading, workers.length, permisoDelDia, feriadoActual, isSunday, isSaturday, selectedEmpresaId, setSelectedEmpresaId, availableEmpresas, repetirDiaAnterior, repeating, reportMonth, reportYear, setReportMonth, setReportYear]);
 
     useSetPageHeader(headerTitle, headerActionsRef);
 
@@ -488,7 +530,11 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                         onExpandir={() => listaRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
                     />
 
-                    <div ref={listaRef} onScroll={alBajarLista} className="flex-1 overflow-y-auto overscroll-contain custom-scrollbar bg-muted/80 p-2 md:p-4 flex flex-col gap-2 relative">
+                    <div ref={listaRef} onScroll={alBajarLista} className={cn(
+                        "flex-1 overflow-y-auto overscroll-contain custom-scrollbar bg-muted/80 p-2 md:p-4 flex flex-col gap-2 relative",
+                        // Celular: la isla flota sobre la lista; este espacio deja ver la última fila (y la franja de fallo).
+                        isla.tipo === 'deslizar' && isla.fallo ? "max-md:pb-[calc(11rem+env(safe-area-inset-bottom))]" : "max-md:pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
+                    )}>
                         {/* Recordatorio al jefe de obra de las listas que se le olvidaron este mes (Marcos 2026-11-19). */}
                         {selectedObra && (
                             <RecordatorioListaOlvidada key={selectedObra.id} obraId={selectedObra.id} obraNombre={selectedObra.nombre} fecha={date} onIr={setDate} />
@@ -649,7 +695,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                                                         const isActive = state.estado_id === est.id;
                                                         return (
                                                             // eslint-disable-next-line no-restricted-syntax -- toggle de estado A/F/JI/TO con color de BD inline (estado.color) y tamaño de grid; el primitivo Button no soporta este patrón
-                                                            <button key={est.id} onClick={() => applyStatusChange(worker, est)} disabled={isOutOfRange || !puedeGuardar || noEditable} className={cn("flex-1 rounded-xl text-xs font-black uppercase transition-all border shrink-0 active:scale-95", isActive ? "text-white border-transparent shadow-md" : "bg-card border-border text-muted-foreground/60")} style={isActive ? { backgroundColor: est.color } : undefined}>{est.codigo}</button>
+                                                            <button key={est.id} onClick={() => applyStatusChange(worker, est)} disabled={isOutOfRange || !puedeGuardar || noEditable} className={cn("flex-1 rounded-xl text-xs font-black uppercase transition-all border shrink-0 active:scale-95", isActive ? "text-white border-transparent shadow-md" : "bg-card border-border text-muted-foreground/60", bloqueada && "opacity-50")} style={isActive ? { backgroundColor: est.color } : undefined}>{est.codigo}</button>
                                                         );
                                                     });
                                                 })()}
@@ -759,20 +805,20 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                                             {isExpanded && (
                                                 <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden bg-muted">
                                                     <div className="px-3 md:px-5 pb-4 pt-2 grid grid-cols-2 md:grid-cols-5 gap-3">
-                                                        <TimeStepperInput disabled={noEditable} label="Entrada" value={state.hora_entrada || ''} onChange={(val) => updateAttendance(worker.id, { hora_entrada: val || null })} />
-                                                        <TimeStepperInput disabled={noEditable} label="Salida" value={state.hora_salida || ''} onChange={(val) => updateAttendance(worker.id, { hora_salida: val || null })} />
-                                                        <TimeStepperInput disabled={noEditable} label="Colación Ini." value={state.hora_colacion_inicio || ''} onChange={(val) => updateAttendance(worker.id, { hora_colacion_inicio: val || null })} />
-                                                        <TimeStepperInput disabled={noEditable} label="Colación Fin" value={state.hora_colacion_fin || ''} onChange={(val) => updateAttendance(worker.id, { hora_colacion_fin: val || null })} />
+                                                        <TimeStepperInput disabled={noEditable || bloqueada} label="Entrada" value={state.hora_entrada || ''} onChange={(val) => updateAttendance(worker.id, { hora_entrada: val || null })} />
+                                                        <TimeStepperInput disabled={noEditable || bloqueada} label="Salida" value={state.hora_salida || ''} onChange={(val) => updateAttendance(worker.id, { hora_salida: val || null })} />
+                                                        <TimeStepperInput disabled={noEditable || bloqueada} label="Colación Ini." value={state.hora_colacion_inicio || ''} onChange={(val) => updateAttendance(worker.id, { hora_colacion_inicio: val || null })} />
+                                                        <TimeStepperInput disabled={noEditable || bloqueada} label="Colación Fin" value={state.hora_colacion_fin || ''} onChange={(val) => updateAttendance(worker.id, { hora_colacion_fin: val || null })} />
                                                         <div className={cn("col-span-2 md:col-span-1 grid gap-3", verHorasExtra ? "grid-cols-2" : "grid-cols-1")}>
                                                             {verHorasExtra && (
                                                                 <div>
                                                                     <label className="text-micro font-semibold text-muted-foreground uppercase block mb-1">H. Extra</label>
-                                                                    <input type="number" min="0" max="24" step="any" placeholder="0" disabled={noEditable} inputMode="decimal" className={cn("w-full h-10 md:h-10 bg-card border border-border rounded-xl px-3 text-sm text-center text-brand-dark focus:outline-none focus:border-brand-primary", (noEditable) && "opacity-50 cursor-not-allowed bg-muted")} value={state.horas_extra || ''} onChange={(e) => updateAttendance(worker.id, { horas_extra: parseFloat(e.target.value) || 0 })} />
+                                                                    <input type="number" min="0" max="24" step="any" placeholder="0" disabled={noEditable || bloqueada} inputMode="decimal" className={cn("w-full h-10 md:h-10 bg-card border border-border rounded-xl px-3 text-sm text-center text-brand-dark focus:outline-none focus:border-brand-primary", (noEditable || bloqueada) && "opacity-50 cursor-not-allowed bg-muted")} value={state.horas_extra || ''} onChange={(e) => updateAttendance(worker.id, { horas_extra: parseFloat(e.target.value) || 0 })} />
                                                                 </div>
                                                             )}
                                                             <div>
                                                                 <label className="text-micro font-semibold text-muted-foreground uppercase block mb-1">Nota</label>
-                                                                <input type="text" placeholder="..." disabled={noEditable} className={cn("w-full h-10 md:h-10 bg-card border border-border rounded-xl px-3 text-sm text-brand-dark focus:outline-none focus:border-brand-primary", (noEditable) && "opacity-50 cursor-not-allowed bg-muted")} value={state.observacion || ''} onChange={(e) => updateAttendance(worker.id, { observacion: e.target.value })} />
+                                                                <input type="text" placeholder="..." disabled={noEditable || bloqueada} className={cn("w-full h-10 md:h-10 bg-card border border-border rounded-xl px-3 text-sm text-brand-dark focus:outline-none focus:border-brand-primary", (noEditable || bloqueada) && "opacity-50 cursor-not-allowed bg-muted")} value={state.observacion || ''} onChange={(e) => updateAttendance(worker.id, { observacion: e.target.value })} />
                                                             </div>
                                                         </div>
                                                     </div>
@@ -792,11 +838,18 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                         </div>
                     </div>
 
-                    <BarraGuardarMovil
-                        barra={barra}
+                    <IslaGuardarMovil
+                        isla={isla}
                         sinSenal={falloGuardar === 'sin_senal'}
-                        onGuardar={() => { void handleSave(); }}
+                        aviso={avisoIsla}
+                        onAviso={avisarIsla}
+                        onCerrarAviso={cerrarAvisoIsla}
+                        onGuardar={() => { void guardarDesdeIsla(); }}
+                        onCorregir={corregirLista}
                         onWhatsApp={pedirWhatsApp}
+                        onBuscar={alternarBusqueda}
+                        buscando={showSearchBox}
+                        hayBusqueda={!!searchQuery}
                     />
                 </div>
             )}

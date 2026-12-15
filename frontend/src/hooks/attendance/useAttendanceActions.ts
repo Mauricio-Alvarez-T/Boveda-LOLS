@@ -64,8 +64,11 @@ export function useAttendanceActions({
         latestData.current = { selectedObra, date, workers, attendance, feriadoActual, updateAttendance };
     }, [selectedObra, date, workers, attendance, feriadoActual, updateAttendance]);
 
-    /** Devuelve si quedó guardada («Guardar y enviar» del WhatsApp solo envía si se guardó, 2026-11-27). */
-    const handleSave = useCallback(async (): Promise<boolean> => {
+    /**
+     * Devuelve si quedó guardada («Guardar y enviar» del WhatsApp solo envía si se guardó, 2026-11-27). `sinAviso`: la
+     * isla del celular ya muestra «Guardada HH:MM» y el aviso de abajo taparía justo el «Enviar» (2026-12-15).
+     */
+    const handleSave = useCallback(async (opciones?: { sinAviso?: boolean }): Promise<boolean> => {
         const { selectedObra: currentObra, date: currentDate, workers: currentWorkers, attendance: currentAttendance } = latestData.current;
         const isGlobal = !currentObra;
         if (isGlobal && !hasPermission('asistencia.tomar.global')) return false;
@@ -105,7 +108,7 @@ export function useAttendanceActions({
 
             await api.post(`/asistencias/bulk/${globalObraId}`, payload);
             alGuardar?.(contexto.obraId, contexto.fecha);
-            toast.success('Asistencia guardada correctamente');
+            if (opciones?.sinAviso !== true) toast.success('Asistencia guardada correctamente');
             window.dispatchEvent(new Event(EVENTO_ASISTENCIA_GUARDADA));
             setUltimoGuardado({ estado: 'listo', ...contexto });
             setResultado({ ...contexto, fallo: null, hora: horaAhora() });
