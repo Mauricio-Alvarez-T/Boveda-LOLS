@@ -30,6 +30,10 @@ export const useConsultasData = (filtros: FiltrosGrilla, enabled: boolean = true
 
     const [loading, setLoading] = useState(false);
     const [workers, setWorkers] = useState<TrabajadorAvanzado[]>([]);
+    // ¿Ya terminó una búsqueda? La primera parte 300 ms después de entrar (el debounce de abajo) y, hasta que
+    // vuelve, la lista está vacía y sin «loading»: «Sin resultados» se veía ~300 ms al abrir Trabajadores (más con
+    // la señal de obra; análisis celular 2026-12-15). Mientras no haya terminado ninguna, la grilla sigue en contorno.
+    const [buscado, setBuscado] = useState(false);
     // Cancela la búsqueda anterior cuando llega una nueva (evita requests apiladas → 429).
     const abortRef = useRef<AbortController | null>(null);
 
@@ -73,7 +77,7 @@ export const useConsultasData = (filtros: FiltrosGrilla, enabled: boolean = true
         } finally {
             // Solo apagar el spinner si esta sigue siendo la búsqueda vigente
             // (un request cancelado no debe apagar el de su reemplazo).
-            if (abortRef.current === controller) setLoading(false);
+            if (abortRef.current === controller) { setLoading(false); setBuscado(true); }
         }
     }, [filtros, enabled]);
 
@@ -92,5 +96,8 @@ export const useConsultasData = (filtros: FiltrosGrilla, enabled: boolean = true
         fetchCatalogs();
     }, [fetchCatalogs]);
 
-    return { empresas, obras, cargos, tiposObligatorios, fetchCatalogs, workers, loading, performSearch };
+    return {
+        empresas, obras, cargos, tiposObligatorios, fetchCatalogs, workers, performSearch,
+        loading: loading || (enabled && !buscado),
+    };
 };
