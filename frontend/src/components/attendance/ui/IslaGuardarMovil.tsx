@@ -236,7 +236,9 @@ export const IslaGuardarMovil: React.FC<IslaGuardarMovilProps> = ({
                     <button
                         type="button"
                         onClick={whatsappBloqueado}
-                        aria-label={`Enviar por WhatsApp (bloqueado): ${wa.aviso}`}
+                        // Sin la razón en la etiqueta: la dice el aviso al tocarlo, y el paso «Guardar» de la Ayuda busca
+                        // botones que digan «guardar» (useTutorialSpotlight) y resaltaría este.
+                        aria-label="Enviar por WhatsApp (con candado)"
                         className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground/60"
                     >
                         <WhatsAppIcon className="h-5 w-5" />

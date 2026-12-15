@@ -265,7 +265,8 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
             avisarIsla(AVISO_SIN_CAMBIOS);
             return;
         }
-        if (await handleSave({ sinAviso: true })) setCorrigiendo(false);
+        // Sin obra (Reporte Global) la isla no queda en «Guardada»: ahí sí hace falta el aviso de que se guardó.
+        if (await handleSave({ sinAvisoExito: !!selectedObra, avisosArriba: true })) setCorrigiendo(false);
     };
     const corregirLista = () => {
         setCorrigiendo(true);
