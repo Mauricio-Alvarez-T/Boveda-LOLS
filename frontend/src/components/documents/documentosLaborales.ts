@@ -5,7 +5,7 @@
  */
 import type { Documento, SolicitudIngreso } from '../../types/entities';
 import { fmtFechaCorta, normalizarFecha } from '../../utils/fechas';
-import { problemaFechaNacimiento } from '../../utils/fechaNacimiento';
+import { problemaFechaNacimiento, esCargoPracticante, type OpcionesEdad } from '../../utils/fechaNacimiento';
 
 export const KIT_INGRESO = ['CONTRATO', 'ODI_D40', 'DAS', 'PTS_ALTURA', 'EPP_RECEPCION', 'RI_RECEPCION'] as const;
 export type CodigoKit = typeof KIT_INGRESO[number];
@@ -189,8 +189,10 @@ const vacio = (v: unknown) => v == null || String(v).trim() === '';
 export function faltanDatosContrato(w: Partial<WorkerBasico> | null | undefined): CampoContrato[] {
     if (!w) return [];
     // Una fecha de nacimiento que no es creíble (año en curso, futura…) cuenta como faltante, igual que en
-    // el servidor: el contrato no la imprime y se pide de nuevo (caso real 2026-12-14).
-    return CAMPOS_CONTRATO.filter(k => vacio(w[k]) || (k === 'fecha_nacimiento' && !!problemaFechaNacimiento(normalizarFecha(w[k]))));
+    // el servidor: el contrato no la imprime y se pide de nuevo (caso real 2026-12-14). Menor de 18 solo con
+    // cargo de practicante (RR.HH. 2026-12-15).
+    const opciones = { practicante: esCargoPracticante(w.cargo_nombre) };
+    return CAMPOS_CONTRATO.filter(k => vacio(w[k]) || (k === 'fecha_nacimiento' && !!problemaFechaNacimiento(normalizarFecha(w[k]), undefined, opciones)));
 }
 
 /**
@@ -220,13 +222,15 @@ export const MAXLEN_CAMPO_CONTRATO: Record<CampoContrato, number> = {
 export function validarDatosContrato(
     faltan: CampoContrato[],
     valores: Partial<Record<CampoContrato, string>>,
-    hoy: string = hoyYmd()
+    hoy: string = hoyYmd(),
+    /** `practicante`: el cargo del trabajador es de practicante → fecha de nacimiento desde 15 años. */
+    opciones: OpcionesEdad = {}
 ): Partial<Record<CampoContrato, string>> {
     const errs: Partial<Record<CampoContrato, string>> = {};
     for (const c of faltan) {
         const v = (valores[c] ?? '').trim();
         if (!v) { errs[c] = 'Completa este dato'; continue; }
-        const problemaNac = c === 'fecha_nacimiento' ? problemaFechaNacimiento(v, hoy) : null;
+        const problemaNac = c === 'fecha_nacimiento' ? problemaFechaNacimiento(v, hoy, opciones) : null;
         if (problemaNac) errs[c] = problemaNac;
         else if (v.length > MAXLEN_CAMPO_CONTRATO[c]) errs[c] = `Máximo ${MAXLEN_CAMPO_CONTRATO[c]} caracteres`;
     }

@@ -5,6 +5,7 @@
 import {
     datosPersonalesSchema,
     solicitudIngresoSchema, aprobarSolicitudSchema,
+    crearSolicitudIngresoSchema, nombreDeCargo, resolverSegunCargo,
     normalizarDatosPersonales, buildSolicitudPayload, buildAprobarPayload,
     datosPersonalesDefaults, listarDatosPersonales,
     avisoRutExiste, AVISO_SOLICITUD_PENDIENTE,
@@ -69,6 +70,34 @@ describe('solicitudIngresoSchema (terreno)', () => {
         expect(solicitudIngresoSchema.safeParse({ ...fichaTerreno, cargas_familiares: '0' }).success).toBe(true);
         expect(solicitudIngresoSchema.safeParse({ ...fichaTerreno, cargas_familiares: '-1' }).success).toBe(false);
         expect(solicitudIngresoSchema.safeParse({ ...fichaTerreno, cargas_familiares: 'dos' }).success).toBe(false);
+    });
+});
+
+describe('fecha de nacimiento según el cargo (RR.HH. 2026-12-15)', () => {
+    const fecha17 = `${new Date().getFullYear() - 17}-01-01`;
+    const CARGOS = [{ value: 3, label: 'Jornal' }, { value: 9, label: 'PRACTICANTES' }];
+
+    it('el schema general pide 18; el de practicante acepta 17', () => {
+        const general = solicitudIngresoSchema.safeParse({ ...fichaTerreno, fecha_nacimiento: fecha17 });
+        expect(general.success).toBe(false);
+        expect(general.error?.issues[0].message).toMatch(/es menor de edad/);
+        expect(crearSolicitudIngresoSchema(true).safeParse({ ...fichaTerreno, fecha_nacimiento: fecha17 }).success).toBe(true);
+    });
+
+    it('nombreDeCargo: el nombre de la lista del form; sin cargo o desconocido → null', () => {
+        expect(nombreDeCargo(CARGOS, 9)).toBe('PRACTICANTES');
+        expect(nombreDeCargo(CARGOS, '3')).toBe('Jornal');
+        expect(nombreDeCargo(CARGOS, 0)).toBeNull();
+        expect(nombreDeCargo(CARGOS, 42)).toBeNull();
+    });
+
+    it('resolverSegunCargo elige la regla por el cargo elegido en el mismo formulario', async () => {
+        const resolver = resolverSegunCargo(crearSolicitudIngresoSchema, id => nombreDeCargo(CARGOS, id));
+        const opts = { fields: {}, shouldUseNativeValidation: false } as never;
+        const comoPracticante = await resolver({ ...fichaTerreno, cargo_id: 9, fecha_nacimiento: fecha17 }, undefined, opts);
+        expect(comoPracticante.errors).toEqual({});
+        const otro = await resolver({ ...fichaTerreno, cargo_id: 3, fecha_nacimiento: fecha17 }, undefined, opts);
+        expect(otro.errors.fecha_nacimiento?.message).toMatch(/es menor de edad/);
     });
 });
 

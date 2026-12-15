@@ -8,9 +8,27 @@
  */
 import { hoyChile } from './fechaChile';
 
-/** Hay trabajadores reales de 17: 18 no sirve. 80 atrapa un 1926 escrito por 1996. */
-export const EDAD_MINIMA = 15;
+/**
+ * Decisión de RR.HH. (2026-12-15): mínimo 18 años; SOLO el cargo de practicante (alumnos en práctica de
+ * liceo, 15 a 17 años) baja a 15. 80 atrapa un 1926 escrito por 1996.
+ */
+export const EDAD_MINIMA = 18;
+export const EDAD_MINIMA_PRACTICANTE = 15;
 export const EDAD_MAXIMA = 80;
+
+export interface OpcionesEdad {
+    /** El cargo es de practicante → se acepta desde 15 años. */
+    practicante?: boolean;
+}
+
+/**
+ * ¿El cargo es de practicante? Por NOMBRE (en prod «PRACTICANTES»; el id cambia entre entornos): sin
+ * tildes ni mayúsculas, cualquier cargo que diga «practicante».
+ */
+export function esCargoPracticante(nombre: string | null | undefined): boolean {
+    if (nombre == null) return false;
+    return /PRACTICANTE/.test(String(nombre).normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase());
+}
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 
@@ -39,14 +57,22 @@ export function edadEn(nac: string | null | undefined, ref: string): number | nu
 const dmy = (p: Partes) => `${String(p.d).padStart(2, '0')}-${String(p.m).padStart(2, '0')}-${p.y}`;
 
 /** null si sirve (o está vacía: es opcional en la ficha); si no, el mensaje — mismo texto que el servidor. */
-export function problemaFechaNacimiento(nac: string | null | undefined, hoy: string = hoyChile()): string | null {
+export function problemaFechaNacimiento(
+    nac: string | null | undefined,
+    hoy: string = hoyChile(),
+    { practicante = false }: OpcionesEdad = {}
+): string | null {
     if (nac == null || String(nac).trim() === '') return null;
     const p = partes(nac);
     if (!p) return 'La fecha de nacimiento no es una fecha válida (usa el calendario o AAAA-MM-DD).';
     if (p.s > hoy) return `La fecha de nacimiento ${dmy(p)} es una fecha futura: revisa el año.`;
     const edad = edadEn(p.s, hoy) ?? 0;
-    if (edad < EDAD_MINIMA) {
-        return `Con la fecha de nacimiento ${dmy(p)} tendría ${edad} ${edad === 1 ? 'año' : 'años'}: revisa el año (la edad mínima es ${EDAD_MINIMA}).`;
+    if (edad < EDAD_MINIMA_PRACTICANTE) {
+        const minima = practicante ? EDAD_MINIMA_PRACTICANTE : EDAD_MINIMA;
+        return `Con la fecha de nacimiento ${dmy(p)} tendría ${edad} ${edad === 1 ? 'año' : 'años'}: revisa el año (la edad mínima es ${minima}).`;
+    }
+    if (edad < EDAD_MINIMA && !practicante) {
+        return `Con la fecha de nacimiento ${dmy(p)} tendría ${edad} años: es menor de edad. Solo con el cargo de practicante se puede ingresar a un menor de 18; si no lo es, revisa el año.`;
     }
     if (edad > EDAD_MAXIMA) return `Con la fecha de nacimiento ${dmy(p)} tendría ${edad} años: revisa el año.`;
     return null;
@@ -58,15 +84,19 @@ export interface LecturaFechaNacimiento {
     edad: number;
     /** Mensaje si la fecha no sirve (el campo lo muestra en rojo y el formulario no guarda). */
     problema: string | null;
-    /** 15 a 17 años: se acepta, pero se avisa para que alguien lo revise. */
+    /** Practicante de 15 a 17 años: se acepta; bajo el campo se dice que es menor (sin alarma). */
     menor: boolean;
 }
 
 /** Cómo leer la fecha escrita bajo el campo. null = vacío o incompleto (todavía no hay nada que leer). */
-export function leerFechaNacimiento(nac: string | null | undefined, hoy: string = hoyChile()): LecturaFechaNacimiento | null {
+export function leerFechaNacimiento(
+    nac: string | null | undefined,
+    hoy: string = hoyChile(),
+    opciones: OpcionesEdad = {}
+): LecturaFechaNacimiento | null {
     const p = partes(nac);
-    if (!p) return nac && String(nac).trim() ? { texto: '', edad: 0, problema: problemaFechaNacimiento(nac, hoy), menor: false } : null;
+    if (!p) return nac && String(nac).trim() ? { texto: '', edad: 0, problema: problemaFechaNacimiento(nac, hoy, opciones), menor: false } : null;
     const edad = edadEn(p.s, hoy) ?? 0;
-    const problema = problemaFechaNacimiento(p.s, hoy);
-    return { texto: `${p.d} de ${MESES[p.m - 1]} de ${p.y}`, edad, problema, menor: !problema && edad < 18 };
+    const problema = problemaFechaNacimiento(p.s, hoy, opciones);
+    return { texto: `${p.d} de ${MESES[p.m - 1]} de ${p.y}`, edad, problema, menor: !problema && edad < EDAD_MINIMA };
 }

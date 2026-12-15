@@ -5,8 +5,9 @@
  *
  * Mismo campo en la solicitud de terreno, la revisión de la oficina, Editar trabajador y el kit de ingreso.
  * Sirve con `register()` de react-hook-form (pasa `valor` desde un `useWatch`) o controlado (`value`).
- * La regla vive en utils/fechaNacimiento (espejo del servidor): fuera de rango = rojo y no se guarda;
- * 15 a 17 años = ámbar (se acepta, pero se revisa).
+ * La regla vive en utils/fechaNacimiento (espejo del servidor): fuera de rango = rojo y no se guarda.
+ * Menor de 18 = rojo, salvo con cargo de practicante (RR.HH. 2026-12-15): ahí se acepta desde 15 y solo se
+ * dice que es menor de edad, sin alarma.
  */
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
@@ -17,12 +18,14 @@ import { leerFechaNacimiento } from '../../utils/fechaNacimiento';
 interface Props extends Omit<InputProps, 'type'> {
     /** Valor actual (YYYY-MM-DD). Con `register()` no llega en `value`: pásalo desde `useWatch`. */
     valor?: string | null;
+    /** El cargo elegido es de practicante: se acepta desde 15 años (si no, desde 18). */
+    practicante?: boolean;
 }
 
 export const FechaNacimientoCampo = React.forwardRef<HTMLInputElement, Props>(
-    ({ valor, error, label = 'Fecha de nacimiento', value, ...rest }, ref) => {
+    ({ valor, practicante = false, error, label = 'Fecha de nacimiento', value, ...rest }, ref) => {
         const actual = valor ?? (typeof value === 'string' ? value : null);
-        const lectura = leerFechaNacimiento(actual);
+        const lectura = leerFechaNacimiento(actual, undefined, { practicante });
         return (
             <div className="w-full">
                 {/* max = hoy: el calendario no ofrece días futuros. */}
@@ -34,11 +37,8 @@ export const FechaNacimientoCampo = React.forwardRef<HTMLInputElement, Props>(
                             <span>{lectura.problema}</span>
                         </p>
                     ) : lectura.menor ? (
-                        <p role="status" className="mt-1.5 ml-0.5 flex items-start gap-1.5 text-sm text-foreground">
-                            <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-warning" aria-hidden="true" />
-                            <span>
-                                Nació el <b>{lectura.texto}</b> · {lectura.edad} años: es menor de edad, revisa que la fecha esté bien.
-                            </span>
+                        <p className="mt-1.5 ml-0.5 text-sm text-foreground">
+                            Nació el <b>{lectura.texto}</b> · {lectura.edad} años · menor de edad, cargo de practicante
                         </p>
                     ) : (
                         <p className="mt-1.5 ml-0.5 text-sm text-foreground">

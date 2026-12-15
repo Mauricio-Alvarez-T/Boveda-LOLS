@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { Loader2, CheckCircle2, XCircle, UserPlus, UserCheck, Clock, User, AlertTriangle, FileDown, PackageOpen } from 'lucide-react';
 
@@ -31,9 +30,10 @@ import { workerDesdeSolicitud, type DocumentoEmitido, type WorkerBasico } from '
 import { AvisoReingreso } from '../workers/AvisoReingreso';
 import { PROPS_INPUT_NOMBRE } from '../../utils/nombrePersona';
 import {
-    aprobarSolicitudSchema, buildAprobarPayload, datosPersonalesDefaults, listarDatosPersonales,
+    crearAprobarSolicitudSchema, buildAprobarPayload, datosPersonalesDefaults, listarDatosPersonales, nombreDeCargo, resolverSegunCargo,
     CATEGORIA_REPORTE_OPTIONS, type AprobarSolicitudFormValues, type AprobacionResultado,
 } from './solicitudIngresoSchema';
+import { esCargoPracticante } from '../../utils/fechaNacimiento';
 
 export type SolicitudAccion = 'aprobada' | 'rechazada';
 
@@ -144,6 +144,12 @@ const FormRevision: React.FC<{ s: SolicitudIngreso; onResuelta: (a: SolicitudAcc
         const [motivo, setMotivo] = useState('');
         const [rechazando, setRechazando] = useState(false);
 
+        // Fecha de nacimiento según el cargo elegido: practicante desde 15 años, el resto desde 18 (RR.HH.
+        // 2026-12-15). Si el cargo de la solicitud ya no está activo, vale el nombre que trae la solicitud.
+        const nombreCargo = useCallback((id: unknown) => nombreDeCargo(cargos, id)
+            ?? (Number(id) === s.cargo_id ? s.cargo_nombre ?? null : null), [cargos, s.cargo_id, s.cargo_nombre]);
+        const resolver = useMemo(() => resolverSegunCargo(crearAprobarSolicitudSchema, nombreCargo), [nombreCargo]);
+
         const {
             register,
             handleSubmit,
@@ -151,7 +157,7 @@ const FormRevision: React.FC<{ s: SolicitudIngreso; onResuelta: (a: SolicitudAcc
             watch,
             formState: { errors, isDirty },
         } = useForm<AprobarSolicitudFormValues>({
-            resolver: zodResolver(aprobarSolicitudSchema) as any,
+            resolver,
             defaultValues: {
                 rut: s.rut,
                 nombres: s.nombres,
@@ -342,6 +348,7 @@ const FormRevision: React.FC<{ s: SolicitudIngreso; onResuelta: (a: SolicitudAcc
                         <Controller
                             name="cargo_id"
                             control={control}
+                            rules={{ deps: ['fecha_nacimiento'] }}
                             render={({ field: { onChange, value, ref } }) => (
                                 <SearchableSelect
                                     ref={ref}
@@ -372,7 +379,8 @@ const FormRevision: React.FC<{ s: SolicitudIngreso; onResuelta: (a: SolicitudAcc
 
                     {/* ── Datos personales (opcionales; quedan en la ficha del trabajador) ── */}
                     <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Datos personales</p>
-                    <DatosPersonalesFields register={register} errors={errors} control={control} />
+                    <DatosPersonalesFields register={register} errors={errors} control={control}
+                        practicante={esCargoPracticante(nombreCargo(watch('cargo_id')))} />
                     <div className="w-full space-y-1.5">
                         <label htmlFor="revisar-observaciones" className="text-sm font-medium text-muted-foreground ml-0.5">Observaciones</label>
                         <textarea

@@ -1,6 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { useForm, Controller } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useForm, Controller, useWatch } from 'react-hook-form';
 import * as z from 'zod';
 import { toast } from 'sonner';
 import { Loader2, XCircle, CheckCircle2, AlertTriangle } from 'lucide-react';
@@ -22,13 +21,15 @@ import { DatosPersonalesFields, DatosPersonalesSilueta } from './DatosPersonales
 import { CampoSilueta } from './CampoSilueta';
 import { Cargando } from '../ui/Skeleton';
 import {
-    datosPersonalesSchema, datosPersonalesDefaults, normalizarDatosPersonales,
+    crearDatosPersonalesSchema, datosPersonalesDefaults, normalizarDatosPersonales, nombreDeCargo, resolverSegunCargo,
 } from '../consultas/solicitudIngresoSchema';
+import { esCargoPracticante } from '../../utils/fechaNacimiento';
 
 // Extiende los "Datos personales" de la ficha de ingreso digital (mig 108): los
 // mismos opcionales que llena terreno en la solicitud (datos personales, tallas y
-// cuenta bancaria — mig 108/109) viven en la ficha del trabajador.
-const workerSchema = datosPersonalesSchema.extend({
+// cuenta bancaria — mig 108/109) viven en la ficha del trabajador. Con cargo de practicante la fecha de
+// nacimiento se acepta desde 15 años; con cualquier otro, desde 18 (RR.HH. 2026-12-15).
+const crearWorkerSchema = (practicante = false) => crearDatosPersonalesSchema(practicante).extend({
     rut: z.string().min(1, 'El RUT es requerido').refine(validateRut, 'RUT inválido'),
     nombres: z.string().min(2, 'Suelen ser al menos 2 caracteres'),
     apellido_paterno: z.string().min(2, 'Requerido'),
@@ -53,8 +54,7 @@ const workerSchema = datosPersonalesSchema.extend({
     d => !d.fecha_termino_contrato || !d.fecha_ingreso || d.fecha_termino_contrato >= d.fecha_ingreso,
     { path: ['fecha_termino_contrato'], message: 'No puede ser anterior a la fecha de ingreso' },
 );
-
-type WorkerFormData = z.infer<typeof workerSchema>;
+type WorkerFormData = z.infer<ReturnType<typeof crearWorkerSchema>>;
 
 interface WorkerFormProps {
     initialData?: Trabajador | null;
@@ -109,13 +109,19 @@ export const WorkerForm: React.FC<WorkerFormProps> = ({ initialData, onSuccess, 
 
     useEffect(() => () => { if (rutTimer.current) clearTimeout(rutTimer.current); }, []);
 
+    // Nombre del cargo elegido (decide la edad mínima). Si el cargo de la ficha ya no está activo, no viene en
+    // la lista: vale el nombre que trae la ficha.
+    const nombreCargo = useCallback((id: unknown) => nombreDeCargo(cargos, id)
+        ?? (initialData && Number(id) === initialData.cargo_id ? initialData.cargo_nombre ?? null : null), [cargos, initialData]);
+    const resolver = useMemo(() => resolverSegunCargo(crearWorkerSchema, nombreCargo), [nombreCargo]);
+
     const {
         register,
         handleSubmit,
         control,
         formState: { errors, isDirty, dirtyFields },
     } = useForm<WorkerFormData>({
-        resolver: zodResolver(workerSchema) as any,
+        resolver,
         defaultValues: initialData ? {
             ...datosPersonalesDefaults(initialData),
             rut: initialData.rut,
@@ -156,6 +162,8 @@ export const WorkerForm: React.FC<WorkerFormProps> = ({ initialData, onSuccess, 
     });
 
     useFormDirtyProtection(isDirty);
+    const cargoId = useWatch({ control, name: 'cargo_id' });
+    const practicante = esCargoPracticante(nombreCargo(cargoId));
 
     useEffect(() => {
         const fetchData = async () => {
@@ -378,6 +386,7 @@ export const WorkerForm: React.FC<WorkerFormProps> = ({ initialData, onSuccess, 
                 <Controller
                     name="cargo_id"
                     control={control}
+                    rules={{ deps: ['fecha_nacimiento'] }}
                     render={({ field: { onChange, value, ref } }) => (
                         <SearchableSelect
                             ref={ref}
@@ -440,7 +449,7 @@ export const WorkerForm: React.FC<WorkerFormProps> = ({ initialData, onSuccess, 
                 solicitud de terreno. Teléfono ya está arriba, por eso incluirTelefono=false. */}
             <div className="h-px bg-white/5 my-1" />
             <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Datos personales</p>
-            <DatosPersonalesFields register={register} errors={errors} control={control} incluirTelefono={false} />
+            <DatosPersonalesFields register={register} errors={errors} control={control} incluirTelefono={false} practicante={practicante} />
 
             <div className="py-1">
                 <label className="flex items-start gap-3 cursor-pointer rounded-xl border border-amber-300 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-3">

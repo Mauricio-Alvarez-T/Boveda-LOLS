@@ -5,8 +5,10 @@
  * (12-03-2026 en vez de 1985): Bóveda lo aceptó y el contrato salió «nacido el 12 de marzo de 2026».
  * La oficina corrigió la ficha del trabajador, pero la Ficha de Solicitud seguía diciendo 2026.
  *
- *  - utils/fechaNacimiento: futura, menos de 15, más de 80 y fechas imposibles → mensaje; vacío y normal → null.
- *  - POST /solicitudes-ingreso y PUT /trabajadores/:id rechazan la fecha (400) sin escribir; una buena pasa.
+ *  - utils/fechaNacimiento: futura, menor de 18 (de 15 si el cargo es de practicante — RR.HH. 2026-12-15), más
+ *    de 80 y fechas imposibles → mensaje; vacío y normal → null.
+ *  - POST /solicitudes-ingreso, PUT /:id/aprobar y PUT /trabajadores/:id rechazan la fecha (400) sin escribir; una
+ *    buena pasa; un practicante de 17 pasa (el cargo se busca por id o, si el PUT no lo trae, en la ficha).
  *  - Contrato: la ficha con la fecha mala NO se emite (409) y la pide de nuevo (campos_trabajador).
  *  - POST /documentos-laborales/:id/actualizar-solicitud: rehace la ficha con la fecha corregida, actualiza la
  *    fila de la solicitud, apaga la anterior y anota la corrección; sin cambios reales (mayúsculas) → 409.
@@ -31,7 +33,10 @@ const db = require('../src/config/db');
 const app = require('../index');
 const { logManualActivity } = require('../src/middleware/logger');
 const { resetSchemaCache } = require('../src/utils/schema');
-const { problemaFechaNacimiento, edadEn, EDAD_MINIMA, EDAD_MAXIMA } = require('../src/utils/fechaNacimiento');
+const {
+    problemaFechaNacimiento, problemaFechaNacimientoSegunCargo, esCargoPracticante, edadEn,
+    EDAD_MINIMA, EDAD_MINIMA_PRACTICANTE, EDAD_MAXIMA,
+} = require('../src/utils/fechaNacimiento');
 
 const SECRET = process.env.JWT_SECRET || 'secret';
 const token = (p) => jwt.sign({ id: 9, email: 'rrhh@lols.cl', rol_id: 2, rv: 1, p }, SECRET);
@@ -39,6 +44,8 @@ const sqls = () => db.query.mock.calls.map(([s]) => String(s));
 const ANIO = new Date().getFullYear();
 // Mismo día y mes, año en curso: tal como llegó del celular (siempre ≤ hoy: 1 de enero).
 const FECHA_MALA = `${ANIO}-01-01`;
+// 17 años hoy (cumple 18 el 1 de enero del año que viene): un practicante de liceo.
+const FECHA_17 = `${ANIO - 17}-01-01`;
 
 let spies = [];
 beforeEach(() => {
@@ -58,20 +65,46 @@ describe('utils/fechaNacimiento', () => {
     const HOY = '2026-12-15';
 
     test('el caso real: 12-03-2026 → «tendría 0 años»; la fecha corregida pasa', () => {
-        expect(problemaFechaNacimiento('2026-03-12', HOY)).toBe('Con la fecha de nacimiento 12-03-2026 tendría 0 años: revisa el año (la edad mínima es 15).');
+        expect(problemaFechaNacimiento('2026-03-12', HOY)).toBe('Con la fecha de nacimiento 12-03-2026 tendría 0 años: revisa el año (la edad mínima es 18).');
+        expect(problemaFechaNacimiento('2026-03-12', HOY, { practicante: true })).toBe('Con la fecha de nacimiento 12-03-2026 tendría 0 años: revisa el año (la edad mínima es 15).');
         expect(problemaFechaNacimiento('1985-03-12', HOY)).toBeNull();
         expect(problemaFechaNacimiento('1990-05-01T04:00:00.000Z', HOY)).toBeNull();   // ISO de mysql2
     });
 
-    test('futura, menor de 15 y mayor de 80 → mensaje; 15 y 80 cumplidos pasan', () => {
+    test('futura, menor de 18 y mayor de 80 → mensaje; 18 y 80 cumplidos pasan', () => {
         expect(problemaFechaNacimiento('2026-12-20', HOY)).toMatch(/es una fecha futura/);
-        expect(problemaFechaNacimiento('2011-12-16', HOY)).toMatch(/tendría 14 años/);
-        expect(problemaFechaNacimiento('2011-12-15', HOY)).toBeNull();                 // cumple 15 hoy
-        expect(problemaFechaNacimiento('2009-03-20', HOY)).toBeNull();                 // 17: trabajadores reales
+        expect(problemaFechaNacimiento('2008-12-16', HOY)).toBe('Con la fecha de nacimiento 16-12-2008 tendría 17 años: es menor de edad. Solo con el cargo de practicante se puede ingresar a un menor de 18; si no lo es, revisa el año.');
+        expect(problemaFechaNacimiento('2008-12-15', HOY)).toBeNull();                 // cumple 18 hoy
+        expect(problemaFechaNacimiento('2011-12-16', HOY)).toMatch(/tendría 14 años: revisa el año \(la edad mínima es 18\)/);
         expect(problemaFechaNacimiento('1946-12-15', HOY)).toBeNull();                 // 80 justos
         expect(problemaFechaNacimiento('1926-01-01', HOY)).toMatch(/tendría 100 años/);
-        expect(EDAD_MINIMA).toBe(15);
-        expect(EDAD_MAXIMA).toBe(80);
+        expect([EDAD_MINIMA, EDAD_MINIMA_PRACTICANTE, EDAD_MAXIMA]).toEqual([18, 15, 80]);
+    });
+
+    test('practicante: de 15 a 17 pasa; menos de 15, futura o más de 80 sigue sin pasar', () => {
+        const P = { practicante: true };
+        expect(problemaFechaNacimiento('2009-06-01', HOY, P)).toBeNull();              // 17
+        expect(problemaFechaNacimiento('2011-12-15', HOY, P)).toBeNull();              // cumple 15 hoy
+        expect(problemaFechaNacimiento('2011-12-16', HOY, P)).toMatch(/tendría 14 años: revisa el año \(la edad mínima es 15\)/);
+        expect(problemaFechaNacimiento('2026-12-20', HOY, P)).toMatch(/es una fecha futura/);
+        expect(problemaFechaNacimiento('1926-01-01', HOY, P)).toMatch(/tendría 100 años/);
+    });
+
+    test('esCargoPracticante: por nombre, sin mayúsculas ni tildes', () => {
+        expect(['PRACTICANTES', 'Practicante', 'practicante eléctrico', 'PRÁCTICANTE'].map(esCargoPracticante)).toEqual([true, true, true, true]);
+        expect(['Jornal', 'Maestro', '', null, undefined].map(esCargoPracticante)).toEqual([false, false, false, false, false]);
+    });
+
+    test('problemaFechaNacimientoSegunCargo: busca el cargo solo si la respuesta depende de él', async () => {
+        const buscar = jest.fn().mockResolvedValue('PRACTICANTES');
+        expect(await problemaFechaNacimientoSegunCargo('1985-03-12', buscar, HOY)).toBeNull();
+        expect(await problemaFechaNacimientoSegunCargo('1926-01-01', buscar, HOY)).toMatch(/tendría 100 años/);
+        expect(await problemaFechaNacimientoSegunCargo('1980-02-30', buscar, HOY)).toMatch(/no es una fecha válida/);
+        expect(buscar).not.toHaveBeenCalled();
+        expect(await problemaFechaNacimientoSegunCargo('2009-06-01', buscar, HOY)).toBeNull();
+        expect(await problemaFechaNacimientoSegunCargo('2026-03-12', buscar, HOY)).toMatch(/la edad mínima es 15/);
+        expect(await problemaFechaNacimientoSegunCargo('2009-06-01', 'Jornal', HOY)).toMatch(/es menor de edad/);
+        expect(await problemaFechaNacimientoSegunCargo('2026-03-12', async () => null, HOY)).toMatch(/la edad mínima es 18/);
     });
 
     test('vacío = sin problema (opcional en la ficha); fecha imposible → mensaje', () => {
@@ -94,8 +127,41 @@ describe('POST /solicitudes-ingreso rechaza la fecha del celular', () => {
         const res = await request(app).post('/api/solicitudes-ingreso').set('Authorization', `Bearer ${token(['trabajadores.solicitud.crear'])}`)
             .send({ ...FICHA, fecha_nacimiento: FECHA_MALA });
         expect(res.status).toBe(400);
-        expect(res.body.error).toMatch(/tendría 0 años: revisa el año/);
+        expect(res.body.error).toMatch(/tendría 0 años: revisa el año \(la edad mínima es 18\)/);
         expect(sqls().some(s => /INSERT INTO solicitudes_ingreso/i.test(s))).toBe(false);
+    });
+
+    // Responde el nombre del cargo pedido; el INSERT devuelve la solicitud 41.
+    const conCargo = (nombre) => db.query.mockImplementation(async (sql) => {
+        const s = String(sql);
+        if (/SELECT nombre FROM cargos WHERE id = \?/.test(s)) return [[{ nombre }]];
+        if (/INSERT INTO solicitudes_ingreso/i.test(s)) return [{ insertId: 41 }];
+        return [[]];
+    });
+
+    test('17 años con cargo de practicante → se crea; con otro cargo → 400 «es menor de edad»', async () => {
+        conCargo('PRACTICANTES');
+        let res = await request(app).post('/api/solicitudes-ingreso').set('Authorization', `Bearer ${token(['trabajadores.solicitud.crear'])}`)
+            .send({ ...FICHA, fecha_nacimiento: FECHA_17 });
+        expect(res.status).toBe(201);
+        expect(db.query.mock.calls.find(([s]) => /SELECT nombre FROM cargos/.test(String(s)))[1]).toEqual([2]);
+
+        db.query.mockReset();
+        conCargo('Jornal');
+        res = await request(app).post('/api/solicitudes-ingreso').set('Authorization', `Bearer ${token(['trabajadores.solicitud.crear'])}`)
+            .send({ ...FICHA, fecha_nacimiento: FECHA_17 });
+        expect(res.status).toBe(400);
+        expect(res.body.error).toMatch(/es menor de edad\. Solo con el cargo de practicante/);
+        expect(sqls().some(s => /INSERT INTO solicitudes_ingreso/i.test(s))).toBe(false);
+    });
+
+    test('aprobar: 17 años sin cargo de practicante → 400 antes de abrir la transacción', async () => {
+        conCargo('Jornal');
+        const res = await request(app).put('/api/solicitudes-ingreso/41/aprobar').set('Authorization', `Bearer ${token(['trabajadores.solicitud.aprobar'])}`)
+            .send({ ...FICHA, fecha_nacimiento: FECHA_17, empresa_id: 1, categoria_reporte: 'obra' });
+        expect(res.status).toBe(400);
+        expect(res.body.error).toMatch(/es menor de edad/);
+        expect(db.getConnection).not.toHaveBeenCalled();
     });
 
     test('la fecha buena llega al INSERT', async () => {
@@ -110,20 +176,47 @@ describe('POST /solicitudes-ingreso rechaza la fecha del celular', () => {
 
 describe('PUT /trabajadores/:id (Editar) valida la fecha de nacimiento', () => {
     const EDITA = token(['trabajadores.ver', 'trabajadores.editar']);
-    beforeEach(() => {
-        db.query.mockImplementation(async (sql) => {
-            const s = String(sql);
-            if (s.includes('INFORMATION_SCHEMA.COLUMNS')) return [['id', 'rut', 'fecha_nacimiento', 'fecha_termino_contrato'].map(c => ({ COLUMN_NAME: c }))];
-            if (/^\s*UPDATE trabajadores/i.test(s)) return [{ affectedRows: 1 }];
-            return [[]];
-        });
+    // `cargoFicha`: cargo guardado del trabajador 5; `cargoId2`: nombre del cargo 2 (cuando el PUT lo trae).
+    const bd = ({ cargoFicha = 'Jornal', cargoId2 = 'Jornal' } = {}) => db.query.mockImplementation(async (sql) => {
+        const s = String(sql);
+        if (s.includes('INFORMATION_SCHEMA.COLUMNS')) return [['id', 'rut', 'fecha_nacimiento', 'fecha_termino_contrato'].map(c => ({ COLUMN_NAME: c }))];
+        if (/^\s*UPDATE trabajadores/i.test(s)) return [{ affectedRows: 1 }];
+        if (/FROM trabajadores t LEFT JOIN cargos c ON c\.id = t\.cargo_id WHERE t\.id = \?/.test(s)) return [[{ nombre: cargoFicha }]];
+        if (/SELECT nombre FROM cargos WHERE id = \?/.test(s)) return [[{ nombre: cargoId2 }]];
+        return [[]];
     });
+    beforeEach(() => bd());
 
     test('año en curso → 400 sin UPDATE', async () => {
         const res = await request(app).put('/api/trabajadores/5').set('Authorization', `Bearer ${EDITA}`).send({ fecha_nacimiento: FECHA_MALA });
         expect(res.status).toBe(400);
-        expect(res.body.error).toMatch(/revisa el año/);
+        expect(res.body.error).toMatch(/revisa el año \(la edad mínima es 18\)/);
         expect(sqls().some(s => /^\s*UPDATE trabajadores/i.test(s))).toBe(false);
+    });
+
+    test('17 años, PUT solo con la fecha: vale el cargo guardado en la ficha', async () => {
+        bd({ cargoFicha: 'PRACTICANTES' });
+        let res = await request(app).put('/api/trabajadores/5').set('Authorization', `Bearer ${EDITA}`).send({ fecha_nacimiento: FECHA_17 });
+        expect(res.status).toBe(200);
+
+        db.query.mockReset();
+        bd({ cargoFicha: 'Jornal' });
+        res = await request(app).put('/api/trabajadores/5').set('Authorization', `Bearer ${EDITA}`).send({ fecha_nacimiento: FECHA_17 });
+        expect(res.status).toBe(400);
+        expect(res.body.error).toMatch(/es menor de edad/);
+        expect(sqls().some(s => /^\s*UPDATE trabajadores/i.test(s))).toBe(false);
+    });
+
+    test('17 años, PUT con fecha y cargo: vale el cargo NUEVO (no el guardado)', async () => {
+        bd({ cargoFicha: 'Jornal', cargoId2: 'PRACTICANTES' });
+        let res = await request(app).put('/api/trabajadores/5').set('Authorization', `Bearer ${EDITA}`).send({ fecha_nacimiento: FECHA_17, cargo_id: 2 });
+        expect(res.status).toBe(200);
+
+        db.query.mockReset();
+        bd({ cargoFicha: 'PRACTICANTES', cargoId2: 'Jornal' });
+        res = await request(app).put('/api/trabajadores/5').set('Authorization', `Bearer ${EDITA}`).send({ fecha_nacimiento: FECHA_17, cargo_id: 2 });
+        expect(res.status).toBe(400);
+        expect(res.body.error).toMatch(/es menor de edad/);
     });
 
     test('la fecha corregida se guarda; vacía queda NULL', async () => {
@@ -148,6 +241,15 @@ describe('contrato con la fecha de nacimiento mala', () => {
         empresa_rut: '77.085.560-8', empresa_razon_social: 'LOLS', empresa_direccion: 'El Mirador 150', representante_nombre: 'Representante Legal', representante_rut: '11.111.111-1',
     };
     const SUELDO = [{ id: 1, cargo_id: 2, sueldo_base: 553553, cargo_nombre: 'Jornal' }];
+
+    test('contrato: 17 años cuenta como dato que falta salvo con cargo de practicante', () => {
+        const contrato = require('../src/plantillas/documentos/contrato.plantilla');
+        const ctx = (cargo_nombre) => ({ trabajador: { ...TRAB, fecha_nacimiento: FECHA_17, cargo_nombre } });
+        expect(contrato.camposTrabajadorFaltantes(ctx('Jornal'))).toEqual(['fecha_nacimiento']);
+        expect(contrato.requiere(ctx('Jornal')).join(' ')).toMatch(/es menor de edad/);
+        expect(contrato.camposTrabajadorFaltantes(ctx('PRACTICANTES'))).toEqual([]);
+        expect(contrato.requiere(ctx('PRACTICANTES')).join(' ')).not.toMatch(/fecha de nacimiento/i);
+    });
 
     test('409: no se emite y el modal vuelve a pedir la fecha (campos_trabajador)', async () => {
         db.query.mockResolvedValueOnce([[TRAB]]).mockResolvedValueOnce([SUELDO]);

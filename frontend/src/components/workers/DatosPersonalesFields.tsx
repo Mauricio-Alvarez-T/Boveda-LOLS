@@ -27,6 +27,8 @@ interface Props {
     control: Control<any>;
     /** false cuando el form padre ya tiene su propio campo Teléfono (WorkerForm). */
     incluirTelefono?: boolean;
+    /** El cargo elegido es de practicante: la fecha de nacimiento se acepta desde 15 años (si no, desde 18). */
+    practicante?: boolean;
 }
 
 const msg = (e: unknown): string | undefined => (e as { message?: string } | undefined)?.message;
@@ -66,7 +68,7 @@ export const DatosPersonalesSilueta: React.FC<{ incluirTelefono?: boolean }> = (
  * RUT sin DV, lo fija el backend). No → banco + tipo (vista | corriente, excluyentes)
  * + número. Espera que el schema del padre incluya `datosPersonalesSchema`.
  */
-export const DatosPersonalesFields: React.FC<Props> = ({ register, errors, control, incluirTelefono = true }) => {
+export const DatosPersonalesFields: React.FC<Props> = ({ register, errors, control, incluirTelefono = true, practicante = false }) => {
     // Valores actuales: legado como opción extra + ramas del bloque de pago.
     const [comunaActual, afpActual, saludActual, bancoActual, cuentaRut, fechaNacimiento] = useWatch({
         control, name: ['comuna', 'afp', 'salud', 'banco', 'cuenta_rut', 'fecha_nacimiento'],
@@ -78,6 +80,7 @@ export const DatosPersonalesFields: React.FC<Props> = ({ register, errors, contr
                 {/* Fecha escrita + edad debajo: «12 de marzo de 2026 · 0 años» delata el año sin cambiar (2026-12-14). */}
                 <FechaNacimientoCampo
                     valor={fechaNacimiento}
+                    practicante={practicante}
                     error={msg(errors.fecha_nacimiento)}
                     {...register('fecha_nacimiento')}
                 />

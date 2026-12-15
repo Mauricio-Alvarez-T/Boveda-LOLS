@@ -41,7 +41,7 @@ import { abrirGenerado } from './abrirDocumentoGenerado';
 import { CompletarDatosContrato } from './CompletarDatosContrato';
 import { FechaNacimientoCampo } from '../workers/FechaNacimientoCampo';
 import { normalizarFecha } from '../../utils/fechas';
-import { problemaFechaNacimiento } from '../../utils/fechaNacimiento';
+import { problemaFechaNacimiento, esCargoPracticante } from '../../utils/fechaNacimiento';
 
 interface Props {
     isOpen: boolean;
@@ -130,8 +130,10 @@ export const EmitirKitModal: React.FC<Props> = ({ isOpen, onClose, worker, onEmi
     const pideDatos = conContrato && faltanOtros.length > 0;
     const nacFicha = normalizarFecha((ficha ?? worker).fecha_nacimiento);
     const fechaNac = fechaNacEdit ?? nacFicha;
+    // Menor de 18 solo con cargo de practicante (RR.HH. 2026-12-15): el cargo es el de la ficha.
+    const practicante = esCargoPracticante((ficha ?? worker).cargo_nombre);
     const problemaNac = conContrato
-        ? (!fechaNac ? 'Completa la fecha de nacimiento: el contrato la imprime.' : problemaFechaNacimiento(fechaNac))
+        ? (!fechaNac ? 'Completa la fecha de nacimiento: el contrato la imprime.' : problemaFechaNacimiento(fechaNac, undefined, { practicante }))
         : null;
     const cambiaNac = conContrato && puedeEditarTrabajador && !!fechaNac && fechaNac !== nacFicha;
     const ingresoFicha = fechaIngresoDe(ficha ?? worker);
@@ -159,7 +161,7 @@ export const EmitirKitModal: React.FC<Props> = ({ isOpen, onClose, worker, onEmi
             return;
         }
         if (pideDatos) {
-            const errs = validarDatosContrato(faltanOtros, datos);
+            const errs = validarDatosContrato(faltanOtros, datos, undefined, { practicante });
             if (Object.keys(errs).length) {
                 setErrores(errs);
                 toast.error('Completa los datos del trabajador que faltan para el contrato');
@@ -306,7 +308,7 @@ export const EmitirKitModal: React.FC<Props> = ({ isOpen, onClose, worker, onEmi
                                         : 'La cláusula 9 del contrato usa esta fecha. Solo administración puede cambiarla.'} />
                             )}
                             {conContrato && (
-                                <FechaNacimientoCampo label="Fecha de nacimiento (ficha)" value={fechaNac} error={errorNac}
+                                <FechaNacimientoCampo label="Fecha de nacimiento (ficha)" value={fechaNac} error={errorNac} practicante={practicante}
                                     onChange={(e) => { setFechaNacEdit(e.target.value); setErrorNac(undefined); }}
                                     disabled={!puedeEditarTrabajador}
                                     helperText={puedeEditarTrabajador
@@ -331,6 +333,7 @@ export const EmitirKitModal: React.FC<Props> = ({ isOpen, onClose, worker, onEmi
                                 onChange={setDato}
                                 puedeEditar={puedeEditarTrabajador}
                                 errores={errores}
+                                practicante={practicante}
                             />
                         )}
                         {conEpp && (

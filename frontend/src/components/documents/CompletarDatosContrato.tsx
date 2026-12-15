@@ -27,11 +27,13 @@ interface Props {
     puedeEditar: boolean;
     /** Mensaje de error por campo (validación previa al envío). */
     errores?: Partial<Record<CampoContrato, string>>;
+    /** El cargo del trabajador es de practicante: fecha de nacimiento desde 15 años (si no, desde 18). */
+    practicante?: boolean;
 }
 
 const CAJA_AMBAR = 'rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800/60 dark:bg-amber-500/10 dark:text-amber-300';
 
-export const CompletarDatosContrato: React.FC<Props> = ({ faltan, valores, onChange, puedeEditar, errores = {} }) => {
+export const CompletarDatosContrato: React.FC<Props> = ({ faltan, valores, onChange, puedeEditar, errores = {}, practicante = false }) => {
     if (!faltan.length) return null;
     const err = (c: CampoContrato) => errores[c];
     const val = (c: CampoContrato) => valores[c] ?? '';
@@ -72,7 +74,7 @@ export const CompletarDatosContrato: React.FC<Props> = ({ faltan, valores, onCha
                         options={[{ value: '', label: 'Seleccionar…' }, ...ESTADO_CIVIL_OPTIONS.map(o => ({ value: o.value, label: o.label }))]} />
                 )}
                 {faltan.includes('fecha_nacimiento') && (
-                    <FechaNacimientoCampo value={val('fecha_nacimiento')}
+                    <FechaNacimientoCampo value={val('fecha_nacimiento')} practicante={practicante}
                         error={err('fecha_nacimiento')} onChange={e => onChange('fecha_nacimiento', e.target.value)} />
                 )}
                 {faltan.includes('comuna') && (
