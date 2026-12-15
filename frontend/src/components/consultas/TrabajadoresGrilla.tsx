@@ -57,12 +57,14 @@ const iniciales = (w: Trabajador) => `${(w.apellido_paterno || '')[0] || ''}${(w
  * el input. Mismas clases, mismos tamaños, mismo foco visible; solo se pierde el rebote de escala, que
  * además contradecía la regla §7.5 de `docs/reglas/diseno.md` («hover = brillo/opacidad, NO scale»).
  */
-const ACCION_BASE = 'inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors '
+// Teléfono: 44 px (análisis celular 2026-12-15: eran 32 px pegados, «Desvincular» al lado de «Editar»); desde md, 32 px.
+const ACCION_BASE = 'inline-flex h-11 w-11 md:h-8 md:w-8 items-center justify-center rounded-full transition-colors '
     + 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 focus-visible:ring-offset-2 '
     + 'disabled:opacity-40 disabled:cursor-not-allowed text-muted-foreground';
 const ACCION_TONO = {
     ghost: 'hover:bg-brand-primary/10 hover:text-brand-primary dark:hover:bg-brand-primary/15',
-    danger: 'hover:bg-destructive/10 hover:text-destructive',
+    // En el teléfono la acción peligrosa (Desvincular, Depurar) queda separada de las otras.
+    danger: 'ml-3 md:ml-0 hover:bg-destructive/10 hover:text-destructive',
 };
 
 interface AccionFilaProps {
@@ -241,7 +243,7 @@ const TrabajadoresGrillaImpl: React.FC<Props> = ({
                                             </td>
                                             <td>
                                                 <div className="flex justify-end gap-0.5">
-                                                    {[0, 1, 2].map(j => <Skeleton key={j} className="h-8 w-8 rounded-full" />)}
+                                                    {[0, 1, 2].map(j => <Skeleton key={j} className="h-11 w-11 rounded-full" />)}
                                                 </div>
                                             </td>
                                         </tr>
@@ -267,7 +269,7 @@ const TrabajadoresGrillaImpl: React.FC<Props> = ({
                                         </div>
                                     </div>
                                     <div className="mt-2 flex justify-end gap-0.5 border-t border-border/60 pt-1.5">
-                                        {[0, 1, 2].map(j => <Skeleton key={j} className="h-8 w-8 rounded-full" />)}
+                                        {[0, 1, 2].map(j => <Skeleton key={j} className="h-11 w-11 rounded-full" />)}
                                     </div>
                                 </div>
                             ))}
