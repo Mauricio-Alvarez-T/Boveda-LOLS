@@ -272,9 +272,10 @@ export function CrudTable<T extends { id: number; activo?: boolean }>({
                                     </div>
                                     <div className="flex items-center gap-1 shrink-0">
                                         {renderActions && renderActions(row)}
+                                        {/* Tarjeta (teléfono): 44 px y «Eliminar» separado de «Editar» (análisis celular 2026-12-15: eran
+                                            dos íconos de 32 px pegados). */}
                                         <IconButton
                                             variant="ghost"
-                                            size="sm"
                                             aria-label="Editar"
                                             onClick={() => canEdit && openEdit(row)}
                                             disabled={!canEdit}
@@ -282,7 +283,7 @@ export function CrudTable<T extends { id: number; activo?: boolean }>({
                                         />
                                         <IconButton
                                             variant="danger"
-                                            size="sm"
+                                            className="ml-3"
                                             aria-label="Eliminar"
                                             onClick={() => canDelete && handleDelete(row.id)}
                                             disabled={!canDelete}
