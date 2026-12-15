@@ -18,6 +18,7 @@ import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import type { Documento } from '../../types/entities';
 import { fmtFechaHora } from '../../utils/fechas';
+import { resumenCambios } from './documentosLaborales';
 import { cn } from '../../utils/cn';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
@@ -180,7 +181,7 @@ export const DocumentosGeneradosList: React.FC<Props> = ({ trabajadorId, worker,
                                         <p className="flex min-w-0 items-start gap-1.5 text-caption text-foreground">
                                             <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden="true" />
                                             <span className="break-words">
-                                                Cambió en la ficha después de emitirla: {d.solicitud_cambios.map(c => `${c.etiqueta} ${c.de} → ${c.a}`).join(' · ')}
+                                                Cambió en la ficha después de emitirla: {resumenCambios(d.solicitud_cambios)}
                                             </span>
                                         </p>
                                         {puedeEmitir && (

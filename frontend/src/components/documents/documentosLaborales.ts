@@ -395,3 +395,13 @@ export function workerDesdeSolicitud(s: SolicitudIngreso, trabajadorId: number):
         fecha_ingreso: s.fecha_ingreso ? String(s.fecha_ingreso).slice(0, 10) : null,
     };
 }
+
+/**
+ * Aviso de la Ficha de Solicitud desactualizada: los 2 primeros cambios y «y N datos más». La lista completa
+ * está en «Actualizar» (una ficha vieja emitida sin datos personales trae 15 y tapaba la fila).
+ */
+export const resumenCambios = (cambios: { etiqueta: string; de: string; a: string }[], max = 2): string => {
+    const vistos = cambios.slice(0, max).map(c => `${c.etiqueta} ${c.de} → ${c.a}`).join(' · ');
+    const resto = cambios.length - max;
+    return resto > 0 ? `${vistos} y ${resto} ${resto === 1 ? 'dato más' : 'datos más'}` : vistos;
+};
