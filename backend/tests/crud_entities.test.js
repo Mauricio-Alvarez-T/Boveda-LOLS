@@ -385,7 +385,12 @@ describe('CRUD Trabajadores', () => {
             });
 
         expect(res.status).toBe(201);
-        expect(res.body.nombres).toBe('Carlos');
+        // Nombres y apellidos SIEMPRE en mayúscula (2026-12-15): en el INSERT y en la respuesta.
+        expect(res.body.nombres).toBe('CARLOS');
+        const [insSql, insVals] = db.query.mock.calls.find(([sql]) => /^INSERT INTO trabajadores/.test(sql));
+        const cols = insSql.match(/\(([^)]+)\) VALUES/)[1].split(',').map(s => s.trim());
+        const fila = Object.fromEntries(cols.map((c, i) => [c, insVals[i]]));
+        expect(fila).toMatchObject({ nombres: 'CARLOS', apellido_paterno: 'LÓPEZ', apellido_materno: 'SOTO' });
     });
 
     test('POST /api/trabajadores → whitelist rechaza password injection', async () => {
@@ -413,9 +418,13 @@ describe('CRUD Trabajadores', () => {
         const res = await request(app)
             .put('/api/trabajadores/1')
             .set('Authorization', `Bearer ${adminToken}`)
-            .send({ nombres: 'Carlos Alberto', cargo_id: 2 });
+            .send({ nombres: '  carlos   alberto ', cargo_id: 2 });
 
         expect(res.status).toBe(200);
+        // Al editar también queda en mayúscula y sin espacios de sobra.
+        const [updSql, updVals] = db.query.mock.calls.find(([sql]) => /^UPDATE trabajadores/.test(sql));
+        expect(updSql).toMatch(/^UPDATE trabajadores SET nombres = \?, cargo_id = \? WHERE id = \?/);
+        expect(updVals[0]).toBe('CARLOS ALBERTO');
     });
 
     test('PUT parcial: el UPDATE toca SOLO los campos enviados (el modal de emisión depende de esto)', async () => {

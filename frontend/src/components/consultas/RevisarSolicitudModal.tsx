@@ -29,6 +29,7 @@ import { Cargando } from '../ui/Skeleton';
 import { EmitirKitModal } from '../documents/EmitirKitModal';
 import { workerDesdeSolicitud, type DocumentoEmitido, type WorkerBasico } from '../documents/documentosLaborales';
 import { AvisoReingreso } from '../workers/AvisoReingreso';
+import { PROPS_INPUT_NOMBRE } from '../../utils/nombrePersona';
 import {
     aprobarSolicitudSchema, buildAprobarPayload, datosPersonalesDefaults, listarDatosPersonales,
     CATEGORIA_REPORTE_OPTIONS, type AprobarSolicitudFormValues, type AprobacionResultado,
@@ -295,9 +296,9 @@ const FormRevision: React.FC<{ s: SolicitudIngreso; onResuelta: (a: SolicitudAcc
                                 />
                             )}
                         />
-                        <Input label="Nombres" error={errors.nombres?.message} {...register('nombres')} />
-                        <Input label="Apellido paterno" error={errors.apellido_paterno?.message} {...register('apellido_paterno')} />
-                        <Input label="Apellido materno" placeholder="(opcional)" error={errors.apellido_materno?.message} {...register('apellido_materno')} />
+                        <Input label="Nombres" error={errors.nombres?.message} {...PROPS_INPUT_NOMBRE} {...register('nombres')} />
+                        <Input label="Apellido paterno" error={errors.apellido_paterno?.message} {...PROPS_INPUT_NOMBRE} {...register('apellido_paterno')} />
+                        <Input label="Apellido materno" placeholder="(opcional)" error={errors.apellido_materno?.message} {...PROPS_INPUT_NOMBRE} {...register('apellido_materno')} />
                     </div>
 
                     {/* ── Contratación: lo que define la oficina ── */}

@@ -255,9 +255,10 @@ describe('POST /api/solicitudes-ingreso', () => {
         expect(cols).toHaveLength(values.length);
         const row = Object.fromEntries(cols.map((c, i) => [c, values[i]]));
         expect(row.rut).toBe('12.345.678-5');
-        expect(row.nombres).toBe('Ana María');
-        expect(row.apellido_paterno).toBe('Soto');
-        expect(row.apellido_materno).toBe('Ruiz');
+        // Nombres y apellidos SIEMPRE en mayúscula (2026-12-15), aunque terreno los escriba mezclados.
+        expect(row.nombres).toBe('ANA MARÍA');
+        expect(row.apellido_paterno).toBe('SOTO');
+        expect(row.apellido_materno).toBe('RUIZ');
         expect(row.cargo_id).toBe(2);
         expect(row.obra_id).toBe(5);
         expect(row.fecha_ingreso).toBe('2026-09-08');
@@ -624,9 +625,9 @@ describe('PUT /api/solicitudes-ingreso/:id/aprobar', () => {
         const trab = Object.fromEntries(cols.map((c, i) => [c, insVals[i]]));
         expect(trab).toMatchObject({
             rut: '12.345.678-5',            // formatRut aunque llegó '12345678-5'
-            nombres: 'Ana María',
-            apellido_paterno: 'Soto',
-            apellido_materno: 'Ruiz',
+            nombres: 'ANA MARÍA',           // mayúscula aunque la ficha llegó 'Ana María'
+            apellido_paterno: 'SOTO',
+            apellido_materno: 'RUIZ',
             cargo_id: 2,
             obra_id: 5,
             fecha_ingreso: '2026-09-08',
@@ -675,7 +676,7 @@ describe('PUT /api/solicitudes-ingreso/:id/aprobar', () => {
         expect([userId, modulo, accion, itemId]).toEqual([OFICINA_ID, 'solicitudes_ingreso', 'UPDATE', '41']);
         const d = JSON.parse(detalle);
         expect(d).toMatchObject({ evento: 'solicitud_aprobada', trabajador_id: 900, rut: '12.345.678-5' });
-        expect(d.resumen).toMatch(/#41 aprobada → trabajador #900 Ana María Soto/);
+        expect(d.resumen).toMatch(/#41 aprobada → trabajador #900 ANA MARÍA SOTO/);
     });
 
     test('obra normal → es_prueba=0; sin categoria_reporte → default "obra"', async () => {
@@ -712,7 +713,7 @@ describe('PUT /api/solicitudes-ingreso/:id/aprobar', () => {
         const res = await aprobar(tokenOficina, {
             ...FICHA,
             rut: '9.876.543-3',            // RUT corregido por la oficina
-            nombres: 'Ana',
+            nombres: '  ana   belén ',     // corregido a mano por la oficina, en minúscula y con espacios
             obra_id: 8,
             cargas_familiares: 2,
             empresa_id: 4,
@@ -724,7 +725,7 @@ describe('PUT /api/solicitudes-ingreso/:id/aprobar', () => {
         const [insSql, insVals] = conn.query.mock.calls[3];
         const cols = insSql.match(/\(([^)]+)\) VALUES/)[1].split(',').map(s => s.trim());
         const trab = Object.fromEntries(cols.map((c, i) => [c, insVals[i]]));
-        expect(trab).toMatchObject({ rut: '9.876.543-3', nombres: 'Ana', obra_id: 8, cargas_familiares: 2 });
+        expect(trab).toMatchObject({ rut: '9.876.543-3', nombres: 'ANA BELÉN', obra_id: 8, cargas_familiares: 2 });
         // La solicitud queda con la ficha FINAL.
         expect(conn.query.mock.calls[4][1][0]).toBe('9.876.543-3');
         // Y el cierre de duplicadas usa el RUT CORREGIDO.

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { Loader2, AlertTriangle, CheckCircle2, Send } from 'lucide-react';
 
 import { formatRut, validateRut } from '../../utils/rut';
+import { PROPS_INPUT_NOMBRE } from '../../utils/nombrePersona';
 import api from '../../services/api';
 import { cargarCatalogosFicha } from '../workers/catalogosFicha';
 import type { ApiResponse } from '../../types';
@@ -363,18 +364,21 @@ export const SolicitudIngresoForm: React.FC<Props> = ({ onEnviada, onClose, onCa
                     label="Nombres"
                     placeholder="Juan Andrés"
                     error={errors.nombres?.message}
+                    {...PROPS_INPUT_NOMBRE}
                     {...register('nombres')}
                 />
                 <Input
                     label="Apellido paterno"
                     placeholder="Pérez"
                     error={errors.apellido_paterno?.message}
+                    {...PROPS_INPUT_NOMBRE}
                     {...register('apellido_paterno')}
                 />
                 <Input
                     label="Apellido materno"
                     placeholder="Cotapos (opcional)"
                     error={errors.apellido_materno?.message}
+                    {...PROPS_INPUT_NOMBRE}
                     {...register('apellido_materno')}
                 />
             </div>
