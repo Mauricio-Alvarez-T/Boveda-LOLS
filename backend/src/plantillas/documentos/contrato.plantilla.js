@@ -6,6 +6,7 @@
  */
 const g = require('../../services/docGenerador.service');
 const { montoEnLetras, capitalizar } = require('../../utils/numeroALetras');
+const { problemaFechaNacimiento } = require('../../utils/fechaNacimiento');
 
 const DIAS_DEFAULT = 15;
 
@@ -35,10 +36,20 @@ const DATOS_TRABAJADOR = [
 
 const vacio = (v) => String(v ?? '').trim() === '';
 
+/**
+ * Fecha de nacimiento que la ficha TIENE pero no es creíble (año en curso, futura, menos de 15 años…).
+ * Caso real 2026-12-14: «nacido el 12 de marzo de 2026» llegó impreso al contrato. Se trata como un dato
+ * que falta: el contrato no se emite y el modal la pide de nuevo.
+ */
+function problemaNacimiento(ctx) {
+    const f = ctx.trabajador?.fecha_nacimiento;
+    return vacio(f) ? null : problemaFechaNacimiento(f, ctx.hoy || undefined);
+}
+
 /** Columnas de `trabajadores` que faltan (claves, no rótulos). Las consume el modal de emisión. */
 function camposTrabajadorFaltantes(ctx) {
     const t = ctx.trabajador || {};
-    return DATOS_TRABAJADOR.filter(d => vacio(t[d.campo])).map(d => d.campo);
+    return DATOS_TRABAJADOR.filter(d => vacio(t[d.campo]) || (d.campo === 'fecha_nacimiento' && problemaNacimiento(ctx))).map(d => d.campo);
 }
 
 function requiere(ctx) {
@@ -57,6 +68,8 @@ function requiere(ctx) {
     if (personales.length) {
         f.push(`${personales.map(d => d.etiqueta).join(', ')} del trabajador (se completan al emitir o en la ficha → Editar)`);
     }
+    const nac = problemaNacimiento(ctx);
+    if (nac) f.push(`${nac} Corrígela al emitir o en la ficha → Editar.`);
     if (!ctx.remuneracion || !(Number(ctx.remuneracion.sueldo_base) > 0)) f.push(`sueldo base del cargo ${t.cargo_nombre || ''} (Configuración → Cargos → $)`);
     return f;
 }

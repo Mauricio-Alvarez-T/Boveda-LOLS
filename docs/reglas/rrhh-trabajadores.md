@@ -289,6 +289,21 @@ oficina pidió integrarlas). Lo único que sigue fuera es la firma. Validación 
 reglas de negocio en `services/solicitudIngreso.service.js` (`_normalizarFicha`: DV del RUT, trims,
 `''` → `NULL`, `formatRut` antes de guardar). Los opcionales viajan como `null` cuando van vacíos.
 
+**Fecha de nacimiento creíble (2026-12-15).** Caso real del 2026-12-14: dos solicitudes llenadas desde un
+Android llegaron con el día y el mes bien y el **año en curso** (p. ej. 12-03-2026 en vez de
+12-03-1985): el calendario del celular abre en la fecha de hoy y el año no se cambió. Bóveda las aceptó, la oficina
+las aprobó y el contrato salió «nacido el 12 de marzo de 2026». Regla única (`backend/src/utils/fechaNacimiento.js`
++ espejo `frontend/src/utils/fechaNacimiento.ts`, mismos textos): la fecha es **opcional**, pero si viene debe
+ser un día real, **no futura** y dar entre **15 y 80 años** a la fecha de hoy. 15 y no 18 porque hay
+trabajadores reales de 17 (no se impide; el campo lo avisa en ámbar «es menor de edad, revisa»); 80 atrapa un
+1926 escrito por 1996. Se aplica en: `_normalizarFicha` (crear y aprobar solicitud → 400), el CRUD de
+trabajadores (`beforeCreate`/`beforeUpdate` en `index.js` → 400; `''` → `NULL`), el schema zod de los tres
+formularios (`datosPersonalesSchema`) y el contrato (ver «Datos personales del trabajador»). En pantalla el
+campo es `workers/FechaNacimientoCampo.tsx`: bajo el calendario escribe la fecha con palabras y la edad
+(«Nació el 12 de marzo de 1985 · 41 años»); fuera de rango, en rojo y no guarda. ⚠️ Un trabajador con una fecha
+vieja fuera de rango no se puede guardar en Editar hasta corregirla (el mensaje dice qué fecha leyó y qué edad da).
+Al 2026-12-15 en prod había UNA así: 30-11-1899, la «fecha cero» de una importación antigua.
+
 **Catálogos de datos personales (2026-09-08).** `comuna`, `afp` y `salud` se llenan por dropdown en
 los tres formularios (`DatosPersonalesFields`): comuna = **solo Región Metropolitana** (52, con
 buscador), AFP = las 7 vigentes, salud = **FONASA + cada isapre**. Listas en
@@ -386,6 +401,23 @@ Listado: pendientes primero, luego `fecha_solicitud DESC`.
   instante; "Cerrar" solo cierra. El kit también se puede emitir después desde la ficha.
 - La respuesta del PUT (`{ solicitud, trabajador_id, solicitud_documento_id }`) ahora sí se usa en el
   front (`AprobacionResultado` en `solicitudIngresoSchema.ts`); antes se descartaba.
+- **Corregir después de aprobar (pedido Daphne/Paula, 2026-12-15).** Los datos se corrigen en la ficha del
+  trabajador (Editar); los documentos ya emitidos son una foto del momento y **no cambian solos**. Solo el
+  contrato y la Ficha de Solicitud imprimen la fecha de nacimiento (el resto del kit no: no hay que borrarlos).
+  - Contrato: se vuelve a emitir (el modal del kit muestra la fecha de la ficha antes de emitir).
+  - Ficha de Solicitud: antes se emitía una sola vez y nunca se rehacía. Ahora `GET /documentos-laborales/trabajador/:id`
+    compara la solicitud con la ficha del trabajador y marca la fila con `solicitud_cambios` (**solo** si quien
+    pide la lista tiene `documentos.laborales.emitir`: lleva valores de dirección, teléfono y cuenta, y la lista en sí
+    pide solo `documentos.ver`); la lista avisa «Cambió en la ficha después de emitirla: …» y ofrece **Actualizar** →
+    `POST /documentos-laborales/:id/actualizar-solicitud`: actualiza la fila de `solicitudes_ingreso` con los datos
+    corregidos, emite la ficha nueva (plantilla 1.2) con la sección **«Corregida después de aprobar»** (fecha,
+    quién y `de → a`; las correcciones anteriores se arrastran en `metadata.correcciones`) y apaga la anterior
+    (borrado lógico). Log `solicitud_actualizada`.
+  - Qué se compara: SOLO los datos de la persona (nombres, apellidos, fecha de nacimiento, nacionalidad, estado
+    civil, dirección, comuna, teléfono, AFP, salud, cargas, tallas y pago). **No** empresa, obra, cargo ni fecha de
+    ingreso: son la foto del ingreso y el trabajador cambia de obra o de cargo con el tiempo. Mayúsculas, tildes y
+    espacios **no** cuentan como corrección («Pérez» → «PÉREZ»), y un dato que la ficha no tiene (null) nunca borra
+    el de la solicitud. Sin cambios reales → 409 `SIN_CAMBIOS`; en un lote de custodia en curso → 409 `EN_LOTE`.
 
 ### Aislamiento de datos de prueba
 
@@ -892,6 +924,11 @@ ficha del trabajador y su descarga o impresión es "solo oficina".
   sale en solo lectura y el contrato queda bloqueado; el resto del kit se emite igual.
   El resto de las plantillas del kit (ODI, DAS, PTS altura, EPP, Reglamento Interno) **no** heredan el
   requisito: no imprimen esos datos. La ficha rápida avisa los que faltan antes de llegar a emitir.
+- **Fecha de nacimiento a la vista al emitir (2026-12-15)**. Una fecha que no es creíble (regla «Fecha de
+  nacimiento creíble» en Solicitudes de ingreso) cuenta como **faltante**: `requiere()` agrega el motivo («tendría 0
+  años: revisa el año») y `camposTrabajadorFaltantes` devuelve `fecha_nacimiento`. Con el contrato marcado,
+  `EmitirKitModal` muestra SIEMPRE **«Fecha de nacimiento (ficha)»** con la fecha escrita y la edad (no dentro de la
+  caja ámbar); si no sirve no emite, y si se corrige ahí viaja en el mismo `PUT /trabajadores/:id` que el resto.
 - **Dos fechas en el contrato (caso real 2026-10-13)**. El encabezado ("En Santiago, a …") imprime la
   **Fecha de los documentos** del modal; la cláusula 9 ("ingresó al servicio el día …") imprime la
   **fecha de ingreso de la ficha** (`trabajadores.fecha_ingreso`). Se movió un ingreso del 13 al 14 de
