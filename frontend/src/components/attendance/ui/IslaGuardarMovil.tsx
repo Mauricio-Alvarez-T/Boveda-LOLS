@@ -153,7 +153,8 @@ export const IslaGuardarMovil: React.FC<IslaGuardarMovilProps> = ({
     const wa = isla.whatsapp;
     return (
         <div className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex flex-col items-stretch gap-2 md:hidden">
-            <AnimatePresence>
+            {/* Un aviso a la vez: el nuevo espera que el anterior se vaya (si no, se apilan un instante). */}
+            <AnimatePresence mode="wait">
                 {aviso && (
                     <motion.p
                         key={aviso.n}
@@ -178,7 +179,7 @@ export const IslaGuardarMovil: React.FC<IslaGuardarMovilProps> = ({
                 </div>
             )}
 
-            <div ref={islaRef} className="pointer-events-auto flex h-16 items-center gap-2 rounded-full border border-border bg-card p-2 shadow-[var(--shadow-dense)]">
+            <div ref={islaRef} className="pointer-events-auto flex h-16 items-center gap-1.5 rounded-full border border-border bg-card p-2 shadow-[var(--shadow-dense)]">
                 {isla.tipo === 'deslizar' && <Deslizador key={isla.texto} texto={isla.texto} onGuardar={onGuardar} onAviso={onAviso} />}
 
                 {isla.tipo === 'guardando' && (
@@ -195,7 +196,7 @@ export const IslaGuardarMovil: React.FC<IslaGuardarMovilProps> = ({
                         initial={{ opacity: 0, y: 10, scale: 0.94 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         aria-label={`Lista guardada${isla.hora ? ` a las ${isla.hora}` : ''}. Tocar para corregir`}
-                        className="flex h-12 min-w-0 flex-1 items-center gap-1.5 rounded-full border border-green-200 bg-green-50 pl-3 pr-2 text-left text-green-800 active:scale-[0.98] dark:border-green-900 dark:bg-green-950/50 dark:text-green-300"
+                        className="flex h-12 min-w-0 flex-1 items-center gap-1 rounded-full border border-green-200 bg-green-50 pl-2.5 pr-1.5 text-left text-green-800 active:scale-[0.98] dark:border-green-900 dark:bg-green-950/50 dark:text-green-300"
                     >
                         <CircleCheck className="h-5 w-5 shrink-0" aria-hidden />
                         <span className="flex min-w-0 flex-col leading-tight">
@@ -250,7 +251,7 @@ export const IslaGuardarMovil: React.FC<IslaGuardarMovilProps> = ({
                             onClick={onWhatsApp}
                             aria-label="Enviar por WhatsApp"
                             title="Compartir por WhatsApp"
-                            className="h-12 rounded-full px-3.5 text-base font-bold"
+                            className="h-12 gap-1 rounded-full px-3 text-base font-bold"
                             leftIcon={<WhatsAppIcon className="h-5 w-5" />}
                         >
                             Enviar
