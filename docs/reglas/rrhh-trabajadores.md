@@ -931,6 +931,9 @@ ficha del trabajador y su descarga o impresión es "solo oficina".
   Documentos físicos primero. Si era el finiquito de una baja, `finiquito_documento_id` vuelve a NULL (la
   ficha ofrece «Finiquito» de nuevo). `documentos.eliminar` NO alcanza: `DELETE /documentos/:id` sobre un
   generado responde 403 `{required:['documentos.laborales.eliminar']}`. Volver a tenerlo = re-emitir.
+  **Quién lo tiene (2026-12-15, mig 172):** además del Super Administrador, **Paula y Daphne (RR.HH.) como permiso
+  propio**, para eliminar un contrato con datos malos —aunque ya esté firmado— y volver a emitirlo bien. No va en el
+  rol RR.HH. (Matías no lo tiene). Se da o se quita a otra persona en Configuración (permisos de la persona).
 - **Los dos empaquetadores excluyen siempre los restringidos**: el ZIP de la ficha
   (`/documentos/download-all/:tid`, con header `X-Documentos-Omitidos: N`) y el ZIP que
   `POST /fiscalizacion/enviar-excel` adjunta **por correo** (el cuerpo del correo indica cuántos se
