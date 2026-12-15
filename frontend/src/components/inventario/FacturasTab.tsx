@@ -45,7 +45,9 @@ interface Props {
  */
 const FacturasTab: React.FC<Props> = ({ canCreate, canDelete, bodegaVirtualModo = 'ocultar' }) => {
     const [facturas, setFacturas] = useState<FacturaInventario[]>([]);
-    const [loading, setLoading] = useState(false);
+    // Arranca en true: la pestaña pide sus datos al montarse (en un efecto) y con `false` el aviso de vacío se asomaba
+    // un cuadro antes de que empezara la carga (análisis celular 2026-12-15).
+    const [loading, setLoading] = useState(true);
     const [lecturaIA, setLecturaIA] = useState(false);
 
     /* ── Formulario: null = cerrado; 'nueva' = alta; número = borrador / edición ── */
