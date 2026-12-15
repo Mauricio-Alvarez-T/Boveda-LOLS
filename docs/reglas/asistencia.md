@@ -117,20 +117,42 @@ siempre, pero la lista usa todo el teléfono y «Guardar» baja al pulgar. Solo 
 - **Cabecera que se achica:** al bajar la lista (más de 56 px y si sobra lista), la fecha y los contadores pasan a una
   sola línea («Jue 04-12» + chips); al volver arriba (o tocar la fecha corta) se abre de nuevo. Cambia solo al cruzar
   el umbral, nunca por cuadro de scroll.
-- **Barra de abajo** (`ui/BarraGuardarMovil.tsx`, lógica con test en `barraGuardar.ts`), dentro de la columna (no tapa
-  la última fila) y sobre la barrita del iPhone (`env(safe-area-inset-bottom)`). **Un solo botón que cambia de oficio**
-  (pedido del dueño): «Guardar» mientras falte —en **rojo** si la lista no está guardada o tiene cambios, regla de
-  Marcos de abajo— y, guardada la lista, **«Enviar por WhatsApp»** (mismo flujo que el botón de arriba). Si se toca
-  otro estado, vuelve a «Guardar». Texto: «N cambios sin guardar · A salvo en este teléfono · HH:MM», «Lista sin
-  guardar · Las «A» son propuestas hasta que guardes», «Lista guardada · En Bóveda · HH:MM». Si el guardado falla:
-  franja ámbar «Sin señal: no se pudo guardar» (solo cuando el servidor no respondió; si rechazó, «No se pudo
-  guardar») + «Reintentar guardar», y dice que los cambios siguen en el teléfono solo si el borrador corre. Día
-  cerrado: «Día cerrado · Solo RR.HH.…» con candado, sin botón; fin de semana / feriado / sin permiso: solo el conteo.
-  Reporte Global: Guardar sin rojo (como arriba), sin WhatsApp.
-- **Header del celular:** el Guardar de arriba se fue a la barra; en su lugar está el **buscador** (antes un botón
-  flotante verde, justo donde ahora va la barra). WhatsApp, filtros y reporte siguen arriba.
+- **Isla blanca de abajo** (Marcos 2026-12-15, vista 2 del lienzo «6 vistas para Guardar y WhatsApp»; reemplaza la
+  barra de un botón del 04-12). `ui/IslaGuardarMovil.tsx`; lógica con test en `islaGuardar.ts` (los textos de fallo y
+  de día cerrado siguen saliendo de `barraGuardar.ts`). Flota sobre la lista (blanca, bordes redondos como los botones
+  de la app, sobre la barrita del iPhone con `env(safe-area-inset-bottom)`); la lista deja espacio abajo para que la
+  última fila se vea. Pedidos: que un toque sin querer no guarde, que no se pueda mandar el WhatsApp de una lista sin
+  guardar, poder corregir después de guardar y la lupa al lado del WhatsApp.
+  - **Deslizar para guardar:** riel verde suave «Desliza para guardar» con un botón verde que se arrastra hasta el
+    final (≥ 92 % del recorrido) y recién ahí guarda. Solo cuenta un arrastre que empieza en el botón: un toque en el
+    riel o en el botón sin arrastrar no guarda, sale «Desliza el botón hasta el final para guardar.». Con teclado,
+    Enter/espacio/Fin guardan. Guardando: «Guardando…» en el riel. Guardar desde la isla no muestra el aviso verde de
+    abajo («Asistencia guardada correctamente»): taparía justo el «Enviar»; la isla ya dice «Guardada HH:MM».
+  - **WhatsApp con candado** (gris, insignia de candado) hasta que lo que se ve sea lo guardado: al tocarlo la isla se
+    sacude y dice por qué («Primero guarda la lista de esta obra: WhatsApp se activa al guardar.»; quien no puede
+    guardar: «…quien pasa la lista tiene que guardarla primero.»; día cerrado sin lista: «…no hay nada que enviar.»;
+    fin de semana o feriado: «Día no laboral…»). En el celular ya **no se puede enviar una lista sin guardar** (el
+    cartel «Enviar sin guardar» queda solo en el computador). Sin obra (Reporte Global) o sin permiso: no aparece.
+  - **Guardada:** píldora «✓ Guardada HH:MM · ✎ Corregir» (sin hora si la lista ya venía guardada) + lupa + **«Enviar»**
+    verde (mismo flujo del WhatsApp de siempre).
+  - **Lista bloqueada después de guardar (solo celular):** los A/F/JI/TO se ven apagados y al tocarlos sale «La lista ya
+    está guardada y bloqueada. Para cambiarla, toca «Corregir».»; las horas, H. extra y nota del Detalle tampoco se
+    cambian. **«Corregir»** la abre (vale para ese día y esa obra; se cierra al cambiar de día u obra): vuelve el riel y
+    el WhatsApp con candado hasta guardar de nuevo («Lista abierta para corregir. Al terminar, guarda de nuevo y vuelve a
+    enviar.»). Si no cambió nada y desliza, se vuelve a bloquear **sin guardar de nuevo** (no cambia quién la guardó).
+    Caso típico: llegó un trabajador tarde después de enviar la lista → Corregir, JI y la hora en Detalle, deslizar y
+    Enviar. Los límites de días pasados no cambian (jefes de obra: días del mes en curso; antes, RR.HH.).
+  - **Si el guardado falla:** franja ámbar sobre la isla («Sin señal: no se pudo guardar» solo cuando el servidor no
+    respondió; si rechazó, «No se pudo guardar», y el motivo sale en el aviso de abajo) y el riel dice «Desliza para
+    reintentar». Día cerrado («Día cerrado · Solo RR.HH.…» con candado), fin de semana / feriado o sin permiso de
+    guardar: sin riel, solo el texto; el WhatsApp activo (redondo verde) si la lista está guardada.
+  - En el celular el Guardar ya no es rojo: es el botón verde del riel (vista elegida por Marcos el 15-12). Ya no sale
+    el texto «N cambios sin guardar · A salvo en este teléfono» (el borrador del teléfono sigue funcionando igual).
+- **Header del celular:** solo Filtros (+) y Reporte. El Guardar, la **lupa** y el **WhatsApp** están en la isla. La
+  lupa abre el buscador **arriba** de la lista (no dentro de la isla: abajo lo taparía el teclado) y se vuelve X
+  mientras está abierto; con una búsqueda escrita lleva un punto verde.
 - Es la única franja fija de la pantalla y la eligió el dueño: cambia lo de «sin franjas fijas» de Marcos (27-11) solo
-  en el celular, y solo como barra del botón (el cartel de WhatsApp sigue saliendo solo al tocar WhatsApp sin guardar).
+  en el celular.
 
 ## Borrado correctivo (goma de borrar) — 2026-08-26
 
@@ -479,6 +501,8 @@ Regla jefatura 2026-08-17: los pagos SIEMPRE se calculan base 30 — mes de 31 s
   guardarla.». También sale si la lista estaba guardada pero **se cambió algo sin volver a guardar** (el Guardar está
   en rojo): otro texto («tiene cambios que no se guardaron») y el mensaje dice «Tiene cambios que no se guardaron: lo
   guardado en Bóveda es distinto.». Lista guardada sin cambios, fines de semana y feriados: el botón sigue igual.
+  **En el celular (desde 2026-12-15)** el WhatsApp está en la isla de abajo y queda con candado hasta guardar: ahí el
+  cartel no sale porque no se puede enviar sin guardar (ver «Pasar lista en el celular»).
 - **Color del botón Guardar** (Marcos 2026-11-27: «que el botón … esté en rojo mientras no se guarde y que cuando se
   guarde cambie a color verde para que en terreno sepan»): **rojo** si el día no tiene lista guardada (misma regla de
   arriba) o se cambió algo después de guardar; **verde con visto** cuando lo que se ve es lo guardado; **gris con

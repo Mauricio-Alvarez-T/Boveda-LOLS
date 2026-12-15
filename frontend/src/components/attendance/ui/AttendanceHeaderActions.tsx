@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Save, Search, X, MoreHorizontal, FileDown, CalendarRange, CopyPlus, Plus, Building2, Check, Eraser, CircleCheck, Lock } from 'lucide-react';
+import { Save, MoreHorizontal, FileDown, CalendarRange, CopyPlus, Plus, Building2, Check, Eraser, CircleCheck, Lock } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { MarcaEstado, type EstadoMarca } from '../../ui/MarcaEstado';
 import type { EstadoBotonGuardar } from '../listaGuardada';
@@ -55,26 +55,19 @@ interface AttendanceHeaderActionsProps {
     reportYear: string;
     setReportMonth: (val: string) => void;
     setReportYear: (val: string) => void;
-    /**
-     * Celular (propuesta A, 2026-12-04): el Guardar baja a la barra de la lista (BarraGuardarMovil) y aquí queda el
-     * buscador, que antes era un botón flotante justo donde ahora está esa barra.
-     */
-    onBuscar?: () => void;
-    buscando?: boolean;
-    hayBusqueda?: boolean;
 }
 
 /**
  * Header actions for the Attendance page.
  *
  * Layout strategy by breakpoint:
- *   - Mobile (<md):    Filtros (+) + Reporte + Enviar WhatsApp + Buscar (solo iconos). Guardar vive en la
- *                      barra de abajo de la lista (BarraGuardarMovil, 2026-12-04).
+ *   - Mobile (<md):    Filtros (+) + Reporte (solo iconos). Guardar, la lupa y el WhatsApp viven en la isla
+ *                      de abajo de la lista (IslaGuardarMovil, 2026-12-15).
  *                      El "+" abre un popover con el selector de empresa.
  *   - Tablet (md-lg):  Overflow "..." menu (holds WhatsApp/Excel/Repeat/Feriado/Empresa) + Save
  *   - Desktop (lg+):   Inline empresa filter + all action buttons + Save
  *
- * El buscador vive en <AttendanceSummaryRow /> para md+ y en este header en mobile.
+ * El buscador vive en <AttendanceSummaryRow /> para md+ y se abre con la lupa de la isla en mobile.
  */
 export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = ({
     handleShareWhatsApp,
@@ -100,14 +93,10 @@ export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = (
     reportYear,
     setReportMonth,
     setReportYear,
-    onBuscar,
-    buscando = false,
-    hayBusqueda = false,
 }) => {
     const isSaveDisabled = saving || loading || !hasWorkers || !hasPermission('asistencia.guardar') || isFeriado || isWeekend;
     const isRepeatDisabled = repeating || saving || loading || !hasWorkers || !hasPermission('asistencia.guardar') || isFeriado || isWeekend || !repetirDiaAnterior;
     const canSendWhatsApp = hasPermission('asistencia.enviar_whatsapp') && !isGlobal;
-    const whatsAppTitle = isGlobal ? "Disponible al seleccionar una obra" : "Enviar por WhatsApp";
     // Guardar muestra el resultado donde el capataz está mirando (diseno.md §9). Sin
     // isLoading: el Button lo cambiaría por su propio Loader2 y taparía la marca.
     const marcandoGuardado = saveStatus !== 'idle';
@@ -128,7 +117,7 @@ export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = (
     return (
         <div className="flex items-center gap-2">
             {/* ═══════════════════════════════════════════ */}
-            {/*  MOBILE (<md): Filtros (+) + Enviar + Buscar       */}
+            {/*  MOBILE (<md): Filtros (+) + Reporte               */}
             {/*  Resto (Excel, Feriado, Repetir) viven en la       */}
             {/*  pestaña "Más" del header de tabs.                 */}
             {/* ═══════════════════════════════════════════ */}
@@ -149,30 +138,7 @@ export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = (
                     />
                 )}
 
-                <Button
-                    onClick={handleShareWhatsApp}
-                    disabled={!canSendWhatsApp}
-                    className={cn(
-                        "h-11 w-11 p-0 justify-center rounded-xl bg-brand-primary text-white shadow-md active:scale-95 transition-all flex items-center shrink-0",
-                        !canSendWhatsApp && "opacity-40 grayscale pointer-events-none"
-                    )}
-                    title={whatsAppTitle}
-                >
-                    <WhatsAppIcon className="h-4 w-4 shrink-0" />
-                </Button>
-
-                {onBuscar && (
-                    <Button
-                        onClick={onBuscar}
-                        variant="outline"
-                        className={cn("relative h-11 w-11 p-0 justify-center rounded-xl shrink-0", buscando && "bg-brand-dark text-white border-brand-dark hover:bg-brand-dark")}
-                        aria-label={buscando ? 'Cerrar búsqueda' : 'Buscar trabajador'}
-                        title={buscando ? 'Cerrar búsqueda' : 'Buscar trabajador'}
-                    >
-                        {buscando ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
-                        {!buscando && hayBusqueda && <span className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card bg-brand-primary" aria-hidden />}
-                    </Button>
-                )}
+                {/* WhatsApp y la lupa bajaron a la isla de abajo (IslaGuardarMovil, 2026-12-15): el WhatsApp se activa al guardar. */}
             </div>
 
             {/* ═══════════════════════════════════════════ */}
