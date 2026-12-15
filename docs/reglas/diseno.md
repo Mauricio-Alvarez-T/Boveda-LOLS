@@ -840,6 +840,12 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
       depende de datos (títulos, pestañas, rótulos, barras verdes de sección) se dibuja de verdad desde el primer
       momento; solo va en gris lo que viene del servidor. Cada silueta lleva `role="status"` («Cargando …» para el
       lector de pantalla).
+    - **El aviso de vacío («Sin resultados», «Sin vehículos…») solo cuando de verdad se buscó** (2026-12-14/15):
+      mientras no haya terminado la primera carga —o falte lo que elige qué mostrar, como la empresa preseleccionada
+      en un efecto— sigue la silueta. Si el estado `loading` arranca en `false` y la búsqueda parte después (en un
+      efecto o tras un debounce), el vacío se asoma entre medio. Casos arreglados: Vehículos (`esperandoEmpresa`) y
+      Gestiones → Trabajadores (`buscado` en `useConsultasData`, ~300 ms). Quedan en Inventario (Obra/Bod., Maestro,
+      Movimientos, Facturas: ~15 ms).
     - **Se quedan las ruedas de botón** (Guardar, Enviar, `MarcaEstado`, progreso de subida): avisan que un clic se
       está procesando, no que la página carga. Y el cambio de sección sigue EN SECO (§9.3): el menú y la barra no se
       repintan; solo el contenido que espera datos muestra su silueta.
