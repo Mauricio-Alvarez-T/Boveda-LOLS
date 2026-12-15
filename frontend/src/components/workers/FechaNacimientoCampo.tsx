@@ -6,8 +6,8 @@
  * Mismo campo en la solicitud de terreno, la revisión de la oficina, Editar trabajador y el kit de ingreso.
  * Sirve con `register()` de react-hook-form (pasa `valor` desde un `useWatch`) o controlado (`value`).
  * La regla vive en utils/fechaNacimiento (espejo del servidor): fuera de rango = rojo y no se guarda.
- * Menor de 18 = rojo, salvo con cargo de practicante (RR.HH. 2026-12-15): ahí se acepta desde 15 y solo se
- * dice que es menor de edad, sin alarma.
+ * Menor de 18 = rojo, salvo con cargo de practicante (RR.HH. 2026-12-15): ahí se acepta desde 15 y se lee
+ * igual que cualquier otra fecha, sin ninguna mención a que es menor (son alumnos en práctica: se sabe).
  */
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
@@ -35,10 +35,6 @@ export const FechaNacimientoCampo = React.forwardRef<HTMLInputElement, Props>(
                         <p role="alert" className="mt-1.5 ml-0.5 flex items-start gap-1.5 text-sm font-medium text-destructive">
                             <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" aria-hidden="true" />
                             <span>{lectura.problema}</span>
-                        </p>
-                    ) : lectura.menor ? (
-                        <p className="mt-1.5 ml-0.5 text-sm text-foreground">
-                            Nació el <b>{lectura.texto}</b> · {lectura.edad} años · menor de edad, cargo de practicante
                         </p>
                     ) : (
                         <p className="mt-1.5 ml-0.5 text-sm text-foreground">

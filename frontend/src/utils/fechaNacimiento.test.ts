@@ -39,12 +39,12 @@ describe('fechaNacimiento', () => {
         expect(['Jornal', 'Maestro', '', null, undefined].map(esCargoPracticante)).toEqual([false, false, false, false, false]);
     });
 
-    it('leerFechaNacimiento: la fecha con palabras y la edad; el practicante menor se marca', () => {
-        expect(leerFechaNacimiento('1985-03-12', HOY)).toEqual({ texto: '12 de marzo de 1985', edad: 41, problema: null, menor: false });
-        expect(leerFechaNacimiento('2026-03-12', HOY)).toMatchObject({ texto: '12 de marzo de 2026', edad: 0, menor: false });
+    it('leerFechaNacimiento: la fecha con palabras y la edad; el practicante menor se lee sin aviso', () => {
+        expect(leerFechaNacimiento('1985-03-12', HOY)).toEqual({ texto: '12 de marzo de 1985', edad: 41, problema: null });
+        expect(leerFechaNacimiento('2026-03-12', HOY)).toMatchObject({ texto: '12 de marzo de 2026', edad: 0 });
         expect(leerFechaNacimiento('2026-03-12', HOY)?.problema).toMatch(/revisa el año/);
-        expect(leerFechaNacimiento('2009-06-01', HOY, { practicante: true })).toMatchObject({ texto: '1 de junio de 2009', edad: 17, problema: null, menor: true });
-        expect(leerFechaNacimiento('2009-06-01', HOY)).toMatchObject({ edad: 17, menor: false });
+        expect(leerFechaNacimiento('2009-06-01', HOY, { practicante: true })).toEqual({ texto: '1 de junio de 2009', edad: 17, problema: null });
+        expect(leerFechaNacimiento('2009-06-01', HOY)).toMatchObject({ edad: 17 });
         expect(leerFechaNacimiento('2009-06-01', HOY)?.problema).toMatch(/es menor de edad/);
         expect(leerFechaNacimiento('', HOY)).toBeNull();
         expect(leerFechaNacimiento(null, HOY)).toBeNull();

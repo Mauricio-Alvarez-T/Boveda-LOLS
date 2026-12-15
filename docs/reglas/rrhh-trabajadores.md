@@ -315,8 +315,11 @@ se consulta cuando la fecha da menos de 18 (`problemaFechaNacimientoSegunCargo`)
 (`beforeCreate`/`beforeUpdate` en `index.js` → 400; `''` → `NULL`), los tres formularios (`resolverSegunCargo`
 elige `crear…Schema(practicante)` según el cargo elegido; cambiar el cargo revalida la fecha) y el contrato (ver
 «Datos personales del trabajador»). En pantalla el campo es `workers/FechaNacimientoCampo.tsx`: bajo el
-calendario escribe la fecha con palabras y la edad («Nació el 12 de marzo de 1985 · 41 años»; un practicante
-menor: «… · 17 años · menor de edad, cargo de practicante», sin alarma); fuera de rango, en rojo y no guarda.
+calendario escribe la fecha con palabras y la edad («Nació el 12 de marzo de 1985 · 41 años»); fuera de rango,
+en rojo y no guarda. Un practicante de 15 a 17 se lee **igual que cualquier otro** («Nació el 1 de junio de 2009 ·
+17 años»), **sin mención de «menor de edad»**: RR.HH. no quiere ese aviso para los alumnos (se sabe que lo son); el
+aviso rojo de menor de edad es solo para los demás cargos (2026-12-15). Límite conocido: «Reactivar» puede cambiar
+el cargo sin mandar la fecha, y ahí el servidor no la revisa; el kit sí lo ataja antes de emitir el contrato.
 Antes del 2026-12-15 el mínimo era 15 para todos (había 3 practicantes de 17 en prod). ⚠️ Un trabajador con una fecha
 vieja fuera de rango no se puede guardar en Editar hasta corregirla (el mensaje dice qué fecha leyó y qué edad da).
 Al 2026-12-15 en prod había UNA así: 30-11-1899, la «fecha cero» de una importación antigua.
