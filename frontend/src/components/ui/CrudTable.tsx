@@ -182,12 +182,14 @@ export function CrudTable<T extends { id: number; activo?: boolean }>({
     return (
         <div className="space-y-4">
             {/* Toolbar */}
-            <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center justify-between">
+            {/* Teléfono: el «+» va al lado del buscador, en la misma fila (Marcos 2026-12-15: abajo, solo, ocupaba una
+                fila «sin sentido»). */}
+            <div className="flex flex-row gap-2 items-center justify-between">
                 <SearchBar
                     value={search}
                     onChange={(val) => { setSearch(val); setPage(1); }}
                     placeholder={searchPlaceholder || `Buscar ${entityNamePlural.toLowerCase()}...`}
-                    className="sm:max-w-xs"
+                    className="flex-1 min-w-0 sm:flex-initial sm:w-full sm:max-w-xs"
                 />
                 <div className="flex items-center gap-2 shrink-0">
                     {canExport && (
@@ -210,8 +212,9 @@ export function CrudTable<T extends { id: number; activo?: boolean }>({
                         size="icon"
                         onClick={openCreate}
                         disabled={!canCreate}
-                        className={cn("sm:hidden h-9 w-9", !canCreate && "opacity-50 cursor-not-allowed")}
+                        className={cn("sm:hidden h-11 w-11 shrink-0", !canCreate && "opacity-50 cursor-not-allowed")}
                         title={`Nuevo ${entityName}`}
+                        aria-label={`Nuevo ${entityName}`}
                     >
                         <Plus className="h-4 w-4" />
                     </Button>
