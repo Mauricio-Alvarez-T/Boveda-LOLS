@@ -24,9 +24,9 @@ export const ObraSelector: React.FC = () => {
     }
 
     return (
-        <div ref={containerRef} className="relative">
+        <div ref={containerRef} className="relative max-md:min-w-0">
             {/* Mobile: Native Select with Map icon overlay */}
-            <div className="md:hidden relative">
+            <div className="md:hidden relative min-w-0">
                 <select
                     className="absolute inset-0 opacity-0 z-10 w-full h-full cursor-pointer"
                     value={selectedObra?.id || ''}

@@ -9,6 +9,7 @@ import { useStandardHeader } from '../components/ui/PageHeader';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PestanasElasticas } from '../components/ui/PestanasElasticas';
+import { BarraPaginada } from '../components/ui/BarraPaginada';
 import { SearchBar } from '../components/ui/SearchBar';
 import { Select } from '../components/ui/Select';
 import { Cargando, Skeleton, SkeletonCirculo } from '../components/ui/Skeleton';
@@ -190,9 +191,10 @@ const SoportePage: React.FC = () => {
         </>
     );
 
+    // En 360 px las tres pestañas no caben: se pasan con flechas (ui/BarraPaginada) en vez de cortarse.
     const selector = (
-        <div className="self-start rounded-2xl border border-border bg-card p-1">
-            <PestanasElasticas opciones={VISTAS} activa={vista} onCambiar={cambiarVista} aria-label="Cómo ver a las personas" claseFila="gap-1"
+        <div className="flex w-fit min-w-0 max-w-full self-start rounded-2xl border border-border bg-card p-1">
+            <BarraPaginada>{p => (<PestanasElasticas estiloOpcion={p.estiloOpcion} revelar={p.revelar} opciones={VISTAS} activa={vista} onCambiar={cambiarVista} aria-label="Cómo ver a las personas" claseFila="gap-1"
                 claseOpcion="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3.5 text-sm font-medium whitespace-nowrap"
                 claseInactiva="text-muted-foreground hover:bg-background hover:text-brand-dark"
                 render={o => {
@@ -205,7 +207,7 @@ const SoportePage: React.FC = () => {
                             )}
                         </>
                     );
-                }} />
+                }} />)}</BarraPaginada>
         </div>
     );
 
