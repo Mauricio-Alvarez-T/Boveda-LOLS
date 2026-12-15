@@ -142,9 +142,10 @@ export const BarraEditor: React.FC<PropsBarra> = (p) => (
     </div>
 );
 
-/** Teléfono, arriba de la vista: la página y publicar. */
+/** Teléfono, arriba de la vista: la página y publicar. Las cuatro páginas + «Publicar cambios» no caben en 393 px
+ *  (el botón quedaba cortado, solo se veía el ícono: 2026-12-15): si no cabe, publicar baja a su propia fila. */
 export const BarraEditorArriba: React.FC<PropsBarra> = (p) => (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
         <Segmento etiqueta="Página del sitio" valor={p.ruta} opciones={paginas} onChange={p.onRuta} />
         <div className="ml-auto">{botonPublicar(p, 'px-3 text-xs')}</div>
     </div>
