@@ -3,7 +3,7 @@ import {
     buildAmonestacionPayload, validarAmonestacion, faltanDesdeError, AMONESTACION_OTRO, hoyYmd,
     faltanDatosContrato, buildDatosPersonalesPayload, CAMPOS_CONTRATO, validarDatosContrato, camposFaltantesDesdeError,
     conceptoDiasTrabajados, lineasValidas, totalFiniquito, validarFiniquito, buildFiniquitoPayload, workerDesdeSolicitud,
-    avisoEnlaceFiniquito, MAX_LINEAS_FINIQUITO, LUGAR_FIRMA_DEFAULT, fechaIngresoDe, avisoFechaIngreso,
+    avisoEnlaceFiniquito, MAX_LINEAS_FINIQUITO, LUGAR_FIRMA_DEFAULT, fechaIngresoDe, avisoFechaIngreso, resumenCambios,
 } from './documentosLaborales';
 import type { SolicitudIngreso } from '../../types/entities';
 
@@ -204,5 +204,17 @@ describe('kit de ingreso: fecha de ingreso vs fecha de los documentos (caso 2026
         expect(avisoFechaIngreso('2026-10-14', '')).toBeNull();
         expect(avisoFechaIngreso('', '2026-10-14')).toBeNull();
         expect(avisoFechaIngreso('14-10-2026', '2026-10-13')).toBeNull();
+    });
+});
+
+describe('resumenCambios (aviso de la Ficha de Solicitud)', () => {
+    const c = (etiqueta: string) => ({ etiqueta, de: '—', a: 'X' });
+    it('con 1 o 2 cambios los muestra todos', () => {
+        expect(resumenCambios([{ etiqueta: 'Fecha de nacimiento', de: '12/03/2026', a: '12/03/1985' }])).toBe('Fecha de nacimiento 12/03/2026 → 12/03/1985');
+        expect(resumenCambios([c('A'), c('B')])).toBe('A — → X · B — → X');
+    });
+    it('con más, los 2 primeros y «y N datos más»', () => {
+        expect(resumenCambios([c('A'), c('B'), c('C')])).toBe('A — → X · B — → X y 1 dato más');
+        expect(resumenCambios(Array.from({ length: 15 }, (_, i) => c(`D${i}`)))).toMatch(/ y 13 datos más$/);
     });
 });
