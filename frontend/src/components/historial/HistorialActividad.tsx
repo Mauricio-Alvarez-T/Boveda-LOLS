@@ -249,7 +249,9 @@ export const HistorialActividad: React.FC = () => {
     );
 
     return (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-[var(--shadow-md)]">
+        // Raíz de una pantalla de alto fijo (la lista se mueve por dentro): `hasta-abajo` baja hasta el borde como
+        // Gestiones (diseno.md, «Pantallas de alto fijo»).
+        <div className="hasta-abajo flex min-h-0 flex-1 flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-[var(--shadow-md)]">
             {/* ═══ Barra: filtros, búsqueda, Excel · atajos y total · chips ═══ */}
             <div className="shrink-0 space-y-2.5 border-b border-border px-3 py-3 sm:px-4">
                 <div className="flex items-center gap-2">
