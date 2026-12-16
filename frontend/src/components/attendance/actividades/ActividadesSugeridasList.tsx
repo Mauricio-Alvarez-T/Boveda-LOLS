@@ -8,6 +8,7 @@ import { Cargando, Skeleton } from '../../ui/Skeleton';
 import { useObra } from '../../../context/ObraContext';
 import { useAuth } from '../../../context/AuthContext';
 import { useActividadesSugeridas } from '../../../hooks/attendance/useActividadesSugeridas';
+import { cn } from '../../../utils/cn';
 import { fmtSemana, fmtSemanaCorta } from '../../../utils/semanas';
 
 interface Props {
@@ -84,7 +85,7 @@ const ActividadesSugeridasList: React.FC<Props> = ({ onSelect, onCreate, enHoja 
             </div>
             )}
 
-            {!selectedObra && (
+            {!selectedObra && !enHoja && (
                 <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-xl p-3 text-xs text-amber-800 dark:text-amber-300">
                     Mostrando todas las obras del mes. Para armar una lista nueva selecciona una obra en el header.
                 </div>
@@ -142,7 +143,8 @@ const ActividadesSugeridasList: React.FC<Props> = ({ onSelect, onCreate, enHoja 
                             {/* En el teléfono el sello baja bajo el nombre de la obra si no cabe al lado (antes quedaba «Obra D…»). */}
                             <div className="flex-1 min-w-0">
                                 <div className="flex flex-wrap sm:flex-nowrap items-center gap-x-2 gap-y-1 mb-0.5">
-                                    <span className="text-sm font-bold text-brand-dark truncate">
+                                    {/* En la hoja el nombre va entero: en «Todas las obras» es lo que distingue una lista de otra. */}
+                                    <span className={cn('text-sm font-bold text-brand-dark', !enHoja && 'truncate')}>
                                         {s.obra_nombre}
                                     </span>
                                     <StatusBadge domain="actividadEstado" status={s.estado} showIcon />

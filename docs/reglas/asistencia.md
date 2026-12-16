@@ -362,6 +362,10 @@ Solo < 768 px; en el computador sigue en la página, igual que antes. `actividad
 - Sube sobre la lista de asistencia, que queda asomada detrás y **montada**: lo que se estaba marcando sigue ahí al volver.
 - **Una sola flecha:** de una lista (o de «Nueva lista») vuelve a las listas del mes; de ahí, a pasar lista. «Nueva lista»
   está en la cabecera de la hoja y el mes ocupa todo el ancho.
+- **El botón está también en «Todas las obras»** (Marcos 2026-12-16: «no veo el botón de actividades»; antes solo salía con
+  una obra elegida), para quien tiene `asistencia.tomar.global`. Ahí salen las listas de todas las obras, con el nombre
+  entero, y «Nueva lista» pregunta para qué obra es. Elegirla ahí **no cambia** la obra de pasar lista: la flecha devuelve a
+  la misma vista. En el computador sigue pidiendo una obra elegida.
 - También se sale tirando la hoja hacia abajo desde su barrita o su cabecera (más de 110 px, o rápido; diseno.md §8.14),
   tocando lo oscuro, con Escape o con el «Atrás» del teléfono, que hace lo mismo que la flecha: cada pantalla es una entrada
   del historial (`?tab=actividades`, `&actividadId=`, `&nueva=1`; reglas con test en `pasosHoja.ts`). Un enlace directo

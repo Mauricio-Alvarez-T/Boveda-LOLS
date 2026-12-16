@@ -52,7 +52,8 @@ const PantallaHoja: React.FC<{ dir: number; children: React.ReactNode }> = ({ di
 
 interface Props {
     nav: NavegacionHoja;
-    obraNombre: string;
+    /** null = «Todas las obras». */
+    obraNombre: string | null;
 }
 
 /**
@@ -75,6 +76,8 @@ export const HojaActividades: React.FC<Props> = ({ nav, obraNombre }) => {
 
     const clave = claveVista(vista);
     const enListas = vista.tipo === 'listas';
+    // Sin obra elegida, dentro de una lista cada pantalla ya dice de qué obra es.
+    const subtitulo = obraNombre ?? (enListas ? 'Todas las obras' : null);
     // Hacia qué lado se desliza: se ajusta en el render al cambiar de pantalla (sin efecto, no parpadea).
     const [paso, setPaso] = useState({ clave, dir: 1 });
     if (paso.clave !== clave) setPaso({ clave, dir: enListas ? -1 : 1 });
@@ -142,7 +145,7 @@ export const HojaActividades: React.FC<Props> = ({ nav, obraNombre }) => {
                         />
                         <div className="min-w-0 flex-1">
                             <h2 id={idTitulo} className="truncate text-lg font-bold leading-tight text-foreground">{TITULOS[vista.tipo]}</h2>
-                            <p className="truncate text-section text-muted-foreground">{obraNombre}</p>
+                            {subtitulo && <p className="truncate text-section text-muted-foreground">{subtitulo}</p>}
                         </div>
                         {enListas && puedeCrear && (
                             <Button onClick={() => navegar(nav.abrirNueva)} leftIcon={<Plus className="h-4 w-4" />} className="shrink-0 px-4">Nueva lista</Button>
@@ -154,7 +157,7 @@ export const HojaActividades: React.FC<Props> = ({ nav, obraNombre }) => {
                     <AnimatePresence initial={false} custom={paso.dir}>
                         <PantallaHoja key={clave} dir={paso.dir}>
                             {vista.tipo === 'listas' && <ActividadesSugeridasList enHoja onSelect={id => navegar(() => nav.abrirLista(id))} onCreate={() => navegar(nav.abrirNueva)} />}
-                            {vista.tipo === 'nueva' && <ActividadSugeridaForm onCreated={nav.verCreada} onCancel={() => navegar(nav.volverAListas)} onSucio={marcarSucio} />}
+                            {vista.tipo === 'nueva' && <ActividadSugeridaForm enHoja onCreated={nav.verCreada} onCancel={() => navegar(nav.volverAListas)} onSucio={marcarSucio} />}
                             {vista.tipo === 'lista' && <ActividadSugeridaAsistencia enHoja actividadId={vista.id} onBack={nav.volverAListas} onSucio={marcarSucio} />}
                         </PantallaHoja>
                     </AnimatePresence>

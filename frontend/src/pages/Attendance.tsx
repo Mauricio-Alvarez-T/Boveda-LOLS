@@ -46,7 +46,7 @@ interface TabDef {
  */
 const AttendancePage: React.FC = () => {
     const { hasPermission } = useAuth();
-    const { selectedObra } = useObra();
+    const { selectedObra, isLoading: cargandoObras } = useObra();
     const [searchParams, setSearchParams] = useSearchParams();
     const rawTab = searchParams.get('tab') as TabKey | null;
     const activeTab: TabKey = rawTab === 'actividades' ? rawTab : 'diaria';
@@ -65,6 +65,9 @@ const AttendancePage: React.FC = () => {
         setSearchParams(searchParams, { replace: false });
     };
 
+    // En el celular está también en «Todas las obras» (Marcos 2026-12-16: «no veo el botón de actividades»), para quien puede
+    // ver todas. Espera a que carguen las obras: si no, pediría las listas de todas y al rato las de la obra guardada.
+    const actividadesSinObra = esCelular && !cargandoObras && hasPermission('asistencia.tomar.global');
     const tabs: TabDef[] = [
         { key: 'diaria', label: 'Asistencia', shortLabel: 'Asistencia', icon: CheckSquare, show: true },
         {
@@ -72,7 +75,7 @@ const AttendancePage: React.FC = () => {
             label: 'Actividades sugeridas',
             shortLabel: 'Actividades',
             icon: ClipboardList,
-            show: hasPermission('asistencia.actividades_sugeridas.ver') && !!selectedObra,
+            show: hasPermission('asistencia.actividades_sugeridas.ver') && (!!selectedObra || actividadesSinObra),
         },
     ];
     const visibleTabs = tabs.filter(t => t.show);
@@ -151,7 +154,7 @@ const AttendancePage: React.FC = () => {
 
             {createPortal(
                 <AnimatePresence>
-                    {hojaAbierta && <HojaActividades key="actividades" nav={hoja} obraNombre={selectedObra?.nombre ?? ''} />}
+                    {hojaAbierta && <HojaActividades key="actividades" nav={hoja} obraNombre={selectedObra?.nombre ?? null} />}
                 </AnimatePresence>,
                 document.body
             )}

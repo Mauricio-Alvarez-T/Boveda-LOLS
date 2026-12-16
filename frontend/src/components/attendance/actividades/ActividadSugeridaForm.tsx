@@ -6,15 +6,18 @@ import { Select } from '../../ui/Select';
 import api from '../../../services/api';
 import { useObra } from '../../../context/ObraContext';
 import { useActividadesSugeridas } from '../../../hooks/attendance/useActividadesSugeridas';
+import { flagOff } from '../../../utils/flags';
 import { aIso, lunesDeSemana, opcionesSemanas } from '../../../utils/semanas';
 import WorkerCheckList from './WorkerCheckList';
 import AddFromOtherObraModal from './AddFromOtherObraModal';
-import type { Trabajador } from '../../../types/entities';
+import type { Obra, Trabajador } from '../../../types/entities';
 
 interface Props {
     /** Llamada cuando la lista se creó OK; recibe el id para navegar al detalle */
     onCreated: (id: number) => void;
     onCancel: () => void;
+    /** Dentro de la hoja del celular: en «Todas las obras» la obra se elige aquí mismo, sin cambiar la de pasar lista. */
+    enHoja?: boolean;
     /** Avisa si hay algo a medio armar (la hoja del celular pregunta antes de salir). */
     onSucio?: (sucio: boolean) => void;
 }
@@ -31,8 +34,10 @@ interface Props {
  *   - observación global (textarea)
  * Sin horas (jefatura 2026-08-17): solo se registra asistió / no asistió.
  */
-const ActividadSugeridaForm: React.FC<Props> = ({ onCreated, onCancel, onSucio }) => {
-    const { selectedObra, obras } = useObra();
+const ActividadSugeridaForm: React.FC<Props> = ({ onCreated, onCancel, enHoja = false, onSucio }) => {
+    const { selectedObra: obraDeArriba, obras } = useObra();
+    const [obraElegida, setObraElegida] = useState<Obra | null>(null);
+    const selectedObra = obraDeArriba ?? obraElegida;
     const { crearLista } = useActividadesSugeridas();
 
     const hoy = aIso(new Date());
@@ -153,6 +158,18 @@ const ActividadSugeridaForm: React.FC<Props> = ({ onCreated, onCancel, onSucio }
             onCreated(result.conflictExistingId);
         }
     };
+
+    if (!selectedObra && enHoja) {
+        return (
+            <Select
+                label="¿Para qué obra es la lista?"
+                aria-label="Obra de la lista"
+                options={[{ value: '', label: 'Elige la obra' }, ...obras.filter(o => !flagOff(o.participa_asistencia)).map(o => ({ value: o.id, label: o.nombre }))]}
+                value=""
+                onChange={e => setObraElegida(obras.find(o => o.id === Number(e.target.value)) ?? null)}
+            />
+        );
+    }
 
     if (!selectedObra) {
         return (
