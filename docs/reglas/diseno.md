@@ -356,12 +356,14 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
     `dragControls`, y `onPointerDown` + `touch-none` en la barrita y la cabecera). La usan `ui/Modal.tsx`
     (todas las ventanas en el celular), la ficha rápida del trabajador y la hoja de filtros de Gestiones.
     Una hoja nueva usa el hook; nunca `drag="y"` a secas sobre la hoja entera.
-15. **El menú del celular se adapta al alto de la pantalla; el pie (tema, nombre y salir) nunca se corta (Marcos
-    2026-12-16).** Con las 12 secciones del Super Admin el menú medía más que la pantalla y el nombre quedaba a la
-    mitad. Ahora (`layout/Sidebar.tsx`, solo bajo 768 px) el logo y el pie no se achican, las secciones bajan de 48 a
-    44 px (mínimo para el dedo) y, si aún no caben, la lista se desliza. Mientras quede algo escondido se ve un
-    difuminado con una flechita hacia abajo sobre el pie (`useBordesScroll(…, 'y')`). Al agregar una sección al menú
-    se prueba con todas a la vista en 360×640, 360×740 y 390×784. El computador no cambió.
+15. **El menú se adapta al alto de la pantalla; el pie (tema, nombre y salir) nunca se corta (Marcos 2026-12-16).**
+    Con las 12 secciones del Super Admin el menú medía más que la pantalla y el nombre quedaba a la mitad (celular) o
+    afuera (notebook). En `layout/Sidebar.tsx` el pie no se achica, las secciones bajan de 48 a 44 px en el celular
+    (mínimo para el dedo) y a 36 px en el computador y, si aún no caben, la lista se desliza. Mientras quede algo
+    escondido se ve un difuminado con una flechita hacia abajo sobre el pie (`useBordesScroll(…, 'y')`). En el
+    computador primero cede el logo (84 → 64 px) y, si todo cabe, nada cambia de lugar; plegado va sin barra de
+    desplazamiento. Al agregar una sección al menú se prueba con todas a la vista: 360×640, 360×740 y 390×784 en el
+    celular; 1366×650 y 1536×730 en el computador, abierto y plegado.
 
 ---
 
@@ -458,7 +460,7 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
    **También en el computador, la barra de secciones de Inventario** (2026-10-22: se cortaba cerca de 1300 px);
    el selector de bodega virtual queda fijo a su derecha, fuera de las páginas.
    `BordeScroll` queda para chips cortos que no son opciones a elegir (resumen de Asistencia).
-   El hook también mide listas que bajan (`eje = 'y'`, 2026-12-16): menú del celular (§8.15).
+   El hook también mide listas que bajan (`eje = 'y'`, 2026-12-16): el menú (§8.15).
 7. **Wizards:** el conector se llena con `scale-x` desde `origin-left` en 200 ms (al volver se vacía
    hacia la izquierda; nunca `width`). El paso entra ±12 px desde el lado hacia el que se avanza, en
    150 ms, con UN solo `motion.div` con `key={paso}`, sin `AnimatePresence`, sin `exit`, sin

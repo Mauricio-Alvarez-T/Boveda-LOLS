@@ -25,7 +25,7 @@ export interface BordesScroll<T extends HTMLElement> extends Bordes {
  *   Las llamadas iniciales de cada `observe()` caen en el mismo frame y se funden en una medición.
  * - `medirCuando` es la identidad del contenido (p. ej. los ids de los chips): al cambiar, vuelve a
  *   cablear el observer para que los hijos nuevos o reemplazados también se observen.
- * - `eje = 'y'`: lo mismo para una lista que baja (el menú del celular, 2026-12-16): `antes` = arriba,
+ * - `eje = 'y'`: lo mismo para una lista que baja (el menú, 2026-12-16): `antes` = arriba,
  *   `despues` = abajo.
  * - Un contenedor oculto (`md:hidden` en desktop) mide 0×0 y ambos bordes quedan en false.
  */

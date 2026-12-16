@@ -153,14 +153,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, setIsCollapsed, m
     // Qué secciones ve: la regla pura de `menuLateral.ts` (la misma que muestra la ficha de Soporte · usuarios).
     const menuItems = menuVisible(hasPermission, user).map(s => ({ ...s, ...extras[s.clave] }));
 
-    // Menú del celular: ¿quedan secciones más abajo? La lista solo existe con el menú abierto, por eso se vuelve a medir.
-    const { ref: refMenuMovil, despues: hayMasAbajo } = useBordesScroll<HTMLElement>(
-        mobileOpen ? menuItems.map(i => i.clave).join(',') : '', 'y');
+    // ¿Quedan secciones más abajo? Una medición por menú: el del celular solo existe abierto, por eso se vuelve a medir.
+    const clavesMenu = menuItems.map(i => i.clave).join(',');
+    const { ref: refMenuMovil, despues: masAbajoMovil } = useBordesScroll<HTMLElement>(mobileOpen ? clavesMenu : '', 'y');
+    const { ref: refMenuPc, despues: masAbajoPc } = useBordesScroll<HTMLElement>(clavesMenu, 'y');
 
     const sidebarContent = (isMobile: boolean) => (
         <>
             {/* Logo Section */}
-            <div className={cn("flex items-center justify-between transition-all duration-300", isMobile ? "h-16 shrink-0" : "h-[84px]", (!isMobile && isCollapsed) ? "px-0 justify-center" : "pl-3 pr-5")}>
+            <div className={cn("flex items-center justify-between transition-all duration-300", isMobile ? "h-16 shrink-0" : "h-[84px] min-h-16 shrink-[999]", (!isMobile && isCollapsed) ? "px-0 justify-center" : "pl-3 pr-5")}>
                 <div className={cn("flex flex-1 items-center overflow-hidden transition-all duration-300", (!isMobile && isCollapsed) ? "justify-center" : "justify-start")}>
                     <Logo
                         variant="green"
@@ -183,9 +184,15 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, setIsCollapsed, m
                 )}
             </div>
 
-            {/* Navigation — en el celular se adapta al alto de la pantalla (Marcos 2026-12-16: con 12 secciones el pie
-                quedaba cortado): las secciones bajan de 48 a 44 px y, si aún no caben, se deslizan; el pie no se mueve. */}
-            <nav ref={isMobile ? refMenuMovil : undefined} className={cn("flex-1 px-3", isMobile ? "mt-2 flex min-h-0 flex-col gap-1 overflow-y-auto overscroll-contain" : "mt-4 space-y-1")}>
+            {/* Navigation — se adapta al alto de la pantalla (Marcos 2026-12-16: con 12 secciones el pie quedaba cortado):
+                las secciones bajan de 48 a 44 px (36 en el computador) y, si aún no caben, se deslizan; el pie no se mueve.
+                En el computador primero cede el logo (84 → 64 px): si todo cabe, nada cambia. Plegado va sin barra de
+                desplazamiento, que no dejaría sitio a los íconos. */}
+            <nav ref={isMobile ? refMenuMovil : refMenuPc} className={cn(
+                "flex min-h-0 flex-col gap-1 overflow-y-auto overflow-x-hidden overscroll-contain px-3",
+                isMobile ? "mt-2 flex-1" : "mt-4 flex-auto",
+                !isMobile && (isCollapsed ? "scrollbar-none" : "custom-scrollbar")
+            )}>
                 {menuItems.map((item) => (
                     <NavLink
                         key={item.path}
@@ -194,7 +201,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, setIsCollapsed, m
                         onClick={e => { if (pedirSalida(item.path)) { e.preventDefault(); setMobileOpen(false); } }}
                         className={({ isActive }) => cn(
                             "flex items-center rounded-xl transition-all group relative text-base whitespace-nowrap overflow-hidden h-12",
-                            isMobile && "min-h-11",
+                            isMobile ? "min-h-11" : "min-h-9",
                             (!isMobile && isCollapsed) ? "justify-center px-0 w-12 mx-auto" : "justify-start pl-[18px] pr-4 w-full gap-[14px]",
                             isActive
                                 ? "bg-brand-primary/8 text-brand-primary font-semibold"
@@ -252,7 +259,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, setIsCollapsed, m
                     className={cn(
                         "flex items-center rounded-xl transition-all group relative text-base whitespace-nowrap overflow-hidden h-12 font-medium",
                         "text-muted-foreground hover:bg-background hover:text-brand-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40",
-                        isMobile && "min-h-11",
+                        isMobile ? "min-h-11" : "min-h-9",
                         (!isMobile && isCollapsed) ? "justify-center px-0 w-12 mx-auto" : "justify-start pl-[18px] pr-4 w-full gap-[14px]"
                     )}
                     title={misIdeas.novedades > 0
@@ -278,16 +285,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, setIsCollapsed, m
             </nav>
 
             {/* Footer: tema + usuario */}
-            <div className={cn("p-3 border-t border-border space-y-3", isMobile && "relative shrink-0 pb-[max(0.75rem,env(safe-area-inset-bottom))]")}>
+            <div className={cn("relative shrink-0 p-3 border-t border-border space-y-3", isMobile && "pb-[max(0.75rem,env(safe-area-inset-bottom))]")}>
                 {/* «Hay más abajo»: solo mientras queden secciones escondidas; no tapa el toque. */}
-                {isMobile && (
-                    <div aria-hidden className={cn(
-                        "pointer-events-none absolute inset-x-0 bottom-full mb-px flex h-10 items-end justify-center bg-gradient-to-t from-card to-transparent transition-opacity duration-200 ease-apple motion-reduce:transition-none",
-                        hayMasAbajo ? "opacity-100" : "opacity-0"
-                    )}>
-                        <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                    </div>
-                )}
+                <div aria-hidden className={cn(
+                    "pointer-events-none absolute inset-x-0 bottom-full mb-px flex h-10 items-end justify-center bg-gradient-to-t from-card to-transparent transition-opacity duration-200 ease-apple motion-reduce:transition-none",
+                    (isMobile ? masAbajoMovil : masAbajoPc) ? "opacity-100" : "opacity-0"
+                )}>
+                    <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                </div>
                 {(isMobile || !isCollapsed) && (
                     <div className="flex justify-center">
                         <ThemeToggle />
