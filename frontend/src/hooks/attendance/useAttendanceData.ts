@@ -380,18 +380,13 @@ export function useAttendanceData() {
         );
     }, [searchableWorkers]);
 
-    const filteredWorkers = useMemo(() => {
-        // Filtros estructurales: activo, rango contractual, empresa, estado de
-        // asistencia. Estos no dependen del query.
+    const filtradosSinEstado = useMemo(() => {
+        // Filtros estructurales: activo, rango contractual, empresa. Estos no dependen del query.
         let result = sortedSearchable.filter(({ worker: w }) => {
             if (!w.activo) return false;
             // Reingreso (mig 152): solo quien está dentro de algún período laboral ese día.
             if (fueraDePeriodo(date, periodosDe(w))) return false;
             if (selectedEmpresaId !== null && w.empresa_id !== selectedEmpresaId) return false;
-            if (statusFilter !== null) {
-                const a = attendance[w.id];
-                if (!a || a.estado_id !== statusFilter) return false;
-            }
             return true;
         });
 
@@ -401,7 +396,13 @@ export function useAttendanceData() {
         if (tokens.length) result = result.filter(({ idx }) => coincide(idx, tokens));
 
         return result.map(({ worker }) => worker);
-    }, [sortedSearchable, deferredSearchQuery, selectedEmpresaId, statusFilter, attendance, date]);
+    }, [sortedSearchable, deferredSearchQuery, selectedEmpresaId, date]);
+
+    /** Los anteriores, con el filtro por estado de asistencia (tocar un contador). */
+    const filteredWorkers = useMemo(
+        () => statusFilter === null ? filtradosSinEstado : filtradosSinEstado.filter(w => attendance[w.id]?.estado_id === statusFilter),
+        [filtradosSinEstado, statusFilter, attendance]
+    );
 
     const summary = useMemo(() => {
         const counts: Record<string, { count: number; estado: EstadoAsistencia }> = {};
@@ -428,6 +429,21 @@ export function useAttendanceData() {
         };
     }, [attendance, estados, filteredWorkers]);
 
+    // Contadores del menú de la isla del celular: no se achican al filtrar por un estado, porque ahí mismo se cambia de
+    // uno a otro (los del computador siguen como siempre: cuentan lo que se ve).
+    const contadores = useMemo(() => {
+        const porEstado = new Map<number, number>();
+        filtradosSinEstado.forEach(w => {
+            const id = attendance[w.id]?.estado_id;
+            if (id) porEstado.set(id, (porEstado.get(id) ?? 0) + 1);
+        });
+        const desglose = estados
+            .filter(e => porEstado.has(e.id))
+            .map(estado => ({ estado, count: porEstado.get(estado.id) ?? 0 }))
+            .sort((a, b) => a.estado.id - b.estado.id);
+        return { total: desglose.reduce((t, x) => t + x.count, 0), desglose };
+    }, [filtradosSinEstado, attendance, estados]);
+
     const dayOfWeek = new Date(date + 'T12:00:00').getDay();
     const isSaturday = dayOfWeek === 6;
     const isSunday = dayOfWeek === 0;
@@ -447,7 +463,7 @@ export function useAttendanceData() {
         reportMonth, setReportMonth,
         reportYear, setReportYear,
         fetchAttendanceInfo,
-        summary,
+        summary, contadores,
         isSaturday, isSunday,
         /** Filas guardadas del día cargado (0 = nadie pasó la lista; aviso del día pasado para RR.HH.). */
         registrosGuardados,

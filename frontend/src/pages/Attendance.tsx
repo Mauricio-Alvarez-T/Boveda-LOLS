@@ -3,6 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { CheckSquare, ClipboardList } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useObra } from '../context/ObraContext';
+import { useSinBarraMovil } from '../context/PageHeaderContext';
+import { flagOff } from '../utils/flags';
+import { asistenciaSinBarra } from '../components/attendance/islaGuardar';
 import AttendanceDailyTab from '../components/attendance/AttendanceDailyTab';
 import ActividadesSugeridasTab from '../components/attendance/actividades/ActividadesSugeridasTab';
 import ActividadesErrorBoundary from '../components/attendance/actividades/ActividadesErrorBoundary';
@@ -63,10 +66,18 @@ const AttendancePage: React.FC = () => {
         ? activeTab
         : 'diaria';
 
+    // Celular: pasar lista va sin barra arriba ni pestañas (9A, Marcos 2026-12-15); todo está en la isla de abajo.
+    const sinBarra = effectiveTab === 'diaria' && asistenciaSinBarra({
+        obra: selectedObra && { participa: !flagOff(selectedObra.participa_asistencia) },
+        puedeGlobal: hasPermission('asistencia.tomar.global'),
+    });
+    useSinBarraMovil(sinBarra);
+
     return (
         <div className="flex flex-col flex-1 min-h-0 gap-2">
-            {/* Tab bar — solo en MÓVIL (en desktop el ícono de Actividades vive en AttendanceSummaryRow) */}
-            {visibleTabs.length > 1 && (
+            {/* Tab bar — solo en MÓVIL (en desktop el ícono de Actividades vive en AttendanceSummaryRow) y solo donde hay
+                barra arriba: al pasar lista, «Actividades» está en el menú de la isla. */}
+            {visibleTabs.length > 1 && !sinBarra && (
                 <div className="md:hidden flex items-center p-1 bg-card/95 backdrop-blur-xl rounded-2xl border border-border shrink-0 overflow-x-auto scrollbar-none">
                     <PestanasElasticas
                         opciones={visibleTabs}
@@ -99,6 +110,7 @@ const AttendancePage: React.FC = () => {
                 >
                     {effectiveTab === 'diaria' && (
                         <AttendanceDailyTab
+                            sinBarra={sinBarra}
                             onGoActividades={
                                 visibleTabs.some(t => t.key === 'actividades')
                                     ? () => setActiveTab('actividades')

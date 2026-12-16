@@ -1,10 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from 'framer-motion';
 import { AlertTriangle, ArrowRight, CircleCheck, Loader2, Lock, PenLine, Search, WifiOff, X } from 'lucide-react';
-import { Button } from '../../ui/Button';
+import { IconoCentroControl } from '../../ui/IconoCentroControl';
 import WhatsAppIcon from '../../ui/WhatsAppIcon';
+import { VentanaYaEmpezo } from '../../layout/ListaImportante';
+import { useAvisosImportantes } from '../../layout/useAvisosImportantes';
+import type { ObraEnPreparacion } from '../../dashboard/widgets/resumenSinLista';
 import { cn } from '../../../utils/cn';
 import { alSoltarDeslizador, AVISO_DESLIZAR, type Isla } from '../islaGuardar';
+import { fechaCorta } from '../fechaCorta';
+import { MenuIslaMovil, type DatosMenuIsla } from './MenuIslaMovil';
 
 /** Aviso corto que sale sobre la isla (el `n` cambia en cada aviso, aunque el texto se repita). */
 export interface AvisoIsla {
@@ -25,10 +30,31 @@ interface IslaGuardarMovilProps {
     onBuscar: () => void;
     buscando: boolean;
     hayBusqueda: boolean;
+    menu: DatosMenuIsla;
+    /** Trae los avisos de «Importante» (la campana): solo donde no está la barra de arriba, que ya los tiene. */
+    conAvisos: boolean;
 }
+
+/**
+ * Segunda línea de la isla: de qué obra y de qué día es la lista. La obra se acorta con «…»; el número del día, nunca. En
+ * los celulares angostos el día va sin «Mar» para que se alcance a leer la obra; en uno de 320 px queda solo el día.
+ * Va dentro de un `@container`.
+ */
+const ObraYDia: React.FC<{ obra: string; fecha: string; className?: string }> = ({ obra, fecha, className }) => {
+    const [dia, numero] = fechaCorta(fecha).split(' ');
+    return (
+        <span className={cn('flex w-full min-w-0 items-center text-label font-semibold', className)}>
+            <span className="truncate @max-[8rem]:hidden">{obra}</span>
+            <span className="shrink-0 whitespace-pre @max-[8rem]:hidden"> · </span>
+            {numero ? <span className="shrink-0 whitespace-pre"><span className="@min-[8rem]:@max-[11.5rem]:hidden">{dia} </span>{numero}</span> : dia}
+        </span>
+    );
+};
 
 /** Cuánto dura el aviso sobre la isla. */
 const DURACION_AVISO_ISLA = 3500;
+/** Cómo se llama el botón del menú: el tutorial «Reporte Mensual» lo busca por este texto en el celular. */
+const ETIQUETA_MENU_ISLA = 'Fecha, obra y más opciones';
 /** Lado del botón verde que se desliza (px). */
 const PERILLA = 44;
 const REBOTE = 'cubic-bezier(.2,.9,.3,1.2)';
@@ -37,7 +63,9 @@ const REBOTE = 'cubic-bezier(.2,.9,.3,1.2)';
  * Riel «Desliza para guardar»: el botón verde se arrastra hasta el final y recién ahí guarda. Solo cuenta un arrastre
  * que empieza EN el botón (un toque en el riel, o en el botón sin arrastrar, solo explica cómo se hace).
  */
-const Deslizador: React.FC<{ texto: string; onGuardar: () => void; onAviso: (texto: string) => void }> = ({ texto, onGuardar, onAviso }) => {
+const Deslizador: React.FC<{ texto: string; corto: string; obra: string; fecha: string; onGuardar: () => void; onAviso: (texto: string) => void }> = ({
+    texto, corto, obra, fecha, onGuardar, onAviso,
+}) => {
     const rielRef = useRef<HTMLDivElement>(null);
     const perillaRef = useRef<HTMLDivElement>(null);
     const arrastre = useRef<{ x0: number; max: number } | null>(null);
@@ -83,20 +111,25 @@ const Deslizador: React.FC<{ texto: string; onGuardar: () => void; onAviso: (tex
     const transicion = arrastrando ? 'none' : `transform 0.3s ${REBOTE}, width 0.3s ${REBOTE}`;
     const enReposo = dx === 0 && !arrastrando;
     return (
-        <div ref={rielRef} onClick={tocarRiel} className="relative h-12 min-w-0 flex-1 select-none rounded-full bg-green-100 dark:bg-green-950/60">
+        <div ref={rielRef} onClick={tocarRiel} className="@container relative h-12 min-w-0 flex-1 select-none rounded-full bg-green-100 dark:bg-green-950/60">
             <div aria-hidden className="absolute inset-y-0 left-0 rounded-full bg-green-200 dark:bg-green-900/70" style={{ width: dx + PERILLA + 4, transition: transicion }} />
             <span
                 aria-hidden
-                className="pointer-events-none absolute inset-0 flex items-center justify-center whitespace-nowrap pl-11 pr-2 text-sm font-bold text-green-800 dark:text-green-300"
+                className="pointer-events-none absolute inset-0 flex flex-col justify-center whitespace-nowrap pl-[3.25rem] pr-3 leading-tight"
                 style={{ opacity: Math.max(0, 1 - avance / 0.3) }}
             >
-                {texto}
+                {/* En los celulares angostos (360 px) la frase no cabe en el riel: queda la palabra. */}
+                <span className="text-section font-bold text-green-800 dark:text-green-300">
+                    <span className="text-xs @max-[11.5rem]:hidden @min-[12.5rem]:text-section">{texto}</span>
+                    <span className="@min-[11.5rem]:hidden">{corto}</span>
+                </span>
+                <ObraYDia obra={obra} fecha={fecha} className="text-foreground" />
             </span>
             <div
                 ref={perillaRef}
                 role="slider"
                 tabIndex={0}
-                aria-label={`${texto}: arrastra el botón hasta el final`}
+                aria-label={`${texto} la lista de ${obra}, ${fechaCorta(fecha)}: arrastra el botón hasta el final`}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(avance * 100)}
@@ -125,16 +158,45 @@ const Deslizador: React.FC<{ texto: string; onGuardar: () => void; onAviso: (tex
 };
 
 /**
- * «Isla blanca» de abajo de «Pasar lista» en el celular (Marcos 2026-12-15, vista 2 del lienzo de 6 vistas): flota
- * sobre la lista con el riel «Desliza para guardar» (verde suave), la lupa y el WhatsApp. El WhatsApp queda con candado
- * hasta guardar; guardada, la isla muestra «Guardada HH:MM · Corregir» y «Enviar». Lógica en `islaGuardar.ts`.
- * Solo celular (`md:hidden`); el computador sigue con el Guardar de arriba.
+ * «Isla blanca» de abajo de «Pasar lista» en el celular (Marcos 2026-12-15, opción 9A «Menú y lupa primero»): flota
+ * sobre la lista con, en este orden, el menú (lo que estaba en la barra de arriba: `MenuIslaMovil`), la lupa, el riel
+ * «Desliza para guardar» con la obra y el día, y el WhatsApp. El WhatsApp queda con candado hasta guardar; guardada, la
+ * isla muestra «Guardada · Corregir». Lógica en `islaGuardar.ts`.
+ * Solo celular: quien la usa la monta bajo 768 px. Es la única salida de la pantalla (no hay barra arriba), así que va
+ * en todos los estados de la lista.
  */
 export const IslaGuardarMovil: React.FC<IslaGuardarMovilProps> = ({
-    isla, sinSenal, aviso, onAviso, onCerrarAviso, onGuardar, onCorregir, onWhatsApp, onBuscar, buscando, hayBusqueda,
+    isla, sinSenal, aviso, onAviso, onCerrarAviso, onGuardar, onCorregir, onWhatsApp, onBuscar, buscando, hayBusqueda, menu, conAvisos,
 }) => {
     const [islaRef, animar] = useAnimate();
     const reducir = useReducedMotion();
+    const avisos = useAvisosImportantes(conAvisos);
+    const [abierto, setAbierto] = useState(false);
+    const [yaEmpezo, setYaEmpezo] = useState<ObraEnPreparacion | null>(null);
+    const botonMenu = useRef<HTMLButtonElement>(null);
+    const idMenu = useId();
+    const cerrarMenu = () => setAbierto(false);
+    /** Los demás botones de la isla cierran el menú antes de hacer lo suyo. */
+    const y = (accion: () => void) => () => { cerrarMenu(); accion(); };
+
+    useEffect(() => {
+        if (!abierto) return;
+        const alTeclear = (e: KeyboardEvent) => {
+            if (e.key !== 'Escape') return;
+            setAbierto(false);
+            botonMenu.current?.focus();
+        };
+        document.addEventListener('keydown', alTeclear);
+        return () => document.removeEventListener('keydown', alTeclear);
+    }, [abierto]);
+
+    // Con un filtro puesto la lista se ve corta y los contadores están en el menú: se dice aquí, y se quita de un toque.
+    const estadoFiltrado = menu.statusFilter === null ? null : menu.desglose.find(x => x.estado.id === menu.statusFilter)?.estado;
+    const filtro = [
+        menu.statusFilter === null ? null : estadoFiltrado ? `${estadoFiltrado.codigo} · ${estadoFiltrado.nombre}` : 'un estado',
+        menu.empresas.find(e => e.id === menu.empresaId)?.nombre,
+    ].filter(Boolean).join(' · ');
+    const quitarFiltro = () => { menu.onStatusFilter(null); menu.onEmpresa(null); };
 
     useEffect(() => {
         if (!aviso) return;
@@ -152,6 +214,15 @@ export const IslaGuardarMovil: React.FC<IslaGuardarMovilProps> = ({
     const IconoFallo = sinSenal ? WifiOff : AlertTriangle;
     const wa = isla.whatsapp;
     return (
+        <>
+        <AnimatePresence>
+            {abierto && (
+                // Oscurece toda la pantalla (también la franja de pruebas) y cierra al tocarla. Sin desenfoque: en un
+                // Android viejo el `backdrop-blur` sobre la lista se traba.
+                <motion.div key="velo" aria-hidden onClick={cerrarMenu} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                    transition={{ duration: 0.18 }} className="fixed inset-0 z-[19] touch-none bg-black/60 md:hidden" />
+            )}
+        </AnimatePresence>
         <div className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex flex-col items-stretch gap-2 md:hidden">
             {/* Un aviso a la vez: el nuevo espera que el anterior se vaya (si no, se apilan un instante). */}
             <AnimatePresence mode="wait">
@@ -169,7 +240,16 @@ export const IslaGuardarMovil: React.FC<IslaGuardarMovilProps> = ({
                 )}
             </AnimatePresence>
 
-            {isla.tipo === 'deslizar' && isla.fallo && (
+            {filtro && !abierto && (
+                // eslint-disable-next-line no-restricted-syntax -- píldora flotante del filtro puesto (texto + X), no un botón de acción
+                <button type="button" onClick={quitarFiltro} aria-label={`Viendo solo ${filtro}. Quitar el filtro`}
+                    className="pointer-events-auto mx-auto flex h-11 max-w-full items-center gap-2 rounded-full border border-border bg-card pl-4 pr-3 text-section font-semibold text-foreground shadow-[var(--shadow-md)] active:scale-[0.98]">
+                    <span className="truncate">Viendo solo {filtro}</span>
+                    <X className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
+                </button>
+            )}
+
+            {isla.tipo === 'deslizar' && isla.fallo && !abierto && (
                 <div role="alert" className="pointer-events-auto flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 shadow-[var(--shadow-md)] dark:border-amber-900/60 dark:bg-amber-950/80">
                     <IconoFallo className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden />
                     <div className="min-w-0">
@@ -179,8 +259,57 @@ export const IslaGuardarMovil: React.FC<IslaGuardarMovilProps> = ({
                 </div>
             )}
 
-            <div ref={islaRef} className="pointer-events-auto flex h-16 items-center gap-1.5 rounded-full border border-border bg-card p-2 shadow-[var(--shadow-dense)]">
-                {isla.tipo === 'deslizar' && <Deslizador key={isla.texto} texto={isla.texto} onGuardar={onGuardar} onAviso={onAviso} />}
+            <div className="relative">
+            <AnimatePresence>
+                {abierto && <MenuIslaMovil key="menu" id={idMenu} datos={menu} avisos={avisos} onYaEmpezo={setYaEmpezo} onCerrar={cerrarMenu} />}
+            </AnimatePresence>
+            <div ref={islaRef} className="pointer-events-auto relative flex h-16 items-center gap-1.5 rounded-full border border-border bg-card p-2 shadow-[var(--shadow-dense)]">
+                {/* eslint-disable-next-line no-restricted-syntax -- botón redondo de 48 px de la isla, con número de avisos; IconButton no tiene esta forma */}
+                <button
+                    ref={botonMenu}
+                    type="button"
+                    onClick={() => setAbierto(a => !a)}
+                    aria-expanded={abierto}
+                    aria-controls={abierto ? idMenu : undefined}
+                    aria-label={`${ETIQUETA_MENU_ISLA}${avisos.nuevos > 0 ? ` (${avisos.nuevos} ${avisos.nuevos === 1 ? 'aviso importante' : 'avisos importantes'})` : ''}`}
+                    className={cn(
+                        'relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 active:scale-95',
+                        abierto ? 'bg-foreground text-background' : 'bg-muted text-foreground'
+                    )}
+                >
+                    <IconoCentroControl className="h-6 w-6" claseHueco={abierto ? 'fill-foreground' : 'fill-muted'} />
+                    {avisos.nuevos > 0 && (
+                        <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full border-2 border-card bg-red-600 px-1 text-label font-bold text-white tabular-nums" aria-hidden>
+                            {avisos.nuevos}
+                        </span>
+                    )}
+                </button>
+
+                {/* eslint-disable-next-line no-restricted-syntax -- botón redondo de 48 px de la isla; IconButton no tiene esta forma */}
+                <button
+                    type="button"
+                    onClick={y(onBuscar)}
+                    aria-label={buscando ? 'Cerrar búsqueda' : 'Buscar trabajador'}
+                    title={buscando ? 'Cerrar búsqueda' : 'Buscar trabajador'}
+                    className={cn(
+                        'relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors active:scale-95',
+                        buscando ? 'bg-foreground text-background' : 'bg-muted text-brand-primary'
+                    )}
+                >
+                    {buscando ? <X className="h-5 w-5" aria-hidden /> : <Search className="h-5 w-5" aria-hidden />}
+                    {!buscando && hayBusqueda && <span className="absolute right-0.5 top-0.5 h-3 w-3 rounded-full border-2 border-card bg-brand-primary" aria-hidden />}
+                </button>
+
+                {isla.tipo === 'deslizar' && (
+                    <Deslizador key={isla.texto} texto={isla.texto} corto={isla.corto} obra={menu.obraNombre} fecha={menu.date} onGuardar={y(onGuardar)} onAviso={onAviso} />
+                )}
+
+                {isla.tipo === 'cargando' && (
+                    <div className="@container flex h-12 min-w-0 flex-1 flex-col justify-center rounded-full bg-muted pl-4 pr-3 leading-tight">
+                        <span className="text-section font-bold text-muted-foreground">Cargando…</span>
+                        <ObraYDia obra={menu.obraNombre} fecha={menu.date} className="text-foreground" />
+                    </div>
+                )}
 
                 {isla.tipo === 'guardando' && (
                     <div role="status" className="flex h-12 min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-green-100 text-sm font-bold text-green-800 dark:bg-green-950/60 dark:text-green-300">
@@ -192,50 +321,39 @@ export const IslaGuardarMovil: React.FC<IslaGuardarMovilProps> = ({
                 {isla.tipo === 'guardada' && (
                     <motion.button
                         type="button"
-                        onClick={onCorregir}
+                        onClick={y(onCorregir)}
                         initial={{ opacity: 0, y: 10, scale: 0.94 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
-                        aria-label={`Lista guardada${isla.hora ? ` a las ${isla.hora}` : ''}. Tocar para corregir`}
-                        className="flex h-12 min-w-0 flex-1 items-center gap-1 rounded-full border border-green-200 bg-green-50 pl-2.5 pr-1.5 text-left text-green-800 active:scale-[0.98] dark:border-green-900 dark:bg-green-950/50 dark:text-green-300"
+                        aria-label={`Lista de ${menu.obraNombre}, ${fechaCorta(menu.date)}, guardada${isla.hora ? ` a las ${isla.hora}` : ''}. Tocar para corregir`}
+                        className="@container flex h-12 min-w-0 flex-1 items-center gap-1.5 rounded-full border border-green-200 bg-green-50 pl-3 pr-3 text-left text-green-800 active:scale-[0.98] dark:border-green-900 dark:bg-green-950/50 dark:text-green-300"
                     >
-                        <CircleCheck className="h-5 w-5 shrink-0" aria-hidden />
-                        <span className="flex min-w-0 flex-col leading-tight">
-                            <span className="truncate text-sm font-bold">Guardada{isla.hora ? ` ${isla.hora}` : ''}</span>
-                            <span className="flex items-center gap-1 text-xs font-semibold"><PenLine className="h-3 w-3" aria-hidden />Corregir</span>
+                        {/* Angosto: el visto se va y quedan las dos palabras (la píldora verde ya dice que está guardada). */}
+                        <CircleCheck className="h-5 w-5 shrink-0 @max-[11.5rem]:hidden" aria-hidden />
+                        <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                            <span className="flex items-center gap-1.5 whitespace-nowrap text-section font-bold">
+                                Guardada
+                                <span className="flex items-center gap-0.5 text-foreground"><PenLine className="h-3 w-3 shrink-0" aria-hidden />Corregir</span>
+                            </span>
+                            <ObraYDia obra={menu.obraNombre} fecha={menu.date} className="text-foreground" />
                         </span>
                     </motion.button>
                 )}
 
                 {isla.tipo === 'info' && (
-                    <div className="flex min-w-0 flex-1 items-center gap-2 pl-2" aria-live="polite">
+                    <div className="@container flex min-w-0 flex-1 items-center gap-2 px-2 leading-tight" aria-live="polite">
                         {isla.candado && <Lock className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />}
-                        <div className="min-w-0">
-                            <p className="truncate text-sm font-bold text-foreground">{isla.titulo}</p>
-                            {isla.detalle && <p className="truncate text-xs text-muted-foreground">{isla.detalle}</p>}
+                        <div className="min-w-0 flex-1">
+                            <p className="truncate text-section font-bold text-foreground">{isla.titulo}</p>
+                            <ObraYDia obra={menu.obraNombre} fecha={menu.date} className="text-muted-foreground" />
                         </div>
                     </div>
                 )}
-
-                {/* eslint-disable-next-line no-restricted-syntax -- botón redondo de 48 px de la isla; IconButton no tiene esta forma */}
-                <button
-                    type="button"
-                    onClick={onBuscar}
-                    aria-label={buscando ? 'Cerrar búsqueda' : 'Buscar trabajador'}
-                    title={buscando ? 'Cerrar búsqueda' : 'Buscar trabajador'}
-                    className={cn(
-                        'relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full transition-colors active:scale-95',
-                        buscando ? 'bg-brand-dark text-white' : 'bg-muted text-brand-primary'
-                    )}
-                >
-                    {buscando ? <X className="h-5 w-5" aria-hidden /> : <Search className="h-5 w-5" aria-hidden />}
-                    {!buscando && hayBusqueda && <span className="absolute right-0.5 top-0.5 h-3 w-3 rounded-full border-2 border-card bg-brand-primary" aria-hidden />}
-                </button>
 
                 {wa.estado === 'bloqueado' && (
                     // eslint-disable-next-line no-restricted-syntax -- WhatsApp con candado (redondo, con insignia); IconButton no tiene esta forma
                     <button
                         type="button"
-                        onClick={whatsappBloqueado}
+                        onClick={() => { cerrarMenu(); whatsappBloqueado(); }}
                         // Sin la razón en la etiqueta: la dice el aviso al tocarlo, y el paso «Guardar» de la Ayuda busca
                         // botones que digan «guardar» (useTutorialSpotlight) y resaltaría este.
                         aria-label="Enviar por WhatsApp (con candado)"
@@ -247,32 +365,26 @@ export const IslaGuardarMovil: React.FC<IslaGuardarMovilProps> = ({
                         </span>
                     </button>
                 )}
-                {wa.estado === 'activo' && isla.tipo === 'guardada' && (
-                    <motion.div className="shrink-0" initial={{ opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.35, ease: [0.2, 0.9, 0.3, 1.3] }}>
-                        <Button
-                            onClick={onWhatsApp}
-                            aria-label="Enviar por WhatsApp"
-                            title="Compartir por WhatsApp"
-                            className="h-12 gap-1 rounded-full px-3 text-base font-bold"
-                            leftIcon={<WhatsAppIcon className="h-5 w-5" />}
-                        >
-                            Enviar
-                        </Button>
-                    </motion.div>
-                )}
-                {wa.estado === 'activo' && isla.tipo !== 'guardada' && (
-                    // eslint-disable-next-line no-restricted-syntax -- WhatsApp redondo de la isla (día cerrado o sin permiso de guardar, lista guardada)
-                    <button
+                {wa.estado === 'activo' && (
+                    // Recién guardada entra con un rebote: es lo que sigue.
+                    <motion.button
                         type="button"
-                        onClick={onWhatsApp}
+                        onClick={y(onWhatsApp)}
+                        initial={{ opacity: 0, scale: 0.7 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: 0.35, ease: [0.2, 0.9, 0.3, 1.3] }}
                         aria-label="Enviar por WhatsApp"
                         title="Compartir por WhatsApp"
                         className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-primary text-white shadow-[var(--shadow-sm)] active:scale-95"
                     >
-                        <WhatsAppIcon className="h-5 w-5" />
-                    </button>
+                        <WhatsAppIcon className="h-6 w-6" />
+                    </motion.button>
                 )}
             </div>
+            </div>
         </div>
+        {/* «Ya empezó…» de los avisos: fuera del menú, que se cierra al tocarlo. */}
+        <VentanaYaEmpezo obra={yaEmpezo} hoy={avisos.hoyPreparacion} onCerrar={() => setYaEmpezo(null)} />
+        </>
     );
 };

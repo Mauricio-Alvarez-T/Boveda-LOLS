@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { Save, MoreHorizontal, FileDown, CalendarRange, CopyPlus, Plus, Building2, Check, Eraser, CircleCheck, Lock } from 'lucide-react';
+import { Save, MoreHorizontal, FileDown, CalendarRange, CopyPlus, Eraser, CircleCheck, Lock } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { MarcaEstado, type EstadoMarca } from '../../ui/MarcaEstado';
 import type { EstadoBotonGuardar } from '../listaGuardada';
 import RequirePermission from '../../auth/RequirePermission';
 import WhatsAppIcon from '../../ui/WhatsAppIcon';
 import { cn } from '../../../utils/cn';
-import { usePosicionFlotante } from '../../../hooks/usePosicionFlotante';
 import { useCierreExterno } from '../../../hooks/useCierreExterno';
 
 /**
@@ -50,20 +49,14 @@ interface AttendanceHeaderActionsProps {
     isGlobal?: boolean;
     /** Abre el modal de borrado correctivo (goma de borrar) del día visible. */
     onBorrarAsistencia?: () => void;
-    /** Reporte mensual — selección de período + exportar (botón compacto en mobile). */
-    reportMonth: string;
-    reportYear: string;
-    setReportMonth: (val: string) => void;
-    setReportYear: (val: string) => void;
 }
 
 /**
  * Header actions for the Attendance page.
  *
  * Layout strategy by breakpoint:
- *   - Mobile (<md):    Filtros (+) + Reporte (solo iconos). Guardar, la lupa y el WhatsApp viven en la isla
- *                      de abajo de la lista (IslaGuardarMovil, 2026-12-15).
- *                      El "+" abre un popover con el selector de empresa.
+ *   - Mobile (<md):    Nada: la página va sin barra de arriba. Empresa, Reporte, Guardar, la lupa y el WhatsApp viven
+ *                      en la isla de abajo de la lista y su menú (IslaGuardarMovil + MenuIslaMovil, 2026-12-15).
  *   - Tablet (md-lg):  Overflow "..." menu (holds WhatsApp/Excel/Repeat/Feriado/Empresa) + Save
  *   - Desktop (lg+):   Inline empresa filter + all action buttons + Save
  *
@@ -89,10 +82,6 @@ export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = (
     repeating = false,
     isGlobal = false,
     onBorrarAsistencia,
-    reportMonth,
-    reportYear,
-    setReportMonth,
-    setReportYear,
 }) => {
     const isSaveDisabled = saving || loading || !hasWorkers || !hasPermission('asistencia.guardar') || isFeriado || isWeekend;
     const isRepeatDisabled = repeating || saving || loading || !hasWorkers || !hasPermission('asistencia.guardar') || isFeriado || isWeekend || !repetirDiaAnterior;
@@ -116,31 +105,6 @@ export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = (
 
     return (
         <div className="flex items-center gap-2">
-            {/* ═══════════════════════════════════════════ */}
-            {/*  MOBILE (<md): Filtros (+) + Reporte               */}
-            {/*  Resto (Excel, Feriado, Repetir) viven en la       */}
-            {/*  pestaña "Más" del header de tabs.                 */}
-            {/* ═══════════════════════════════════════════ */}
-            <div className="flex md:hidden items-center gap-1.5 h-full">
-                <MobileFilterMenu
-                    selectedEmpresaId={selectedEmpresaId}
-                    setSelectedEmpresaId={setSelectedEmpresaId}
-                    availableEmpresas={availableEmpresas}
-                />
-
-                {hasPermission('asistencia.exportar_excel') && (
-                    <MobileReportMenu
-                        reportMonth={reportMonth}
-                        reportYear={reportYear}
-                        setReportMonth={setReportMonth}
-                        setReportYear={setReportYear}
-                        handleExportExcel={handleExportExcel}
-                    />
-                )}
-
-                {/* WhatsApp y la lupa bajaron a la isla de abajo (IslaGuardarMovil, 2026-12-15): el WhatsApp se activa al guardar. */}
-            </div>
-
             {/* ═══════════════════════════════════════════ */}
             {/*  DESKTOP (lg+): filtro empresa              */}
             {/*  (Buscador ahora vive en AttendanceSummaryRow) */}
@@ -384,210 +348,6 @@ const DesktopOverflowMenu: React.FC<DesktopOverflowMenuProps> = ({
                             {isFeriado ? 'Quitar Feriado' : 'Marcar Feriado'}
                         </button>
                     )}
-                </div>
-            )}
-        </div>
-    );
-};
-
-/* ------------------------------------------------------------------ */
-/*  MobileFilterMenu — botón "+" visible solo en mobile (<md).        */
-/*  Despliega un popover con el selector de empresa, sin navegar      */
-/*  a la pestaña "Más".                                               */
-/* ------------------------------------------------------------------ */
-interface MobileFilterMenuProps {
-    selectedEmpresaId: number | null;
-    setSelectedEmpresaId: (val: number | null) => void;
-    availableEmpresas: { id: number; nombre: string }[];
-}
-
-const MobileFilterMenu: React.FC<MobileFilterMenuProps> = ({
-    selectedEmpresaId, setSelectedEmpresaId, availableEmpresas
-}) => {
-    const [open, setOpen] = useState(false);
-    const cerrar = () => setOpen(false);
-
-    // El popover es `fixed left-3 right-3`: el ancho lo pone el CSS (a propósito, en mobile ocupa el
-    // viewport) y de la aritmética solo se usa la vertical → variante 'hoja'. Antes el `top` se medía UNA
-    // vez al abrir y el menú se quedaba clavado al viewport mientras la página scrolleaba debajo.
-    const { disparadorRef: buttonRef, flotanteRef: popoverRef, estilo, medir } =
-        usePosicionFlotante<HTMLButtonElement>({ abierto: open, alCerrar: cerrar, variante: 'hoja', separacion: 8 });
-    const wrapperRef = useCierreExterno({ abierto: open, alCerrar: cerrar, extras: [popoverRef], escape: true });
-
-    const hasActiveFilter = selectedEmpresaId !== null;
-
-    const handleSelect = (id: number | null) => {
-        setSelectedEmpresaId(id);
-        setOpen(false);
-    };
-
-    return (
-        <div ref={wrapperRef} className="relative md:hidden">
-            {/* eslint-disable-next-line no-restricted-syntax -- trigger "+" de popover con badge de filtro activo + ref de posición; IconButton (sin badge/ref) no aplica */}
-            <button
-                ref={buttonRef}
-                onClick={() => { if (open) cerrar(); else { medir(); setOpen(true); } }}
-                className={cn(
-                    "flex h-11 w-11 items-center justify-center rounded-xl border transition-all shrink-0 relative",
-                    open
-                        ? "bg-brand-dark text-white border-transparent shadow-lg"
-                        : hasActiveFilter
-                            ? "bg-brand-primary text-white border-transparent shadow-md"
-                            : "bg-card text-brand-primary border-border shadow-sm hover:border-brand-primary/30"
-                )}
-                title="Filtros"
-            >
-                <Plus className={cn("h-5 w-5 transition-transform duration-200", open && "rotate-45")} />
-                {hasActiveFilter && !open && (
-                    <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 bg-brand-primary rounded-full border-2 border-card" />
-                )}
-            </button>
-
-            {open && estilo && (
-                /* Popover: position fixed con left/right pegados al viewport → centrado natural en mobile */
-                <div
-                    ref={popoverRef}
-                    style={estilo}
-                    className="fixed left-3 right-3 bg-card rounded-2xl border border-border shadow-2xl z-[200] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150 max-h-[70vh] flex flex-col"
-                >
-                    <div className="flex items-center gap-1.5 px-4 pt-3 pb-2 border-b border-border">
-                        <Building2 className="h-3.5 w-3.5 text-muted-foreground/60" />
-                        <label className="text-caption font-black uppercase text-muted-foreground/70 tracking-wider">Filtrar por empresa</label>
-                    </div>
-
-                    {/* `overscroll-contain`: al llegar al final la rueda no sigue scrolleando lo de atrás (regla §8.10). */}
-                    <div className="flex-1 overflow-y-auto overscroll-contain py-1.5">
-                        {/* eslint-disable-next-line no-restricted-syntax -- opción de menú radio (left-align texto + check); Button centra y rompe el patrón */}
-                        <button
-                            onClick={() => handleSelect(null)}
-                            className={cn(
-                                "w-full flex items-center justify-between gap-2 px-4 py-2.5 text-xs font-bold transition-colors",
-                                selectedEmpresaId === null
-                                    ? "bg-brand-primary/10 text-brand-primary"
-                                    : "text-brand-dark hover:bg-background active:bg-background"
-                            )}
-                        >
-                            <span className="truncate text-left">Todas las empresas</span>
-                            {selectedEmpresaId === null && <Check className="h-4 w-4 shrink-0 text-brand-primary" />}
-                        </button>
-
-                        {availableEmpresas.map(emp => {
-                            const isActive = selectedEmpresaId === emp.id;
-                            return (
-                                // eslint-disable-next-line no-restricted-syntax -- opción de menú radio (left-align texto + check); Button centra y rompe el patrón
-                                <button
-                                    key={emp.id}
-                                    onClick={() => handleSelect(emp.id)}
-                                    className={cn(
-                                        "w-full flex items-center justify-between gap-2 px-4 py-2.5 text-xs font-bold transition-colors",
-                                        isActive
-                                            ? "bg-brand-primary/10 text-brand-primary"
-                                            : "text-brand-dark hover:bg-background active:bg-background"
-                                    )}
-                                >
-                                    <span className="truncate text-left">{emp.nombre}</span>
-                                    {isActive && <Check className="h-4 w-4 shrink-0 text-brand-primary" />}
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
-            )}
-        </div>
-    );
-};
-
-/* ------------------------------------------------------------------ */
-/*  MobileReportMenu — botón compacto (FileDown) visible solo en       */
-/*  mobile (<md), junto al filtro de empresa. Despliega un popover con */
-/*  los selectores Mes/Año + Exportar Excel. Rescata la funcionalidad  */
-/*  de "Reporte Mensual" que antes vivía en la pestaña "Más".          */
-/* ------------------------------------------------------------------ */
-interface MobileReportMenuProps {
-    reportMonth: string;
-    reportYear: string;
-    setReportMonth: (val: string) => void;
-    setReportYear: (val: string) => void;
-    handleExportExcel: () => void;
-}
-
-const MobileReportMenu: React.FC<MobileReportMenuProps> = ({
-    reportMonth, reportYear, setReportMonth, setReportYear, handleExportExcel
-}) => {
-    const [open, setOpen] = useState(false);
-    const cerrar = () => setOpen(false);
-
-    // Mismo patrón que MobileFilterMenu: `fixed left-3 right-3` → solo la vertical (variante 'hoja').
-    // `altoMax` ≈ el alto real del panel mes/año + botón; solo decide si hay que voltear hacia arriba.
-    const { disparadorRef: buttonRef, flotanteRef: popoverRef, estilo, medir } = usePosicionFlotante<HTMLButtonElement>({
-        abierto: open, alCerrar: cerrar, variante: 'hoja', separacion: 8, altoMax: 260,
-    });
-    const wrapperRef = useCierreExterno({ abierto: open, alCerrar: cerrar, extras: [popoverRef], escape: true });
-
-    return (
-        <div ref={wrapperRef} className="relative md:hidden">
-            {/* eslint-disable-next-line no-restricted-syntax -- trigger de popover con ref de posición (igual que MobileFilterMenu); IconButton no expone ref/estado */}
-            <button
-                ref={buttonRef}
-                onClick={() => { if (open) cerrar(); else { medir(); setOpen(true); } }}
-                className={cn(
-                    "flex h-11 w-11 items-center justify-center rounded-xl border transition-all shrink-0",
-                    open
-                        ? "bg-brand-dark text-white border-transparent shadow-lg"
-                        : "bg-card text-muted-foreground border-border shadow-sm hover:border-brand-primary/30"
-                )}
-                title="Reporte mensual"
-            >
-                <FileDown className="h-4 w-4" />
-            </button>
-
-            {open && estilo && (
-                <div
-                    ref={popoverRef}
-                    style={estilo}
-                    className="fixed left-3 right-3 bg-card rounded-2xl border border-border shadow-2xl z-[200] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
-                >
-                    <div className="flex items-center gap-1.5 px-4 pt-3 pb-2 border-b border-border">
-                        <FileDown className="h-3.5 w-3.5 text-muted-foreground/60" />
-                        <label className="text-caption font-black uppercase text-muted-foreground/70 tracking-wider">Reporte mensual</label>
-                    </div>
-
-                    <div className="p-4 space-y-3">
-                        <div className="grid grid-cols-2 gap-3">
-                            <label className="block">
-                                <span className="text-caption font-bold uppercase tracking-wider text-muted-foreground/70 mb-1.5 block">Mes</span>
-                                <select
-                                    value={reportMonth}
-                                    onChange={(e) => setReportMonth(e.target.value)}
-                                    className="w-full h-11 bg-muted border border-border rounded-xl text-sm font-medium text-brand-dark px-3 outline-none focus:border-brand-primary cursor-pointer"
-                                >
-                                    {[
-                                        ['01', 'Enero'], ['02', 'Febrero'], ['03', 'Marzo'], ['04', 'Abril'],
-                                        ['05', 'Mayo'], ['06', 'Junio'], ['07', 'Julio'], ['08', 'Agosto'],
-                                        ['09', 'Septiembre'], ['10', 'Octubre'], ['11', 'Noviembre'], ['12', 'Diciembre'],
-                                    ].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-                                </select>
-                            </label>
-                            <label className="block">
-                                <span className="text-caption font-bold uppercase tracking-wider text-muted-foreground/70 mb-1.5 block">Año</span>
-                                <select
-                                    value={reportYear}
-                                    onChange={(e) => setReportYear(e.target.value)}
-                                    className="w-full h-11 bg-muted border border-border rounded-xl text-sm font-medium text-brand-dark px-3 outline-none focus:border-brand-primary cursor-pointer"
-                                >
-                                    {['2024', '2025', '2026', '2027'].map(y => <option key={y} value={y}>{y}</option>)}
-                                </select>
-                            </label>
-                        </div>
-                        <Button
-                            variant="primary"
-                            onClick={() => { handleExportExcel(); setOpen(false); }}
-                            leftIcon={<FileDown className="h-4 w-4" />}
-                            className="w-full h-12 font-black uppercase tracking-wider text-xs shadow-md"
-                        >
-                            Exportar Excel
-                        </Button>
-                    </div>
                 </div>
             )}
         </div>

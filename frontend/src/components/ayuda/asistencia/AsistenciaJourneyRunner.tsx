@@ -30,7 +30,7 @@ const CONFIG: Record<Flujo, FlujoConfig> = {
     diaria: {
         pantalla: 'diaria',
         labels: ['Guardar'],
-        instruccion: 'Cambia el estado de un trabajador (A / F / JI…) y pulsa "Guardar". Si hoy es fin de semana, usa las flechas ← → para ir a un día hábil (en el celular, toca primero la fecha).',
+        instruccion: 'Cambia el estado de un trabajador (A / F / JI…) y pulsa "Guardar" (en el celular, desliza el botón verde de abajo hasta el final). Si hoy es fin de semana, usa las flechas ← → para ir a un día hábil (en el celular están en el primer botón de abajo, el de los dos interruptores).',
         accion: 'guardar',
         finTitulo: '¡Asistencia registrada! Así se hace el día a día.',
         recap: [
@@ -77,19 +77,20 @@ const CONFIG: Record<Flujo, FlujoConfig> = {
     },
     'export-excel': {
         pantalla: 'diaria',
-        labels: ['Reporte Mensual'],
-        instruccion: 'Pulsa "Reporte Mensual" (icono de descarga) en la barra superior. Se descargará una planilla Excel con el reporte del mes. (Si no ves el botón, ábrelo desde el menú ⋯ de la barra.)',
+        // En el celular el reporte está dentro del menú de la isla: hasta abrirlo se resalta el botón del menú.
+        labels: ['Reporte Mensual', 'Fecha, obra y más opciones'],
+        instruccion: 'Pulsa "Reporte Mensual" (icono de descarga) en la barra superior. Se descargará una planilla Excel con el reporte del mes. (Si no ves el botón, ábrelo desde el menú ⋯ de la barra. En el celular: primer botón de abajo, "Reporte" y "Exportar Excel".)',
         accion: 'export-excel',
         finTitulo: '¡Reporte descargado!',
         recap: [
-            'Pulsaste "Reporte Mensual" en la barra superior.',
+            'Pulsaste "Reporte Mensual" (en el celular, "Reporte" en el menú de abajo).',
             'El navegador descargó la planilla Excel del mes.',
         ],
     },
     whatsapp: {
         pantalla: 'diaria',
         labels: ['Compartir por WhatsApp'],
-        instruccion: 'Pulsa el botón de WhatsApp en la barra superior (en el celular está abajo, junto a la lupa, y se activa al guardar). Se arma el resumen del día y se copia; luego aparece un aviso para enviarlo por WhatsApp. (Si no ves el botón, ábrelo desde el menú ⋯ de la barra.)',
+        instruccion: 'Pulsa el botón de WhatsApp en la barra superior (en el celular está abajo a la derecha y se activa al guardar). Se arma el resumen del día y se copia; luego aparece un aviso para enviarlo por WhatsApp. (Si no ves el botón, ábrelo desde el menú ⋯ de la barra.)',
         accion: 'whatsapp',
         finTitulo: '¡Resumen listo para enviar!',
         recap: [

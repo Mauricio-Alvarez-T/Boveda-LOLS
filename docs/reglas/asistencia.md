@@ -114,30 +114,52 @@ siempre, pero la lista usa todo el teléfono y «Guardar» baja al pulgar. Solo 
 - **A ras de borde y todo el alto:** sin el marco de tarjeta ni el pie «N trabajadores»; la columna es `flex-1` (antes
   una altura calculada que no contaba la franja de pruebas ni las pestañas) y anula el `p-2 pb-12` de `MainLayout`
   con márgenes negativos (el layout es compartido y no se toca).
-- **Cabecera en una sola línea, y la fecha se despliega** (Marcos 2026-12-15; antes partía abierta y se achicaba al
-  bajar la lista: «está cruzado»). Al entrar, la fecha y los contadores van siempre en una línea («Mar 15-12 ⌄» + Total +
-  estados). **Tocar la fecha** despliega el selector (‹ fecha ›) sobre los contadores, sin mover la lista. Se pliega con
-  la flecha ⌃ junto a los contadores o al bajar la lista más de 56 px desde donde se abrió; cambiar de día con ‹ › no lo
-  cierra. El scroll nunca lo abre. La silueta de carga (`SiluetaRegistroDiario`) va plegada o abierta igual que la
-  cabecera, para que no salte. Lógica con test en `components/attendance/cabeceraFecha.ts`.
+- **Sin nada arriba: opción 9A «Menú y lupa primero»** (Marcos 2026-12-15, lienzo «La lista de Asistencia a pantalla
+  completa»; pidió «la mayor cantidad de espacio vertical» y eliminar la barra de arriba, no esconderla ni achicarla). Al
+  pasar lista en el celular no están la barra de arriba (☰, campana, obra), ni las pestañas Asistencia/Actividades, ni la
+  línea de fecha y contadores (duró un día: la fecha plegada del mismo 15-12). La primera tarjeta queda pegada al borde y
+  todo lo demás vive en la isla de abajo. El computador y la tablet (≥ 768 px) no cambian.
+  - **Cuándo va sin barra:** `asistenciaSinBarra` (`islaGuardar.ts`, con test): obra que pasa lista, o «Todas las obras»
+    con `asistencia.tomar.global`. En **Actividades**, en «Reporte Global» sin ese permiso y en una obra que no pasa lista
+    no hay isla: ahí **se quedan la barra y las pestañas**, o la persona no podría cambiar de obra ni salir.
+  - `useSinBarraMovil` (`PageHeaderContext`) es del layout y sirve para otra página, con una condición: la página debe
+    ofrecer el menú (`useAbrirMenuMovil`), la obra y la campana por su cuenta. La barra no se esconde con CSS, se
+    desmonta: si no, la campana preguntaría al servidor dos veces.
+  - La isla está en **todos** los estados de la lista (cargando, sin trabajadores, día cerrado…): es la única salida.
+- **Menú de la isla** (`ui/MenuIslaMovil.tsx`, botón de los dos interruptores, como el «Centro de control» de Mac y
+  iPhone): sube un panel con la **fecha** ‹ › (tope 30 días adelante), los **contadores** grandes (Total y por estado; al
+  tocar uno la lista muestra solo esos y el panel se cierra; Total los muestra todos) y los azulejos **Obra**, **Actividades**,
+  **Avisos**, **Empresa**, **Reporte** (mes, año y «Exportar Excel») y **Menú** (secciones de Bóveda). Cada azulejo sale
+  según el permiso de siempre; Avisos, solo si hay. Se cierra al elegir, al tocar lo oscuro o con Escape; cambiar de día no
+  lo cierra, para ver los contadores del día nuevo.
+  - El **número rojo** de la campana «Importante» va en el botón del menú (`useAvisosImportantes`, compartido con la
+    campana de arriba; al Super Administrador se le va al abrir Avisos).
+  - Los contadores no se achican al filtrar por un estado (`contadores` de `useAttendanceData`; los del computador cuentan
+    lo que se ve, como siempre).
+  - **Filtro puesto = píldora «Viendo solo … ✕» sobre la isla**: con los contadores guardados en el menú, una lista corta
+    parecería que falta gente. Un toque lo quita.
 - **Isla blanca de abajo** (Marcos 2026-12-15, vista 2 del lienzo «6 vistas para Guardar y WhatsApp»; reemplaza la
   barra de un botón del 04-12). `ui/IslaGuardarMovil.tsx`; lógica con test en `islaGuardar.ts` (los textos de fallo y
   de día cerrado siguen saliendo de `barraGuardar.ts`). Flota sobre la lista (blanca, bordes redondos como los botones
   de la app, sobre la barrita del iPhone con `env(safe-area-inset-bottom)`); la lista deja espacio abajo para que la
   última fila se vea. Pedidos: que un toque sin querer no guarde, que no se pueda mandar el WhatsApp de una lista sin
-  guardar, poder corregir después de guardar y la lupa al lado del WhatsApp.
+  guardar, poder corregir después de guardar. Desde la 9A el orden es **menú · lupa · riel · WhatsApp**.
+  - **Segunda línea «Obra · Mar 15-12»** en el riel y en «Guardada»: es lo único que dice en reposo de qué obra y de qué
+    día es la lista. La obra se corta con «…»; el número del día, nunca. Bajo ~390 px el riel dice solo «Guardar»
+    («Reintentar») y la fecha va sin el día de la semana; en 320 px queda solo la fecha. Se decide por el ancho del riel
+    (`@container`), no de la pantalla.
   - **Deslizar para guardar:** riel verde suave «Desliza para guardar» con un botón verde que se arrastra hasta el
     final (≥ 92 % del recorrido) y recién ahí guarda. Solo cuenta un arrastre que empieza en el botón: un toque en el
     riel o en el botón sin arrastrar no guarda, sale «Desliza el botón hasta el final para guardar.». Con teclado,
     Enter/espacio/Fin guardan. Guardando: «Guardando…» en el riel. Guardar desde la isla no muestra el aviso verde de
-    abajo («Asistencia guardada correctamente»): taparía justo el «Enviar»; la isla ya dice «Guardada HH:MM».
+    abajo («Asistencia guardada correctamente»): taparía justo el WhatsApp; la isla ya dice «Guardada».
   - **WhatsApp con candado** (gris, insignia de candado) hasta que lo que se ve sea lo guardado: al tocarlo la isla se
     sacude y dice por qué («Primero guarda la lista de esta obra: WhatsApp se activa al guardar.»; quien no puede
     guardar: «…quien pasa la lista tiene que guardarla primero.»; día cerrado sin lista: «…no hay nada que enviar.»;
     fin de semana o feriado: «Día no laboral…»). En el celular ya **no se puede enviar una lista sin guardar** (el
     cartel «Enviar sin guardar» queda solo en el computador). Sin obra (Reporte Global) o sin permiso: no aparece.
-  - **Guardada:** píldora «✓ Guardada HH:MM · ✎ Corregir» (sin hora si la lista ya venía guardada) + lupa + **«Enviar»**
-    verde (mismo flujo del WhatsApp de siempre).
+  - **Guardada:** píldora «✓ Guardada ✎ Corregir» con la obra y el día debajo (la hora ya no cabe: la lee el lector de
+    pantalla) + **WhatsApp redondo verde** (mismo flujo de siempre; sin la palabra «Enviar»).
   - **Lista bloqueada después de guardar (solo celular):** los A/F/JI/TO se ven apagados y al tocarlos sale «La lista ya
     está guardada y bloqueada. Para cambiarla, toca «Corregir».»; las horas, H. extra y nota del Detalle tampoco se
     cambian. **«Corregir»** la abre (vale para ese día y esa obra; se cierra al cambiar de día u obra): vuelve el riel y
@@ -148,12 +170,11 @@ siempre, pero la lista usa todo el teléfono y «Guardar» baja al pulgar. Solo 
   - **Si el guardado falla:** franja ámbar sobre la isla («Sin señal: no se pudo guardar» solo cuando el servidor no
     respondió; si rechazó, «No se pudo guardar», y el motivo sale en un aviso **arriba** de la pantalla —abajo taparía la isla—)
     y el riel dice «Desliza para reintentar». En Reporte Global (sin obra) sí sale «Asistencia guardada correctamente»,
-    también arriba: ahí la isla no queda en «Guardada». Día cerrado («Día cerrado · Solo RR.HH.…» con candado), fin de semana / feriado o sin permiso de
-    guardar: sin riel, solo el texto; el WhatsApp activo (redondo verde) si la lista está guardada.
+    también arriba: ahí la isla no queda en «Guardada». Día cerrado (con candado), «Día no laboral», «Sin trabajadores» o sin permiso de
+    guardar: sin riel, solo el título (el porqué está en la tarjeta de arriba de la lista); mientras carga, «Cargando…»; el WhatsApp activo (redondo verde) si la lista está guardada.
   - En el celular el Guardar ya no es rojo: es el botón verde del riel (vista elegida por Marcos el 15-12). Ya no sale
     el texto «N cambios sin guardar · A salvo en este teléfono» (el borrador del teléfono sigue funcionando igual).
-- **Header del celular:** solo Filtros (+) y Reporte. El Guardar, la **lupa** y el **WhatsApp** están en la isla. La
-  lupa abre el buscador **arriba** de la lista (no dentro de la isla: abajo lo taparía el teclado) y se vuelve X
+- **Lupa:** en la isla, al lado del menú. Abre el buscador **arriba** de la lista (no dentro de la isla: abajo lo taparía el teclado) y se vuelve X
   mientras está abierto; con una búsqueda escrita lleva un punto verde.
 - Es la única franja fija de la pantalla y la eligió el dueño: cambia lo de «sin franjas fijas» de Marcos (27-11) solo
   en el celular.

@@ -1,23 +1,12 @@
 import React from 'react';
-import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Calendar, CheckSquare, Users, BarChart3, Search, X, ClipboardList } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { ChevronLeft, ChevronRight, CheckSquare, Users, BarChart3, Search, X, ClipboardList } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { NumeroRodante } from '../../ui/NumeroRodante';
-import { BordeScroll } from '../../ui/BordeScroll';
-import { useBordesScroll } from '../../../hooks/useBordesScroll';
 import { useTheme } from '../../../context/ThemeContext';
-import { fechaCorta } from '../cabeceraFecha';
+import { chipStyle } from '../chipEstado';
 import type { EstadoAsistencia } from '../../../types/entities';
-
-// Estilo de los chips de estado. En claro el texto se oscurece sobre tinte pálido;
-// en oscuro el tinte se hace más opaco y el texto se aclara para mantener contraste.
-const chipStyle = (color: string, isActive: boolean, isDark: boolean): React.CSSProperties => ({
-    backgroundColor: `color-mix(in srgb, ${color}, transparent ${isActive ? (isDark ? '60%' : '80%') : (isDark ? '80%' : '90%')})`,
-    borderColor: `color-mix(in srgb, ${color}, transparent ${isActive ? (isDark ? '15%' : '30%') : (isDark ? '45%' : '60%')})`,
-    color: isDark ? `color-mix(in srgb, ${color}, white 32%)` : `color-mix(in srgb, ${color}, black 45%)`,
-    '--tw-ring-color': color,
-} as React.CSSProperties);
 
 interface AttendanceSummaryRowProps {
     date: string;
@@ -36,25 +25,12 @@ interface AttendanceSummaryRowProps {
     setSearchQuery: (val: string) => void;
     /** Callback para ir a la pestaña Actividades sugeridas. Si no se pasa, no se muestra el ícono. */
     onGoActividades?: () => void;
-    /**
-     * Celular (Marcos 2026-12-15): plegada (false) = fecha corta y contadores en una sola línea, como parte siempre;
-     * abierta = selector de fecha con flechas arriba de los contadores. Se abre y se cierra con `onAlternarFecha`.
-     */
-    fechaAbierta?: boolean;
-    onAlternarFecha?: () => void;
 }
 
-/** Lo que se lee en la cabecera plegada del celular: «Mar 15-12 ⌄». También lo dibuja la silueta de carga. */
-export const RotuloFechaCorta: React.FC<{ date: string }> = ({ date }) => (
-    <>
-        <Calendar className="h-3.5 w-3.5 text-brand-primary/60" aria-hidden />
-        {fechaCorta(date)}
-        <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
-    </>
-);
-/** Alto de 36 px a la vista; el `before` agranda la zona que se toca a 44 px. */
-export const CLASE_FECHA_CORTA = "relative flex h-9 shrink-0 items-center gap-1.5 rounded-xl px-1 text-sm font-black text-brand-dark before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']";
-
+/**
+ * Barra del Registro Diario (computador y tablet): fecha, cifras, buscador y contadores por estado. En el celular no va:
+ * todo eso está en el menú de la isla de abajo (`MenuIslaMovil`, opción 9A, Marcos 2026-12-15).
+ */
 export const AttendanceSummaryRow: React.FC<AttendanceSummaryRowProps> = ({
     date,
     setDate,
@@ -66,15 +42,9 @@ export const AttendanceSummaryRow: React.FC<AttendanceSummaryRowProps> = ({
     searchQuery,
     setSearchQuery,
     onGoActividades,
-    fechaAbierta = false,
-    onAlternarFecha,
 }) => {
     const { resolvedTheme } = useTheme();
     const isDark = resolvedTheme === 'dark';
-    // Franja de chips mobile: en 360 px los últimos estados quedan tras el borde derecho sin
-    // barra visible; el degradado avisa que hay más (diseno.md §9). La firma son los ids, no la cantidad:
-    // si el último TO pasa a ser el primer LM, el chip nuevo (de otro ancho) también se observa.
-    const chips = useBordesScroll<HTMLDivElement>(summary.desglose.map(d => d.estado.id).join(','));
 
     // Tope: máximo 30 días futuros para selección de fecha (regla operativa).
     // Pasado no se limita. El navegador deshabilita días posteriores en el calendario.
@@ -82,77 +52,6 @@ export const AttendanceSummaryRow: React.FC<AttendanceSummaryRowProps> = ({
 
     return (
         <>
-            {/* Sub-header Móvil: Selector de Fecha y Estadísticas */}
-            <div className={`md:hidden flex flex-col gap-2 px-4 bg-card border-b border-border shrink-0 ${fechaAbierta ? 'pt-4 pb-3' : 'py-2'}`}>
-                {/* Entra con un fundido corto y sin animar el alto (la lista de abajo puede traer 183 filas). `initial={false}`:
-                    al cambiar de día con el selector abierto la cabecera se monta de nuevo y no debe repetirlo. */}
-                <AnimatePresence initial={false}>
-                {fechaAbierta && (
-                <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }} className="flex items-center justify-between bg-card rounded-2xl p-1 border border-border shadow-sm">
-                    <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-brand-primary active:bg-brand-primary/10 rounded-xl shrink-0" onClick={() => navigateDate(-1)}>
-                        <ChevronLeft className="h-5 w-5" />
-                    </Button>
-                    <div className="flex-1 flex items-center justify-center gap-2">
-                        <Calendar className="h-3.5 w-3.5 text-brand-primary/60" />
-                        <input
-                            type="date"
-                            value={date}
-                            max={maxFecha}
-                            onChange={(e) => setDate(e.target.value)}
-                            className="bg-transparent text-sm text-brand-dark font-black focus:outline-none text-center cursor-pointer uppercase tracking-tight"
-                        />
-                    </div>
-                    <Button variant="ghost" size="icon" className="h-10 w-10 text-muted-foreground hover:text-brand-primary active:bg-brand-primary/10 rounded-xl shrink-0" onClick={() => navigateDate(1)}>
-                        <ChevronRight className="h-5 w-5" />
-                    </Button>
-                </motion.div>
-                )}
-                </AnimatePresence>
-
-                <div className="relative flex items-center gap-2">
-                    {!fechaAbierta && (
-                        // eslint-disable-next-line no-restricted-syntax -- fecha corta de la cabecera plegada: texto que despliega el selector, no un botón de acción
-                        <button type="button" onClick={onAlternarFecha} aria-expanded={false} aria-label={`${fechaCorta(date)}: cambiar la fecha`} className={CLASE_FECHA_CORTA}>
-                            <RotuloFechaCorta date={date} />
-                        </button>
-                    )}
-                    <div className="relative min-w-0 flex-1">
-                    <div ref={chips.ref} className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-0.5">
-                        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-dark/5 rounded-xl border border-brand-dark/10 shrink-0">
-                            <span className="text-xs font-black text-brand-dark tabular-nums"><NumeroRodante value={summary.total} /></span>
-                            <span className="text-micro font-bold text-brand-dark/40 uppercase tracking-tighter">Total</span>
-                        </div>
-                        {summary.desglose.map(({ count, estado }) => {
-                            const isActive = statusFilter === estado.id;
-                            return (
-                                <div
-                                    key={estado.id}
-                                    onClick={() => onStatusFilter(isActive ? null : estado.id)}
-                                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border transition-all shrink-0 cursor-pointer ${isActive ? 'ring-2 ring-offset-1 ring-offset-background shadow-md' : ''}`}
-                                    style={chipStyle(estado.color, isActive, isDark)}
-                                >
-                                    <span className="text-micro font-black opacity-60 uppercase">{estado.codigo}</span>
-                                    <span className="text-xs font-black tabular-nums"><NumeroRodante value={count} /></span>
-                                </div>
-                            );
-                        })}
-                    </div>
-                    {/* Superficie del padre = bg-card, el degradado sale de `card` y se funde en ambos temas. */}
-                    <BordeScroll lado="inicio" visible={chips.antes} />
-                    <BordeScroll lado="fin" visible={chips.despues} />
-                    </div>
-                    {fechaAbierta && (
-                        <IconButton
-                            onClick={onAlternarFecha}
-                            aria-expanded
-                            aria-label="Cerrar el selector de fecha"
-                            className="relative h-9 w-9 shrink-0 rounded-xl text-muted-foreground before:absolute before:-inset-1 before:content-['']"
-                            icon={<ChevronUp className="h-5 w-5" />}
-                        />
-                    )}
-                </div>
-            </div>
-
             {/* Desktop:
                 Izquierda (estática): icon + título + date picker + KPIs Total/Porcentaje.
                 Derecha (dinámica):   chips clickeables de estados.

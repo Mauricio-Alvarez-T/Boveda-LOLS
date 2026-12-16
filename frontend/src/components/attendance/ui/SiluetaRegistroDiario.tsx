@@ -1,7 +1,6 @@
 import React from 'react';
-import { CheckSquare, ChevronLeft, ChevronRight, Calendar, Search, ClipboardList, Users, BarChart3 } from 'lucide-react';
+import { CheckSquare, ChevronLeft, ChevronRight, Search, ClipboardList, Users, BarChart3 } from 'lucide-react';
 import { Cargando, Skeleton, SkeletonCirculo } from '../../ui/Skeleton';
-import { CLASE_FECHA_CORTA, RotuloFechaCorta } from './AttendanceSummaryRow';
 
 interface Props {
     /** Fecha visible: no viene del servidor, se dibuja de verdad (al cambiar de día no "salta"). */
@@ -10,13 +9,10 @@ interface Props {
     horasExtra: boolean;
     /** Ícono de Actividades sugeridas junto al buscador. */
     conActividades: boolean;
-    /** Celular: el selector de fecha está desplegado (si no, la cabecera va en una sola línea). */
-    fechaAbierta: boolean;
 }
 
 // Anchos del nombre por fila: literales completos (Tailwind v4 JIT).
 const ANCHO_NOMBRE = ['w-3/5', 'w-1/2', 'w-2/3', 'w-2/5'];
-const ANCHO_CHIP = ['w-14', 'w-14', 'w-14', 'w-14'];
 // Sobre la franja gris del pie la silueta común no se ve: va con el color del texto, translúcido.
 const SOBRE_GRIS: React.CSSProperties = { backgroundColor: 'color-mix(in srgb, currentColor 25%, transparent)' };
 
@@ -27,34 +23,14 @@ const FechaFija: React.FC<{ date: string; className: string }> = ({ date, classN
 
 /**
  * Silueta del Registro Diario mientras llegan los trabajadores del día: la misma tarjeta, con su barra
- * (título, fecha y buscador de verdad; cifras y chips de estado en gris), las filas de trabajadores y el pie.
+ * (título, fecha y buscador de verdad; cifras y chips de estado en gris), las filas de trabajadores y el pie. En el
+ * celular van solo las filas, a ras de borde: la fecha y las cifras están en la isla, que no se desmonta al cargar.
  */
-export const SiluetaRegistroDiario: React.FC<Props> = ({ date, horasExtra, conActividades, fechaAbierta }) => (
+export const SiluetaRegistroDiario: React.FC<Props> = ({ date, horasExtra, conActividades }) => (
     <Cargando
         que="la asistencia del día"
-        className="flex-1 min-h-0 flex flex-col bg-card border border-border rounded-3xl shadow-[var(--shadow-md)] overflow-hidden relative"
+        className="flex-1 min-h-0 flex flex-col overflow-hidden relative md:bg-card md:border md:border-border md:rounded-3xl md:shadow-[var(--shadow-md)]"
     >
-        {/* Teléfono: fecha + chips, plegada o abierta igual que la cabecera real */}
-        <div aria-hidden="true" className={`md:hidden flex flex-col gap-2 px-4 bg-card border-b border-border shrink-0 ${fechaAbierta ? 'pt-4 pb-3' : 'py-2'}`}>
-            {fechaAbierta && <div className="flex items-center justify-between bg-card rounded-2xl p-1 border border-border shadow-sm">
-                <span className="h-10 w-10 flex items-center justify-center text-muted-foreground shrink-0"><ChevronLeft className="h-5 w-5" /></span>
-                <div className="flex-1 flex items-center justify-center gap-2">
-                    <Calendar className="h-3.5 w-3.5 text-brand-primary/60" />
-                    <FechaFija date={date} className="pointer-events-none bg-transparent text-sm text-brand-dark font-black focus:outline-none text-center uppercase tracking-tight" />
-                </div>
-                <span className="h-10 w-10 flex items-center justify-center text-muted-foreground shrink-0"><ChevronRight className="h-5 w-5" /></span>
-            </div>}
-            <div className="flex items-center gap-2 min-h-9 overflow-hidden">
-                {!fechaAbierta && <span className={CLASE_FECHA_CORTA}><RotuloFechaCorta date={date} /></span>}
-                {/* «Total» es rótulo fijo: solo la cifra va en gris. Los chips de estado vienen del servidor. */}
-                <div className="flex items-center gap-1.5 px-3 py-1.5 bg-brand-dark/5 rounded-xl border border-brand-dark/10 shrink-0">
-                    <div className="flex items-center h-4"><Skeleton className="h-3 w-5" /></div>
-                    <span className="text-micro font-bold text-brand-dark/40 uppercase tracking-tighter">Total</span>
-                </div>
-                {ANCHO_CHIP.map((w, i) => <Skeleton key={i} className={`h-[30px] shrink-0 rounded-xl ${w}`} />)}
-            </div>
-        </div>
-
         {/* Computador: título, fecha, cifras, buscador y chips */}
         <div aria-hidden="true" className="min-h-[48px] border-b border-border bg-card/50 px-4 lg:px-5 py-2 shrink-0 hidden md:flex items-center justify-between gap-3 flex-wrap">
             <div className="flex items-center gap-3 shrink-0 flex-wrap">
@@ -159,7 +135,7 @@ export const SiluetaRegistroDiario: React.FC<Props> = ({ date, horasExtra, conAc
         </div>
 
         {/* Pie: la cantidad de trabajadores */}
-        <div aria-hidden="true" className="h-9 bg-muted border-t border-border flex items-center px-5 text-label font-bold text-muted-foreground shrink-0 uppercase tracking-widest rounded-b-3xl">
+        <div aria-hidden="true" className="h-9 bg-muted border-t border-border hidden md:flex items-center px-5 text-label font-bold text-muted-foreground shrink-0 uppercase tracking-widest rounded-b-3xl">
             <div className="flex items-center gap-2">
                 <div className="h-1.5 w-1.5 rounded-full bg-brand-primary/40" />
                 <span className="flex items-center gap-1"><Skeleton className="h-3 w-6" style={SOBRE_GRIS} />trabajadores</span>

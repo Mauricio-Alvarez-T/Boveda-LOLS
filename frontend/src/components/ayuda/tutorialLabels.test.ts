@@ -20,6 +20,9 @@ const CASOS: Array<{ archivo: string; etiquetas: string[] }> = [
     { archivo: 'inventario/DiscrepanciaDetail.tsx', etiquetas: ['Resolver', 'Descartar', 'Aprobar y ajustar stock', 'Rechazar lo declarado'] },
     // Asistencia — pantalla diaria y acciones del header (icon-only: texto en title/aria-label).
     { archivo: 'attendance/ui/AttendanceHeaderActions.tsx', etiquetas: ['Guardar', 'Marcar Feriado', 'Quitar Feriado', 'Repetir día anterior', 'Reporte Mensual', 'Compartir por WhatsApp'] },
+    // Celular (9A, 2026-12-15): el reporte está en el menú de la isla; el tutorial resalta antes el botón que lo abre.
+    { archivo: 'attendance/ui/MenuIslaMovil.tsx', etiquetas: ['Reporte Mensual'] },
+    { archivo: 'attendance/ui/IslaGuardarMovil.tsx', etiquetas: ['Fecha, obra y más opciones'] },
     { archivo: 'attendance/TrasladoObraModal.tsx', etiquetas: ['Completar Traslado'] },
     { archivo: 'attendance/WorkerCalendarModal.tsx', etiquetas: ['Confirmar Período'] },
     { archivo: 'attendance/actividades/ActividadesSugeridasList.tsx', etiquetas: ['Nueva lista'] },

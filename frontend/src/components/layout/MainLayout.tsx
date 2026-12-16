@@ -12,8 +12,10 @@ import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { EntornoBanner } from './EntornoBanner';
 import { FranjaVerComo } from './FranjaVerComo';
 import { Menu, Smartphone } from 'lucide-react';
-import { usePageHeader } from '../../context/PageHeaderContext';
+import { usePageHeader, useSetMenuMovil } from '../../context/PageHeaderContext';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useAuth } from '../../context/AuthContext';
+import { cn } from '../../utils/cn';
 import { precargarSecciones } from '../../paginas';
 import { debeRetomar, marcarCerrada } from '../inventario/nuevo-movimiento/borradorSolicitud';
 import { RUTA_PEDIR } from '../dashboard/widgets/inventarioPerfil/formato';
@@ -27,8 +29,12 @@ const SIN_OBRA_EN_CELULAR = ['/configuracion', '/ideas', '/ayuda', '/costos', '/
 
 export const MainLayout: React.FC = () => {
     const [isCollapsed, setIsCollapsed] = useState(false);
-    const [mobileOpen, setMobileOpen] = useState(false);
-    const { title, actions, centroMovil, ocultarObraMovil } = usePageHeader();
+    const { title, actions, centroMovil, ocultarObraMovil, sinBarraMovil, menuMovil } = usePageHeader();
+    const setMenuMovil = useSetMenuMovil();
+    // Asistencia en el celular va sin barra (9A, Marcos 2026-12-15): sus botones están en la isla de abajo. No se
+    // esconde con CSS: la campana quedaría montada dos veces (acá y en la isla), preguntando al servidor por partida doble.
+    const esCelular = useMediaQuery('(max-width: 767.98px)');
+    const sinBarra = sinBarraMovil && esCelular;
     const { user, verComo } = useAuth();
     const location = useLocation();
     const navigate = useNavigate();
@@ -87,12 +93,12 @@ export const MainLayout: React.FC = () => {
             <Sidebar
                 isCollapsed={isCollapsed}
                 setIsCollapsed={setIsCollapsed}
-                mobileOpen={mobileOpen}
-                setMobileOpen={setMobileOpen}
+                mobileOpen={menuMovil}
+                setMobileOpen={setMenuMovil}
             />
 
             {/* Main Content Area */}
-            <main className="flex-1 flex flex-col min-w-0 h-full">
+            <main className={cn('flex-1 flex flex-col min-w-0 h-full', sinBarra && 'pt-[env(safe-area-inset-top)]')}>
                 {/* Franja de entorno: solo en staging (VITE_ENTORNO), encima de todo. */}
                 <EntornoBanner />
                 {/* Al iniciar sesión: documentos en terreno pasados de 4 días hábiles (jefatura 2026-10-21). */}
@@ -106,12 +112,13 @@ export const MainLayout: React.FC = () => {
 
                 {/* Top Navbar — fixed above scroll area. Sin marco (dueño 2026-10-20, idea de la propuesta L del
                     lienzo): mismo fondo que la página, sin borde ni sombra, alineado con el contenido (md:px-5). */}
+                {!sinBarra && (
                 <header className="shrink-0 h-14 md:h-16 bg-background flex items-center justify-between px-3 md:px-5 z-50 relative gap-2">
                     {/* Mobile Hamburger */}
                     <IconButton
                         variant="ghost"
                         aria-label="Abrir menú"
-                        onClick={() => setMobileOpen(true)}
+                        onClick={() => setMenuMovil(true)}
                         icon={<Menu className="h-5 w-5" />}
                         className="md:hidden shrink-0"
                     />
@@ -149,6 +156,7 @@ export const MainLayout: React.FC = () => {
                         <div className={ocultarObraMovil || SIN_OBRA_EN_CELULAR.some(r => location.pathname.startsWith(r)) ? 'hidden md:contents' : 'contents'}><ObraSelector /></div>
                     </div>
                 </header>
+                )}
 
                 {/* Page Content — actual scroll container */}
                 <div className="flex-1 min-h-0 p-2 md:px-5 md:pt-2 pb-12 overflow-y-auto overflow-x-hidden relative flex flex-col">

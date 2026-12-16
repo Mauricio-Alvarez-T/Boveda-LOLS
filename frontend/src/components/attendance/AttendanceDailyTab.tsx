@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     CheckSquare, Users, CalendarDays, CalendarRange, ChevronDown,
@@ -22,14 +22,13 @@ import WorkerQuickView from '../workers/WorkerQuickView';
 import { cn } from '../../utils/cn';
 import { useObra } from '../../context/ObraContext';
 import { flagOff } from '../../utils/flags';
-import { useSetPageHeader } from '../../context/PageHeaderContext';
+import { useAbrirMenuMovil, useSetPageHeader } from '../../context/PageHeaderContext';
 import { useAuth } from '../../context/AuthContext';
 import { WorkerDocsContent } from './modals/WorkerDocsContent';
 import { BorrarAsistenciaModal } from './modals/BorrarAsistenciaModal';
 import { AvisoAsistenciaNoGuardada, type MotivoSinGuardar } from './modals/AvisoAsistenciaNoGuardada';
 import { estadoBotonGuardar } from './listaGuardada';
 import { barraGuardar } from './barraGuardar';
-import { plegarAlBajar } from './cabeceraFecha';
 import { AVISO_CORREGIR, AVISO_LISTA_BLOQUEADA, AVISO_SIN_CAMBIOS, islaGuardar, listaBloqueada } from './islaGuardar';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { RecordatorioListaOlvidada } from './RecordatorioListaOlvidada';
@@ -61,14 +60,21 @@ const horaCorta = (iso: string): string => {
 interface DailyTabProps {
     /** Si se pasa, muestra el ícono de Actividades sugeridas en la barra de búsqueda. */
     onGoActividades?: () => void;
+    /**
+     * En el celular la página va sin la barra de arriba (9A, Marcos 2026-12-15): la isla trae también el menú de
+     * secciones y los avisos de la campana, y la lista llega hasta el borde. Sin esto (tutorial de la Ayuda) la barra
+     * sigue ahí y la isla no los repite.
+     */
+    sinBarra?: boolean;
 }
 
-const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
+const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra = false }) => {
     const { selectedObra, obras, setSelectedObra } = useObra();
     // Picker propio de Asistencia: solo obras con participa_asistencia (mig 075).
     const obrasAsistencia = useMemo(() => obras.filter(o => !flagOff(o.participa_asistencia)), [obras]);
     const { hasPermission } = useAuth();
     const navigate = useNavigate();
+    const abrirMenu = useAbrirMenuMovil();
     const canTakeGlobal = hasPermission('asistencia.tomar.global');
     // Gate financiero: HE es insumo de pago. Sin este permiso se ocultan los
     // 3 inputs de horas extra (compact lg, compact md, expanded detail).
@@ -82,7 +88,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
         searchQuery, setSearchQuery, selectedEmpresaId, setSelectedEmpresaId,
         statusFilter, setStatusFilter, alertasFaltas, periodosMap,
         reportMonth, setReportMonth, reportYear, setReportYear, fetchAttendanceInfo,
-        summary, isSaturday, isSunday, registrosGuardados, listaGuardada, hayCambios,
+        summary, contadores, isSaturday, isSunday, registrosGuardados, listaGuardada, hayCambios,
         retomada, setRetomada, descartarCambios, borradorGuardado, cambiados, cambioEnTelefonoAt,
     } = attendanceData;
 
@@ -223,23 +229,6 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
         if (showSearchBox) setSearchQuery('');
         setShowSearchBox(!showSearchBox);
     }, [showSearchBox, setSearchQuery]);
-    // Celular (Marcos 2026-12-15): la fecha y los contadores parten en una sola línea y el selector se despliega al
-    // tocar la fecha. Se pliega con su flecha o al bajar la lista (cabeceraFecha.ts): un solo setState al cruzar el
-    // umbral, nunca uno por cuadro de scroll. Vive aquí, no en la cabecera: al cambiar de día la silueta la desmonta.
-    const [fechaAbierta, setFechaAbierta] = useState(false);
-    const listaRef = useRef<HTMLDivElement>(null);
-    const bajadaDesde = useRef(0);
-    const alternarFecha = () => {
-        bajadaDesde.current = listaRef.current?.scrollTop ?? 0;
-        setFechaAbierta(a => !a);
-    };
-    const alBajarLista = (e: React.UIEvent<HTMLDivElement>) => {
-        if (!fechaAbierta) return;
-        const { plegar, desde } = plegarAlBajar(bajadaDesde.current, e.currentTarget.scrollTop);
-        bajadaDesde.current = desde;
-        if (plegar) setFechaAbierta(false);
-    };
-
     // Isla de abajo del celular: deslizar para guardar → «Guardada · Corregir» + Enviar (barraGuardar.ts + islaGuardar.ts).
     const barra = barraGuardar({
         estado: estadoGuardar,
@@ -255,8 +244,12 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
         noLaboral,
         trabajadores: filteredWorkers.length,
     });
+    /** Sin estados el hook aún no pide los trabajadores (`loading` sigue en false): también es carga, no «sin trabajadores». */
+    const cargandoLista = loading || estados.length === 0;
     const isla = islaGuardar({
         barra,
+        cargando: cargandoLista,
+        sinTrabajadores: workers.length === 0,
         corrigiendo,
         puedeWhatsApp: !!selectedObra && hasPermission('asistencia.enviar_whatsapp'),
         listaGuardada,
@@ -264,8 +257,11 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
         noLaboral,
         horaGuardada,
     });
+    const hayFallo = isla.tipo === 'deslizar' && !!isla.fallo;
+    const hayFiltro = statusFilter !== null || selectedEmpresaId !== null;
     const guardarDesdeIsla = async () => {
         if (saving) return;
+        cerrarAvisoIsla();
         // Abrió «Corregir» y no cambió nada: se vuelve a bloquear sin guardar de nuevo (no cambia quién la guardó). Si
         // quedó un fallo a la vista, se guarda igual: así se va la franja de «no se pudo guardar».
         if (corrigiendo && estadoGuardar === 'guardada' && !falloGuardar) {
@@ -403,13 +399,9 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                 repeating={repeating}
                 isGlobal={isGlobalActive}
                 onBorrarAsistencia={() => setShowBorrar(true)}
-                reportMonth={reportMonth}
-                reportYear={reportYear}
-                setReportMonth={setReportMonth}
-                setReportYear={setReportYear}
             />
         );
-    }, [selectedObra, canTakeGlobal, pedirWhatsApp, handleExportExcel, toggleFeriado, handleSave, saving, saveStatus, loading, workers.length, permisoDelDia, feriadoActual, isSunday, isSaturday, selectedEmpresaId, setSelectedEmpresaId, availableEmpresas, repetirDiaAnterior, repeating, reportMonth, reportYear, setReportMonth, setReportYear]);
+    }, [selectedObra, canTakeGlobal, pedirWhatsApp, handleExportExcel, toggleFeriado, handleSave, saving, saveStatus, loading, workers.length, permisoDelDia, feriadoActual, isSunday, isSaturday, selectedEmpresaId, setSelectedEmpresaId, availableEmpresas, repetirDiaAnterior, repeating]);
 
     useSetPageHeader(headerTitle, headerActionsRef);
 
@@ -488,10 +480,14 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
         // Celular (propuesta A, 2026-12-04): la lista usa todo el alto (flex-1 en vez de una altura calculada, que no
         // contaba franjas como la de pruebas o las pestañas) y llega hasta el borde de abajo: `-mb-12` anula el `pb-12`
         // del contenedor de MainLayout (compartido, no se toca). En escritorio, igual que antes.
-        <div className="flex-1 min-h-0 -mb-12 md:mb-0 md:flex-none md:h-[calc(100dvh-120px)] flex flex-col gap-2 p-0 overflow-hidden w-full">
+        // Sin barra (9A, 2026-12-15) llega también hasta arriba y los costados: `-mt-2 -mx-2` anulan el `p-2`.
+        <div className={cn(
+            "relative flex-1 min-h-0 -mb-12 md:mb-0 md:flex-none md:h-[calc(100dvh-120px)] flex flex-col md:gap-2 p-0 overflow-hidden md:w-full",
+            sinBarra && "max-md:-mt-2 max-md:-mx-2"
+        )}>
             <AnimatePresence>
                 {showSearchBox && (
-                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="md:hidden space-y-2 overflow-hidden shrink-0">
+                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="md:hidden overflow-hidden shrink-0 px-2 pt-2">
                         <div className="relative group">
                             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-50" />
                             <input
@@ -513,16 +509,15 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                 )}
             </AnimatePresence>
 
-            {/* Sin estados el hook aún no pide los trabajadores (loading sigue en false): también es carga, no «sin trabajadores». */}
-            {loading || estados.length === 0 ? (
-                <SiluetaRegistroDiario date={date} horasExtra={verHorasExtra} conActividades={!!onGoActividades} fechaAbierta={fechaAbierta} />
+            {cargandoLista ? (
+                <SiluetaRegistroDiario date={date} horasExtra={verHorasExtra} conActividades={!!onGoActividades} />
             ) : workers.length === 0 ? (
-                <div className="bg-card rounded-2xl border border-border">
+                <div className="max-md:m-2 bg-card rounded-2xl border border-border">
                     <EmptyState icon={Users} title="No hay trabajadores asignados a esta obra." />
                 </div>
             ) : (
-                // Celular: a ras de borde (`-mx-2` anula el `p-2` de MainLayout), sin el marco de tarjeta.
-                <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative -mx-2 md:mx-0 md:bg-card md:border md:border-border md:rounded-3xl md:shadow-[var(--shadow-md)]">
+                // Celular: a ras de borde, sin el marco de tarjeta.
+                <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative md:bg-card md:border md:border-border md:rounded-3xl md:shadow-[var(--shadow-md)]">
 
                     <AttendanceSummaryRow
                         date={date}
@@ -535,14 +530,16 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                         searchQuery={searchQuery}
                         setSearchQuery={setSearchQuery}
                         onGoActividades={onGoActividades}
-                        fechaAbierta={fechaAbierta}
-                        onAlternarFecha={alternarFecha}
                     />
 
-                    <div ref={listaRef} onScroll={alBajarLista} className={cn(
+                    <div className={cn(
                         "flex-1 overflow-y-auto overscroll-contain custom-scrollbar bg-muted/80 p-2 md:p-4 flex flex-col gap-2 relative",
-                        // Celular: la isla flota sobre la lista; este espacio deja ver la última fila (y la franja de fallo).
-                        isla.tipo === 'deslizar' && isla.fallo ? "max-md:pb-[calc(11rem+env(safe-area-inset-bottom))]" : "max-md:pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
+                        // Celular: la isla flota sobre la lista; este espacio deja ver la última fila (y lo que salga sobre la
+                        // isla: la franja de fallo o la píldora del filtro).
+                        hayFallo && hayFiltro ? "max-md:pb-[calc(14.25rem+env(safe-area-inset-bottom))]"
+                            : hayFallo ? "max-md:pb-[calc(11rem+env(safe-area-inset-bottom))]"
+                                : hayFiltro ? "max-md:pb-[calc(9rem+env(safe-area-inset-bottom))]"
+                                    : "max-md:pb-[calc(5.75rem+env(safe-area-inset-bottom))]"
                     )}>
                         {/* Recordatorio al jefe de obra de las listas que se le olvidaron este mes (Marcos 2026-11-19). */}
                         {selectedObra && (
@@ -846,21 +843,48 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
                             <span>{filteredWorkers.length} {filteredWorkers.length === 1 ? 'trabajador' : 'trabajadores'}</span>
                         </div>
                     </div>
-
-                    <IslaGuardarMovil
-                        isla={isla}
-                        sinSenal={falloGuardar === 'sin_senal'}
-                        aviso={avisoIsla}
-                        onAviso={avisarIsla}
-                        onCerrarAviso={cerrarAvisoIsla}
-                        onGuardar={() => { void guardarDesdeIsla(); }}
-                        onCorregir={corregirLista}
-                        onWhatsApp={pedirWhatsApp}
-                        onBuscar={alternarBusqueda}
-                        buscando={showSearchBox}
-                        hayBusqueda={!!searchQuery}
-                    />
                 </div>
+            )}
+
+            {/* Fuera de la lista: sin barra arriba, la isla es la única forma de cambiar de día, de obra o de sección, así
+                que está también mientras carga y cuando la obra no tiene gente. Solo se monta en el celular (no con
+                `md:hidden`): trae los avisos de la campana, que en el computador ya pide la barra de arriba. */}
+            {esCelular && (
+                <IslaGuardarMovil
+                    isla={isla}
+                    sinSenal={falloGuardar === 'sin_senal'}
+                    aviso={avisoIsla}
+                    onAviso={avisarIsla}
+                    onCerrarAviso={cerrarAvisoIsla}
+                    onGuardar={() => { void guardarDesdeIsla(); }}
+                    onCorregir={corregirLista}
+                    onWhatsApp={pedirWhatsApp}
+                    onBuscar={alternarBusqueda}
+                    buscando={showSearchBox}
+                    hayBusqueda={!!searchQuery}
+                    conAvisos={sinBarra}
+                    menu={{
+                        date, setDate, navigateDate,
+                        cargando: cargandoLista,
+                        total: contadores.total,
+                        desglose: contadores.desglose,
+                        statusFilter,
+                        onStatusFilter: setStatusFilter,
+                        obraId: selectedObra?.id ?? null,
+                        obraNombre: selectedObra?.nombre ?? 'Todas las obras',
+                        obras: obrasAsistencia,
+                        onObra: id => setSelectedObra(obrasAsistencia.find(o => o.id === id) ?? null),
+                        empresaId: selectedEmpresaId,
+                        empresas: availableEmpresas,
+                        onEmpresa: setSelectedEmpresaId,
+                        onActividades: onGoActividades,
+                        onMenu: sinBarra ? abrirMenu : undefined,
+                        reporte: hasPermission('asistencia.exportar_excel') ? {
+                            mes: reportMonth, anio: reportYear, onMes: setReportMonth, onAnio: setReportYear,
+                            onExportar: () => handleExportExcel(false),
+                        } : null,
+                    }}
+                />
             )}
 
             <WorkerCalendarModal
