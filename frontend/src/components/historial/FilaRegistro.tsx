@@ -76,15 +76,16 @@ export const FilaRegistro: React.FC<Props> = React.memo(({ log, seleccionado, on
         <article
             data-registro={log.id}
             className={cn(
-                'group relative rounded-2xl border bg-card p-3 shadow-sm transition-[border-color,box-shadow,background-color] duration-150 sm:p-3.5',
+                'group relative rounded-2xl border bg-card p-3 shadow-sm transition-[border-color,box-shadow,background-color] duration-150',
                 seleccionado
                     ? 'border-brand-primary bg-brand-primary/5 shadow-md'
                     : 'border-border hover:border-brand-primary/40 hover:shadow-md',
             )}
         >
-            <div className="flex items-start gap-3">
-                <span aria-hidden className={cn('mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl', CLASES_ICONO[accion.tono])}>
-                    <Icono className="h-5 w-5" />
+            {/* Compacta (2026-12-16): la lista es para mirar rápido; el detalle completo va en el panel. */}
+            <div className="flex items-start gap-2.5">
+                <span aria-hidden className={cn('mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', CLASES_ICONO[accion.tono])}>
+                    <Icono className="h-4 w-4" />
                 </span>
 
                 <div className="min-w-0 flex-1">
@@ -106,10 +107,10 @@ export const FilaRegistro: React.FC<Props> = React.memo(({ log, seleccionado, on
                     </div>
 
                     {resumen && (
-                        <p className="mt-1 truncate text-label text-muted-foreground" title={resumen}>{resumen}</p>
+                        <p className="mt-0.5 truncate text-label text-muted-foreground" title={resumen}>{resumen}</p>
                     )}
 
-                    <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-caption">
+                    <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-caption">
                         {log.usuario_id ? (
                             <EnlaceFiltro onClick={() => onPersona(log.usuario_id!)} title={`Ver todo lo que hizo ${quien}`}>
                                 <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden />

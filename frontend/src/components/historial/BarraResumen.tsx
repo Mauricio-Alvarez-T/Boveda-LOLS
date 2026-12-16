@@ -18,6 +18,8 @@ interface Props {
     usuarioId: string;
     onBorrados: () => void;
     onPersona: (usuarioId: number) => void;
+    /** En la columna angosta de la lista (con panel de detalle): las cajas bajan de línea en vez de correrse de lado. */
+    compacta?: boolean;
 }
 
 const Cifra: React.FC<{ n: number | null; label: string; tono?: 'neutro' | 'critico' }> = ({ n, label, tono = 'neutro' }) => (
@@ -30,12 +32,15 @@ const Cifra: React.FC<{ n: number | null; label: string; tono?: 'neutro' | 'crit
     </span>
 );
 
-const caja = 'flex shrink-0 items-center gap-3 rounded-2xl bg-muted/60 px-4 py-2.5';
+const CAJA = 'flex shrink-0 items-center gap-3 rounded-2xl bg-muted/60 px-4 py-2.5';
+const CAJA_COMPACTA = 'flex shrink-0 items-center gap-2.5 rounded-2xl bg-muted/60 px-3 py-2';
 
-export const BarraResumen: React.FC<Props> = ({ resumen, cargando, periodo, soloBorrados, usuarioId, onBorrados, onPersona }) => {
+export const BarraResumen: React.FC<Props> = ({ resumen, cargando, periodo, soloBorrados, usuarioId, onBorrados, onPersona, compacta = false }) => {
     const n = (v: number | undefined) => (cargando || !resumen ? null : v ?? 0);
+    const caja = compacta ? CAJA_COMPACTA : CAJA;
     return (
-        <div className="flex shrink-0 items-stretch gap-2 overflow-x-auto border-b border-border px-3 py-3 scrollbar-none sm:px-4" aria-label={`Resumen · ${periodo}`}>
+        <div className={cn('flex shrink-0 items-stretch gap-2 border-b border-border px-3 py-3 sm:px-4',
+            compacta ? 'flex-wrap' : 'overflow-x-auto scrollbar-none')} aria-label={`Resumen · ${periodo}`}>
             <div className={caja}>
                 <Cifra n={n(resumen?.total)} label={periodo} />
             </div>
@@ -53,8 +58,8 @@ export const BarraResumen: React.FC<Props> = ({ resumen, cargando, periodo, solo
                 <Cifra n={n(resumen?.personas)} label={resumen?.personas === 1 ? 'Persona' : 'Personas'} />
             </div>
 
-            <div className={cn(caja, 'gap-2')}>
-                <span className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">Más activos</span>
+            <div className={cn(caja, 'gap-2', compacta && 'min-w-0 max-w-full overflow-x-auto scrollbar-none')}>
+                <span className="shrink-0 text-caption font-semibold uppercase tracking-wider text-muted-foreground">Más activos</span>
                 {cargando || !resumen ? (
                     <span className="flex gap-1.5" aria-hidden><Skeleton className="h-7 w-24 rounded-xl" /><Skeleton className="h-7 w-20 rounded-xl" /></span>
                 ) : resumen.top_usuarios.length === 0 ? (
