@@ -22,7 +22,7 @@ import WorkerQuickView from '../workers/WorkerQuickView';
 import { cn } from '../../utils/cn';
 import { useObra } from '../../context/ObraContext';
 import { flagOff } from '../../utils/flags';
-import { useAbrirMenuMovil, useSetPageHeader } from '../../context/PageHeaderContext';
+import { useSetPageHeader } from '../../context/PageHeaderContext';
 import { useAuth } from '../../context/AuthContext';
 import { WorkerDocsContent } from './modals/WorkerDocsContent';
 import { BorrarAsistenciaModal } from './modals/BorrarAsistenciaModal';
@@ -61,8 +61,8 @@ interface DailyTabProps {
     /** Si se pasa, muestra el ícono de Actividades sugeridas en la barra de búsqueda. */
     onGoActividades?: () => void;
     /**
-     * En el celular la página va sin la barra de arriba (9A, Marcos 2026-12-15): la isla trae también el menú de
-     * secciones y los avisos de la campana, y la lista llega hasta el borde. Sin esto (tutorial de la Ayuda) la barra
+     * En el celular la página va sin la barra de arriba (9A, Marcos 2026-12-15): la isla trae también los
+     * avisos de la campana, y la lista llega hasta el borde. Sin esto (tutorial de la Ayuda) la barra
      * sigue ahí y la isla no los repite.
      */
     sinBarra?: boolean;
@@ -74,7 +74,6 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra
     const obrasAsistencia = useMemo(() => obras.filter(o => !flagOff(o.participa_asistencia)), [obras]);
     const { hasPermission } = useAuth();
     const navigate = useNavigate();
-    const abrirMenu = useAbrirMenuMovil();
     const canTakeGlobal = hasPermission('asistencia.tomar.global');
     // Gate financiero: HE es insumo de pago. Sin este permiso se ocultan los
     // 3 inputs de horas extra (compact lg, compact md, expanded detail).
@@ -478,12 +477,12 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra
 
     return (
         // Celular (propuesta A, 2026-12-04): la lista usa todo el alto (flex-1 en vez de una altura calculada, que no
-        // contaba franjas como la de pruebas o las pestañas) y llega hasta el borde de abajo: `-mb-12` anula el `pb-12`
-        // del contenedor de MainLayout (compartido, no se toca). En tablet y escritorio también llena el
+        // contaba franjas como la de pruebas o las pestañas) y llega hasta el borde de abajo: el margen anula el aire de
+        // abajo del panel de MainLayout (`--fondo-panel`). En tablet y escritorio también llena el
         // alto que le den (la página baja hasta el borde con `hasta-abajo`; el tutorial de Ayuda le da el suyo).
         // Sin barra (9A, 2026-12-15) llega también hasta arriba y los costados: `-mt-2 -mx-2` anulan el `p-2`.
         <div className={cn(
-            "relative flex-1 min-h-0 -mb-12 md:mb-0 flex flex-col md:gap-2 p-0 overflow-hidden md:w-full",
+            "relative flex-1 min-h-0 -mb-[var(--fondo-panel)] md:mb-0 flex flex-col md:gap-2 p-0 overflow-hidden md:w-full",
             sinBarra && "max-md:-mt-2 max-md:-mx-2"
         )}>
             <AnimatePresence>
@@ -534,7 +533,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra
                     />
 
                     <div className={cn(
-                        "flex-1 overflow-y-auto overscroll-contain custom-scrollbar bg-muted/80 p-2 md:p-4 flex flex-col gap-2 relative",
+                        "flex-1 overflow-y-auto overscroll-contain custom-scrollbar bg-muted/80 p-2 md:p-4 flex flex-col gap-2 relative aire-barra",
                         // Celular: la isla flota sobre la lista; este espacio deja ver la última fila (y lo que salga sobre la
                         // isla: la franja de fallo o la píldora del filtro).
                         hayFallo && hayFiltro ? "max-md:pb-[calc(14.25rem+env(safe-area-inset-bottom))]"
@@ -879,7 +878,6 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra
                         empresas: availableEmpresas,
                         onEmpresa: setSelectedEmpresaId,
                         onActividades: onGoActividades,
-                        onMenu: sinBarra ? abrirMenu : undefined,
                         reporte: hasPermission('asistencia.exportar_excel') ? {
                             mes: reportMonth, anio: reportYear, onMes: setReportMonth, onAnio: setReportYear,
                             onExportar: () => handleExportExcel(false),

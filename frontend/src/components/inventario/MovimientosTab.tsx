@@ -85,6 +85,27 @@ const MovimientosTab: React.FC = () => {
         cargar(p);
     };
 
+    // Pie de la lista. En el celular va al final de ella: debajo quedaría tapado por la barra de secciones (diseno.md §9.22).
+    const pie = pagination && pagination.pages > 1 && (
+            <div className="flex items-center justify-between shrink-0 text-xs text-muted-foreground px-1 max-md:p-3">
+                <span>{pagination.total} movimientos · página {pagination.page} de {pagination.pages}</span>
+                <div className="flex gap-1">
+                    {/* eslint-disable-next-line no-restricted-syntax -- paginación */}
+                    <button
+                        disabled={page <= 1}
+                        onClick={() => irPagina(page - 1)}
+                        className="px-3 py-1.5 max-md:min-h-11 max-md:px-4 rounded-lg border border-border font-bold disabled:opacity-40 hover:bg-muted transition-all"
+                    >Anterior</button>
+                    {/* eslint-disable-next-line no-restricted-syntax -- paginación */}
+                    <button
+                        disabled={page >= pagination.pages}
+                        onClick={() => irPagina(page + 1)}
+                        className="px-3 py-1.5 max-md:min-h-11 max-md:px-4 rounded-lg border border-border font-bold disabled:opacity-40 hover:bg-muted transition-all"
+                    >Siguiente</button>
+                </div>
+            </div>
+        );
+
     return (
         <div className="flex flex-col flex-1 min-h-0 gap-3">
             {/* Barra de filtros. En el teléfono, grilla de 2: Tipo + Actualizar arriba, Desde + Hasta abajo (antes eran
@@ -129,7 +150,7 @@ const MovimientosTab: React.FC = () => {
             </div>
 
             {/* Contenido */}
-            <div className={cn('flex-1 min-h-0 overflow-auto custom-scrollbar bg-card border border-border rounded-2xl', aparece)}>
+            <div className={cn('flex-1 min-h-0 overflow-auto aire-barra custom-scrollbar bg-card border border-border rounded-2xl', aparece)}>
                 {loading && !esDesktop ? (
                     // Silueta de las tarjetas del teléfono (las mismas del detalle del ítem).
                     <Cargando que="los movimientos">
@@ -240,28 +261,11 @@ const MovimientosTab: React.FC = () => {
                         </tbody>
                     </table>
                 )}
+                {!esDesktop && pie}
             </div>
 
             {/* Paginación */}
-            {pagination && pagination.pages > 1 && (
-                <div className="flex items-center justify-between shrink-0 text-xs text-muted-foreground px-1">
-                    <span>{pagination.total} movimientos · página {pagination.page} de {pagination.pages}</span>
-                    <div className="flex gap-1">
-                        {/* eslint-disable-next-line no-restricted-syntax -- paginación */}
-                        <button
-                            disabled={page <= 1}
-                            onClick={() => irPagina(page - 1)}
-                            className="px-3 py-1.5 rounded-lg border border-border font-bold disabled:opacity-40 hover:bg-muted transition-all"
-                        >Anterior</button>
-                        {/* eslint-disable-next-line no-restricted-syntax -- paginación */}
-                        <button
-                            disabled={page >= pagination.pages}
-                            onClick={() => irPagina(page + 1)}
-                            className="px-3 py-1.5 rounded-lg border border-border font-bold disabled:opacity-40 hover:bg-muted transition-all"
-                        >Siguiente</button>
-                    </div>
-                </div>
-            )}
+            {esDesktop && pie}
         </div>
     );
 };

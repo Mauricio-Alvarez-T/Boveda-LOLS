@@ -137,7 +137,7 @@ const ObrasFinalizadasPage: React.FC = () => {
             </div>
 
             {/* Contenido scrolleable: obras finalizadas */}
-            <div className={cn('flex-1 min-h-0 overflow-y-auto space-y-6', aparece)}>
+            <div className={cn('flex-1 min-h-0 overflow-y-auto aire-barra space-y-6', aparece)}>
                 {loading ? (
                     <Cargando que="las obras finalizadas" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                         {[1, 2, 3, 4].map(i => <ObraSilueta key={i} conReactivar={canReactivar} />)}

@@ -15,7 +15,7 @@ const OPTIONS: { mode: ThemeMode; label: string; hint: string; Icon: React.Compo
  * y "seguir sistema". Usa tokens del design system, por lo que se adapta
  * solo a ambos modos.
  */
-export const ThemeToggle: React.FC<{ className?: string }> = ({ className }) => {
+export const ThemeToggle: React.FC<{ className?: string; /** Con el nombre al lado del ícono y alto de dedo («Mi cuenta» en el celular). */ conTexto?: boolean }> = ({ className, conTexto }) => {
     const { theme, setTheme } = useTheme();
 
     return (
@@ -40,13 +40,15 @@ export const ThemeToggle: React.FC<{ className?: string }> = ({ className }) => 
                         title={hint}
                         onClick={() => setTheme(mode)}
                         className={cn(
-                            'flex items-center justify-center h-8 w-8 rounded-lg transition-all duration-200',
+                            'flex items-center justify-center rounded-lg transition-all duration-200',
+                            conTexto ? 'h-11 flex-1 gap-1.5 text-sm font-semibold' : 'h-8 w-8',
                             active
                                 ? 'bg-card text-brand-primary shadow-sm'
                                 : 'text-muted-foreground hover:text-foreground'
                         )}
                     >
                         <Icon className="h-4 w-4" />
+                        {conTexto && label}
                     </button>
                 );
             })}

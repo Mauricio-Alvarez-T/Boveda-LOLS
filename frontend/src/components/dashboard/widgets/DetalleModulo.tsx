@@ -20,8 +20,8 @@ interface Props {
  * sumando. Una sola sección a la vez; al entrar no hay ninguna abierta.
  */
 export const DetalleModulo = forwardRef<HTMLElement, Props>(({ icon: Icon, titulo, descripcion, accion, children }, ref) => (
-    <section ref={ref} id={ID_DETALLE_INICIO} aria-label={`Detalle de ${titulo}`} className="scroll-mt-6 space-y-4">
-        {/* En el celular esta fila no va: el módulo en curso sube al centro del encabezado (ModuloEnCurso). */}
+    <section ref={ref} id={ID_DETALLE_INICIO} aria-label={`Detalle de ${titulo}`} className="scroll-mt-6 space-y-4 max-sm:scroll-mt-[4.75rem]">
+        {/* En el celular esta fila no va: el módulo en curso sube al encabezado (ModuloEnCurso). */}
         <div className="hidden flex-wrap items-end justify-between gap-3 border-b border-border pb-3 sm:flex">
             <div className="flex items-center gap-3 min-w-0">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">

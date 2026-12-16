@@ -184,7 +184,7 @@ export const AnalisisTrabajadores: React.FC<Props> = ({ obras, empresas, cargos,
 
     const Icono = UI[pestana].icono;
     return (
-        <div className="flex-1 min-h-0 overflow-y-auto">
+        <div className="flex-1 min-h-0 overflow-y-auto aire-barra">
             <div className="mx-auto flex max-w-7xl flex-col gap-5 pb-10">
                 <div className="flex max-w-full min-w-0 items-center self-start rounded-2xl bg-muted p-1">
                     <BarraPaginada fondo="muted">{p => (

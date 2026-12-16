@@ -112,12 +112,12 @@ El dueño eligió la **propuesta A** del lienzo «Pasar lista a pantalla complet
 siempre, pero la lista usa todo el teléfono y «Guardar» baja al pulgar. Solo celular (`< md`); el computador no cambia.
 
 - **A ras de borde y todo el alto:** sin el marco de tarjeta ni el pie «N trabajadores»; la columna es `flex-1` (antes
-  una altura calculada que no contaba la franja de pruebas ni las pestañas) y anula el `p-2 pb-12` de `MainLayout`
-  con márgenes negativos (el layout es compartido y no se toca). Desde 2026-12-16 la tablet y el computador también
+  una altura calculada que no contaba la franja de pruebas ni las pestañas) y anula el aire de `MainLayout`
+  con márgenes negativos (`-mb-[var(--fondo-panel)]`). Desde 2026-12-16 la tablet y el computador también
   llenan el alto hasta el borde, sin altura calculada (`docs/reglas/diseno.md` §8.16).
 - **Sin nada arriba: opción 9A «Menú y lupa primero»** (Marcos 2026-12-15, lienzo «La lista de Asistencia a pantalla
   completa»; pidió «la mayor cantidad de espacio vertical» y eliminar la barra de arriba, no esconderla ni achicarla). Al
-  pasar lista en el celular no están la barra de arriba (☰, campana, obra), ni las pestañas Asistencia/Actividades, ni la
+  pasar lista en el celular no están la barra de arriba (cuenta, campana, obra), ni las pestañas Asistencia/Actividades, ni la
   línea de fecha y contadores (duró un día: la fecha plegada del mismo 15-12). La primera tarjeta queda pegada al borde y
   todo lo demás vive en la isla de abajo. El computador y la tablet (≥ 768 px) no cambian.
   - **Cuándo va sin barra:** `asistenciaSinBarra` (`islaGuardar.ts`, con test): obra que pasa lista, o «Todas las obras»
@@ -126,14 +126,14 @@ siempre, pero la lista usa todo el teléfono y «Guardar» baja al pulgar. Solo 
   - **Actividades es una hoja que sube sobre la lista** (Marcos 2026-12-16; ver «En el celular» en Lista de trabajadores en
     actividades sugeridas).
   - `useSinBarraMovil` (`PageHeaderContext`) es del layout y sirve para otra página, con una condición: la página debe
-    ofrecer el menú (`useAbrirMenuMovil`), la obra y la campana por su cuenta. La barra no se esconde con CSS, se
+    ofrecer la obra y la campana por su cuenta (las secciones están en la barra de abajo, `diseno.md` §9.22). La barra no se esconde con CSS, se
     desmonta: si no, la campana preguntaría al servidor dos veces.
   - La isla está en **todos** los estados de la lista (cargando, sin trabajadores, día cerrado…): es la única salida.
 - **Menú de la isla** (`ui/MenuIslaMovil.tsx`, botón de los dos interruptores, como el «Centro de control» de Mac y
   iPhone): sube un panel con la **fecha** ‹ › (tope 30 días adelante), los **contadores** grandes (Total y por estado; al
   tocar uno la lista muestra solo esos y el panel se cierra; Total los muestra todos) y los azulejos **Obra**, **Actividades**,
-  **Avisos**, **Empresa**, **Reporte** (mes, año y «Exportar Excel») y **Menú** (secciones de Bóveda). Cada azulejo sale
-  según el permiso de siempre; Avisos, solo si hay. Se cierra al elegir, al tocar lo oscuro o con Escape; cambiar de día no
+  **Avisos**, **Empresa**, **Reporte** (mes, año y «Exportar Excel»). Las secciones ya no van aquí: están en la barra de abajo (2026-12-16). Cada
+  azulejo sale según el permiso de siempre; Avisos, solo si hay. Se cierra al elegir, al tocar lo oscuro o con Escape; cambiar de día no
   lo cierra, para ver los contadores del día nuevo.
   - El **número rojo** de la campana «Importante» va en el botón del menú (`useAvisosImportantes`, compartido con la
     campana de arriba; al Super Administrador se le va al abrir Avisos).
@@ -143,8 +143,8 @@ siempre, pero la lista usa todo el teléfono y «Guardar» baja al pulgar. Solo 
     parecería que falta gente. Un toque lo quita.
 - **Isla blanca de abajo** (Marcos 2026-12-15, vista 2 del lienzo «6 vistas para Guardar y WhatsApp»; reemplaza la
   barra de un botón del 04-12). `ui/IslaGuardarMovil.tsx`; lógica con test en `islaGuardar.ts` (los textos de fallo y
-  de día cerrado siguen saliendo de `barraGuardar.ts`). Flota sobre la lista (blanca, bordes redondos como los botones
-  de la app, sobre la barrita del iPhone con `env(safe-area-inset-bottom)`); la lista deja espacio abajo para que la
+  de día cerrado siguen saliendo de `barraGuardar.ts`). Flota sobre la lista y sobre la barra de secciones (blanca, bordes redondos como los
+  botones de la app); al bajar por la lista la barra se esconde y la isla ocupa su lugar, sobre la barrita del iPhone; la lista deja espacio abajo para que la
   última fila se vea. Pedidos: que un toque sin querer no guarde, que no se pueda mandar el WhatsApp de una lista sin
   guardar, poder corregir después de guardar. Desde la 9A el orden es **menú · lupa · riel · WhatsApp**.
   - **Segunda línea «Obra · Mar 15-12»** en el riel y en «Guardada»: es lo único que dice en reposo de qué obra y de qué

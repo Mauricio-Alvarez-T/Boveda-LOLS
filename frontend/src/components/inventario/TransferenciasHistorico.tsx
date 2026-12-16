@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { cn } from '../../utils/cn';
 import { useAparecer } from '../../hooks/useAparecer';
 import { Cargando } from '../ui/Skeleton';
@@ -46,6 +47,7 @@ interface Props {
 }
 
 const TransferenciasHistorico: React.FC<Props> = ({ canVerTodas, solicitantes, onOpenDetail }) => {
+    const esDesktop = useMediaQuery('(min-width: 768px)');
     // Estado y fetch 100% locales: usar useTransferencias clobbearía la lista master.
     const [rows, setRows] = useState<Transferencia[]>([]);
     const [total, setTotal] = useState(0);
@@ -109,6 +111,29 @@ const TransferenciasHistorico: React.FC<Props> = ({ canVerTodas, solicitantes, o
         setPage(p);
         cargar(p);
     };
+
+    // Pie de la lista. En el celular va al final de ella: debajo quedaría tapado por la barra de secciones (diseno.md §9.22).
+    const pie = total > 0 && (
+            <div className="flex items-center justify-between shrink-0 text-xs text-muted-foreground px-1 max-md:p-3">
+                <span>{total} {total === 1 ? 'solicitud' : 'solicitudes'} · página {page} de {pages}</span>
+                {pages > 1 && (
+                    <div className="flex gap-1">
+                        {/* eslint-disable-next-line no-restricted-syntax -- paginación */}
+                        <button
+                            disabled={page <= 1}
+                            onClick={() => irPagina(page - 1)}
+                            className="px-3 py-1.5 max-md:min-h-11 max-md:px-4 rounded-lg border border-border font-bold disabled:opacity-40 hover:bg-muted transition-all"
+                        >Anterior</button>
+                        {/* eslint-disable-next-line no-restricted-syntax -- paginación */}
+                        <button
+                            disabled={page >= pages}
+                            onClick={() => irPagina(page + 1)}
+                            className="px-3 py-1.5 max-md:min-h-11 max-md:px-4 rounded-lg border border-border font-bold disabled:opacity-40 hover:bg-muted transition-all"
+                        >Siguiente</button>
+                    </div>
+                )}
+            </div>
+        );
 
     return (
         <div className="flex flex-col flex-1 min-h-0 gap-3">
@@ -177,7 +202,7 @@ const TransferenciasHistorico: React.FC<Props> = ({ canVerTodas, solicitantes, o
             </div>
 
             {/* Tabla */}
-            <div className={cn('flex-1 min-h-0 overflow-auto custom-scrollbar bg-card border border-border rounded-2xl', aparece)}>
+            <div className={cn('flex-1 min-h-0 overflow-auto aire-barra custom-scrollbar bg-card border border-border rounded-2xl', aparece)}>
                 {loading ? (
                     // Silueta de la tabla: el encabezado verde de verdad y filas en gris. Mismo ancho mínimo que la tabla,
                     // pero recortada: en el teléfono no se corre de lado.
@@ -236,30 +261,11 @@ const TransferenciasHistorico: React.FC<Props> = ({ canVerTodas, solicitantes, o
                         </tbody>
                     </table>
                 )}
+                {!esDesktop && pie}
             </div>
 
             {/* Paginación (patrón MovimientosTab) */}
-            {total > 0 && (
-                <div className="flex items-center justify-between shrink-0 text-xs text-muted-foreground px-1">
-                    <span>{total} {total === 1 ? 'solicitud' : 'solicitudes'} · página {page} de {pages}</span>
-                    {pages > 1 && (
-                        <div className="flex gap-1">
-                            {/* eslint-disable-next-line no-restricted-syntax -- paginación */}
-                            <button
-                                disabled={page <= 1}
-                                onClick={() => irPagina(page - 1)}
-                                className="px-3 py-1.5 rounded-lg border border-border font-bold disabled:opacity-40 hover:bg-muted transition-all"
-                            >Anterior</button>
-                            {/* eslint-disable-next-line no-restricted-syntax -- paginación */}
-                            <button
-                                disabled={page >= pages}
-                                onClick={() => irPagina(page + 1)}
-                                className="px-3 py-1.5 rounded-lg border border-border font-bold disabled:opacity-40 hover:bg-muted transition-all"
-                            >Siguiente</button>
-                        </div>
-                    )}
-                </div>
-            )}
+            {esDesktop && pie}
         </div>
     );
 };

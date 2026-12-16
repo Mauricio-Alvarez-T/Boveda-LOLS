@@ -300,7 +300,7 @@ const DiscrepanciaDetail: React.FC<Props> = ({
             </div>
 
             {/* Scrollable body */}
-            <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-3">
+            <div className="flex-1 min-h-0 overflow-y-auto aire-barra pr-1 space-y-3">
 
                 {/* Summary card — superficie neutra (DS regla 1); los nombres parten línea, nunca «…». */}
                 <div className="rounded-2xl border border-border bg-card p-4">

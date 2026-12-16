@@ -220,10 +220,12 @@ export const IslaGuardarMovil: React.FC<IslaGuardarMovilProps> = ({
                 // Oscurece toda la pantalla (también la franja de pruebas) y cierra al tocarla. Sin desenfoque: en un
                 // Android viejo el `backdrop-blur` sobre la lista se traba.
                 <motion.div key="velo" aria-hidden onClick={cerrarMenu} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                    transition={{ duration: 0.18 }} className="fixed inset-0 z-[19] touch-none bg-black/60 md:hidden" />
+                    transition={{ duration: 0.18 }} className="fixed inset-0 z-[51] touch-none bg-black/60 md:hidden" />
             )}
         </AnimatePresence>
-        <div className="pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex flex-col items-stretch gap-2 md:hidden">
+        {/* Flota sobre la barra de abajo y baja con ella cuando se esconde (`baja-con-barra`, index.css). Con su menú abierto
+            queda, junto con lo oscuro, por encima de la barra. */}
+        <div className={cn('baja-con-barra pointer-events-none absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom),calc(var(--alto-barra)+0.5rem))] flex flex-col items-stretch gap-2 md:hidden', abierto ? 'z-[52]' : 'z-20')}>
             {/* Un aviso a la vez: el nuevo espera que el anterior se vaya (si no, se apilan un instante). */}
             <AnimatePresence mode="wait">
                 {aviso && (

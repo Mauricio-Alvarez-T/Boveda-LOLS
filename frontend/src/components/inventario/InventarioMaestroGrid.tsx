@@ -341,7 +341,7 @@ const InventarioMaestroGrid: React.FC<Props> = ({ hasEditPermission }) => {
             {/* ══════════════════════════════════════════════
                 ── CONTENT AREA ──
                ══════════════════════════════════════════════ */}
-            <div className={cn('flex-1 min-h-0 overflow-auto', aparece)}>
+            <div className={cn('flex-1 min-h-0 overflow-auto aire-barra', aparece)}>
                 {loading && viewMode === 'cards' ? (
                     // Silueta de la vista Cards: una categoría y sus tarjetas (foto, etiquetas, nombre, stock).
                     <Cargando que="los ítems" className="pb-4">
@@ -566,7 +566,7 @@ const InventarioMaestroGrid: React.FC<Props> = ({ hasEditPermission }) => {
 
             {/* ── Dirty indicator footer ── */}
             {dirtyCount > 0 && (
-                <p className="text-caption text-amber-700 dark:text-amber-400 shrink-0">
+                <p className="max-md:hidden text-caption text-amber-700 dark:text-amber-400 shrink-0">
                     Hay {dirtyCount} fila(s) con cambios sin guardar. <kbd className="px-1 py-0.5 bg-amber-100 border border-amber-300 dark:bg-amber-500/15 dark:border-amber-700 rounded text-caption">Ctrl/⌘+S</kbd> para guardar todo.
                 </p>
             )}

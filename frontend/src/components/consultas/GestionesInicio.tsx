@@ -124,7 +124,7 @@ export const GestionesInicio: React.FC<Props> = ({ permisos, hasPermission, soli
         : 'grid grid-cols-1 gap-4 md:grid-cols-2';
 
     return (
-        <div className="flex-1 min-h-0 overflow-y-auto">
+        <div className="flex-1 min-h-0 overflow-y-auto aire-barra">
             <div className="mx-auto flex max-w-6xl flex-col gap-6 pb-6">
                 <header className="pt-1">
                     <p className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">{fechaLarga()}</p>

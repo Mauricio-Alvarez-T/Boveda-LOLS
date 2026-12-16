@@ -60,7 +60,7 @@ const DiscrepanciasList: React.FC<Props> = ({
             </div>
 
             {/* Card list */}
-            <div className="flex-1 min-h-0 overflow-y-auto space-y-2">
+            <div className="flex-1 min-h-0 overflow-y-auto aire-barra space-y-2">
                 {loading ? (
                     // Silueta de las tarjetas: código y fecha, ruta y los dos recuadros (Ítems / Diferencia).
                     <Cargando que="las diferencias" className="space-y-2">

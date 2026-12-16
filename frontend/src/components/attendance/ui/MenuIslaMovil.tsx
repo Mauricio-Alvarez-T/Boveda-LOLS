@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Bell, Building2, Calendar, ChevronLeft, ChevronRight, ClipboardList, FileDown, HardHat, Menu } from 'lucide-react';
+import { Bell, Building2, Calendar, ChevronLeft, ChevronRight, ClipboardList, FileDown, HardHat } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { NumeroRodante } from '../../ui/NumeroRodante';
@@ -40,8 +40,6 @@ export interface DatosMenuIsla {
     onEmpresa: (id: number | null) => void;
     /** Pestaña «Actividades»; sin permiso (o sin obra) no está. */
     onActividades?: () => void;
-    /** Menú lateral con las secciones de Bóveda; en el tutorial de la Ayuda no está (ahí sigue la barra de arriba). */
-    onMenu?: () => void;
     /** Reporte mensual en Excel; sin permiso no está. */
     reporte: {
         mes: string;
@@ -116,7 +114,7 @@ const CabeceraVista: React.FC<{ titulo: string; onVolver: () => void; children?:
 
 /**
  * Panel que sube desde la isla de «Pasar lista» en el celular: la fecha, los contadores (que filtran), y los azulejos
- * Obra, Actividades, Avisos, Empresa, Reporte y Menú. Reemplaza la barra de arriba y la cabecera de la lista. Va detrás
+ * Obra, Actividades, Avisos, Empresa y Reporte (las secciones de Bóveda están en la barra de abajo). Reemplaza la barra de arriba y la cabecera de la lista. Va detrás
  * de la isla (por eso el espacio de abajo) y se cierra al elegir algo, al tocar lo oscuro o con Escape.
  */
 export const MenuIslaMovil: React.FC<MenuIslaMovilProps> = ({ id, datos: d, avisos, onYaEmpezo, onCerrar }) => {
@@ -130,7 +128,7 @@ export const MenuIslaMovil: React.FC<MenuIslaMovilProps> = ({ id, datos: d, avis
     // Si el último aviso se resuelve con la lista de avisos abierta, se vuelve al menú.
     const vistaReal = vista === 'avisos' && avisos.n === 0 ? 'inicio' : vista;
     // Con un número impar de azulejos (según los permisos), la obra ocupa la fila entera: no queda un hueco.
-    const azulejos = 2 + [d.onActividades, avisos.n > 0, d.reporte, d.onMenu].filter(Boolean).length;
+    const azulejos = 2 + [d.onActividades, avisos.n > 0, d.reporte].filter(Boolean).length;
     const empresa = d.empresas.find(e => e.id === d.empresaId)?.nombre;
 
     return (
@@ -211,12 +209,6 @@ export const MenuIslaMovil: React.FC<MenuIslaMovilProps> = ({ id, datos: d, avis
                             // eslint-disable-next-line no-restricted-syntax -- azulejo del menú (ícono + dos líneas). El tutorial «Reporte Mensual» lo busca por esta etiqueta.
                             <button type="button" aria-label="Reporte Mensual en Excel" onClick={() => setVista('reporte')} className={CLASE_AZULEJO}>
                                 <ContenidoAzulejo icono={FileDown} titulo="Reporte" detalle="Excel del mes" />
-                            </button>
-                        )}
-                        {d.onMenu && (
-                            // eslint-disable-next-line no-restricted-syntax -- azulejo del menú (ícono + dos líneas)
-                            <button type="button" aria-label="Abrir menú" onClick={y(d.onMenu)} className={CLASE_AZULEJO}>
-                                <ContenidoAzulejo icono={Menu} titulo="Menú" detalle="Secciones" />
                             </button>
                         )}
                     </div>

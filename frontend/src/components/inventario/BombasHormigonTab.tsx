@@ -383,7 +383,7 @@ const BombasHormigonTab: React.FC<Props> = ({ canCreate, canEdit = false, canDel
             </div>
 
             {/* List */}
-            <div className="flex-1 min-h-0 overflow-y-auto">
+            <div className="flex-1 min-h-0 overflow-y-auto aire-barra">
                 {loading ? (
                     // Silueta de la lista de meses (la vista de entrada).
                     <Cargando que="los bombeos" className="space-y-2">

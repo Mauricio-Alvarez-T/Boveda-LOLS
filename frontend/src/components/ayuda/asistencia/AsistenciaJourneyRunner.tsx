@@ -176,9 +176,10 @@ export const AsistenciaJourneyRunner: React.FC<{
                 );
             case 'diaria':
             default:
-                // En tablet y escritorio la pantalla llena el alto que le den: aquí, uno fijo.
+                // En tablet y escritorio la pantalla llena el alto que le den: aquí, uno fijo. En el celular la demostración va
+                // dentro de una tarjeta, no pegada al borde: su isla no tiene una barra debajo (variables de index.css).
                 return (
-                    <div className="max-md:contents md:flex md:h-[calc(100dvh-120px)] md:flex-col">
+                    <div className="[--alto-barra:0px] [--baja-barra:0px] [--fondo-panel:3rem] max-md:contents md:flex md:h-[calc(100dvh-120px)] md:flex-col">
                         <AttendanceDailyTab onGoActividades={() => { /* sin navegación en el demo */ }} />
                     </div>
                 );

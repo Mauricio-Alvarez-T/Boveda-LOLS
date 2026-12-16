@@ -217,7 +217,7 @@ const StockUbicacionTable: React.FC<Props> = ({ data, canEdit, isBodega = false,
                         </p>
                     </div>
                 ) : (
-                    <div className="flex-1 min-h-0 overflow-y-auto space-y-3 pb-4">
+                    <div className="flex-1 min-h-0 overflow-y-auto aire-barra space-y-3 pb-4">
                         {categorias.map(cat => {
                             const catExpanded = expandedCats.has(cat.id);
                             return (

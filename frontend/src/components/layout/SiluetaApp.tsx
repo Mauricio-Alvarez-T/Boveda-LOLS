@@ -40,6 +40,15 @@ export const SiluetaApp: React.FC = () => (
                 <Skeleton className="mb-5 h-8 w-56 max-w-full" />
                 <SkeletonTarjetas />
             </div>
+            {/* Celular: la barra de secciones (§9.22), con su mismo alto. */}
+            <div className="flex shrink-0 border-t border-border bg-card px-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 md:hidden">
+                {[40, 48, 52, 48, 32].map((w, i) => (
+                    <div key={i} className="flex h-[3.75rem] flex-1 flex-col items-center justify-center gap-1.5">
+                        <Skeleton className="h-6 w-6" />
+                        <Skeleton className="h-2.5" style={{ width: w }} />
+                    </div>
+                ))}
+            </div>
         </main>
     </Cargando>
 );

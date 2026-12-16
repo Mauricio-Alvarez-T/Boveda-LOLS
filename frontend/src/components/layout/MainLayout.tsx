@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useLayoutEffect, useState } from 'react';
+import React, { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { ObraSelector } from './ObraSelector';
@@ -7,12 +7,15 @@ import { AvisoSinListaAlEntrar } from '../dashboard/AvisoSinListaAlEntrar';
 import { CampanaImportante } from './CampanaImportante';
 import { AvisoSoporte } from '../soporte/AvisoSoporte';
 import { ActivarAvisos } from './ActivarAvisos';
-import { IconButton } from '../ui/IconButton';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { EntornoBanner } from './EntornoBanner';
 import { FranjaVerComo } from './FranjaVerComo';
-import { Menu, Smartphone } from 'lucide-react';
-import { usePageHeader, useSetMenuMovil } from '../../context/PageHeaderContext';
+import { HojaCuenta } from './HojaCuenta';
+import { NavegacionMovil } from './NavegacionMovil';
+import { estaEnTodo, NOMBRE_BARRA, seccionDeRuta } from './puestosBarra';
+import { useMenuPrincipal } from './useMenuPrincipal';
+import { Smartphone } from 'lucide-react';
+import { usePageHeader } from '../../context/PageHeaderContext';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useAuth } from '../../context/AuthContext';
 import { cn } from '../../utils/cn';
@@ -29,14 +32,22 @@ const SIN_OBRA_EN_CELULAR = ['/configuracion', '/ideas', '/ayuda', '/costos', '/
 
 export const MainLayout: React.FC = () => {
     const [isCollapsed, setIsCollapsed] = useState(false);
-    const { title, actions, centroMovil, ocultarObraMovil, sinBarraMovil, menuMovil } = usePageHeader();
-    const setMenuMovil = useSetMenuMovil();
+    const { title, actions, centroMovil, ocultarObraMovil, sinBarraMovil } = usePageHeader();
     // Asistencia en el celular va sin barra (9A, Marcos 2026-12-15): sus botones están en la isla de abajo. No se
     // esconde con CSS: la campana quedaría montada dos veces (acá y en la isla), preguntando al servidor por partida doble.
     const esCelular = useMediaQuery('(max-width: 767.98px)');
-    const sinBarra = sinBarraMovil && esCelular;
     const { user, verComo } = useAuth();
     const location = useLocation();
+    // Celular: «Todo» (todas las secciones) va encima de la página, que sigue abajo tal como estaba (diseno.md §9.22).
+    const todo = esCelular && estaEnTodo(location.state);
+    const sinBarra = sinBarraMovil && esCelular && !todo;
+    const secciones = useMenuPrincipal();
+    const seccion = seccionDeRuta(secciones, location.pathname);
+    // Con botones de la página al lado va el nombre corto («Ideas»): el largo quedaría cortado.
+    const tituloMovil = (actions && seccion && NOMBRE_BARRA[seccion.clave]) ?? seccion?.label;
+    /** «Mi cuenta» abierta: guarda el paso del historial en que se abrió, así el botón Atrás no la deja sobre otra pantalla. */
+    const [cuenta, setCuenta] = useState<string | null>(null);
+    const contenido = useRef<HTMLDivElement>(null);
     const navigate = useNavigate();
 
     // La app se cerró con «Nueva solicitud» en pantalla (el sistema la cerró, se apagó el teléfono, una recarga): al
@@ -101,8 +112,6 @@ export const MainLayout: React.FC = () => {
             <Sidebar
                 isCollapsed={isCollapsed}
                 setIsCollapsed={setIsCollapsed}
-                mobileOpen={menuMovil}
-                setMobileOpen={setMenuMovil}
             />
 
             {/* Main Content Area */}
@@ -122,32 +131,42 @@ export const MainLayout: React.FC = () => {
                     lienzo): mismo fondo que la página, sin borde ni sombra, alineado con el contenido (md:px-5). */}
                 {!sinBarra && (
                 <header className="shrink-0 h-14 md:h-16 bg-background flex items-center justify-between px-3 md:px-5 z-50 relative gap-2">
-                    {/* Mobile Hamburger */}
-                    <IconButton
-                        variant="ghost"
-                        aria-label="Abrir menú"
-                        onClick={() => setMenuMovil(true)}
-                        icon={<Menu className="h-5 w-5" />}
-                        className="md:hidden shrink-0"
-                    />
+                    {/* Celular: la inicial de la persona abre «Mi cuenta» (tema y salida). Las secciones están en la barra de abajo. */}
+                    {/* eslint-disable-next-line no-restricted-syntax -- inicial redonda de 36 px con área de dedo de 44 */}
+                    <button type="button" onClick={() => setCuenta(location.key)} aria-label="Mi cuenta" aria-haspopup="dialog"
+                        className="-ml-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40 md:hidden">
+                        <span aria-hidden className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-primary text-sm font-semibold text-white">
+                            {user?.nombre?.charAt(0)?.toUpperCase() ?? 'U'}
+                        </span>
+                    </button>
 
                     {/* Page Title — hidden on mobile */}
                     <div className="hidden md:flex flex-1 min-w-0 items-center overflow-hidden">
                         {title}
                     </div>
-                    {/* Centro en el celular: lo que ponga la página (el Inicio, su módulo en curso); si no, espacio. */}
-                    <div className="flex min-w-0 flex-1 justify-center md:hidden">{centroMovil}</div>
+                    {/* En el celular: lo que ponga la página (el Inicio, su módulo en curso); si no, el nombre de la sección. */}
+                    <div className="flex min-w-0 flex-1 items-center md:hidden">
+                        {(!todo && centroMovil) || (
+                            // Una sola línea que se parte: si el nombre no cabe entero (Inventario lleva más botones) baja a la
+                            // línea que no se ve, en vez de quedar cortado. La barra de abajo ya dice dónde se está.
+                            <span className="flex h-7 min-w-0 flex-1 flex-wrap overflow-hidden">
+                                <span className="h-7 w-px" />
+                                <span className={cn('whitespace-nowrap font-bold leading-7 tracking-tight text-foreground', actions && !todo ? 'text-lg' : 'text-title-sm')}>{todo ? 'Todo' : tituloMovil}</span>
+                            </span>
+                        )}
+                    </div>
 
                     <div className="flex items-center justify-end gap-1.5 md:gap-3 min-w-0">
                         {/* Page Actions Injected */}
-                        {actions && (
+                        {actions && !todo && (
                             <div className="flex items-center gap-1 md:gap-2 mr-1 md:mr-2 shrink-0">
                                 {actions}
                             </div>
                         )}
 
-                        {/* «Importante» para RR.HH.: obras que no pasaron la lista (2026-11-18). Solo si hay alguna. */}
-                        <CampanaImportante />
+                        {/* «Importante» para RR.HH.: obras que no pasaron la lista (2026-11-18). Solo si hay alguna. Con «Todo» sobre
+                            Asistencia no va: la de la isla sigue montada debajo. */}
+                        {!(todo && sinBarraMovil) && <CampanaImportante />}
 
                         {/* Usuario (nombre en el header) */}
                         {user && (
@@ -161,20 +180,23 @@ export const MainLayout: React.FC = () => {
 
                         <div className="hidden md:block h-6 w-px bg-border mx-1" />
                         {/* Una página que no depende de la obra lo oculta en el celular (lista de arriba o useSetCentroMovil). */}
-                        <div className={ocultarObraMovil || SIN_OBRA_EN_CELULAR.some(r => location.pathname.startsWith(r)) ? 'hidden md:contents' : 'contents'}><ObraSelector /></div>
+                        <div className={!todo && (ocultarObraMovil || SIN_OBRA_EN_CELULAR.some(r => location.pathname.startsWith(r))) ? 'hidden md:contents' : 'contents'}><ObraSelector /></div>
                     </div>
                 </header>
                 )}
 
-                {/* Page Content — actual scroll container */}
-                <div className="flex-1 min-h-0 p-2 md:px-5 md:pt-2 pb-12 overflow-y-auto overflow-x-hidden relative flex flex-col">
+                <div className="relative flex min-h-0 flex-1 flex-col">
+                {/* Page Content — actual scroll container. El aire para el final de la página es el `pb-12`; en el
+                    celular lo pone `fondo-panel` (index.css), que suma el alto de la barra de abajo. Con «Todo» encima la
+                    sección sigue montada (Atrás la devuelve donde estaba) pero no se ve ni se puede tocar. */}
+                <div ref={contenido} inert={todo} className={cn(todo && 'isolate invisible', 'flex-1 min-h-0 p-2 md:px-5 md:pt-2 pb-12 max-md:pb-0 overflow-y-auto overflow-x-hidden relative flex flex-col')}>
                     {/* Cambio de sección (dueño 2026-10-22): «no me gusta que salga una animación de carga entremedio de
                         un click… da a entender que la web es lenta», y después, en Chrome, «un ligero parpadeo»: la
                         página nueva entra EN SECO, sin fundido (el fundido de toda la página arrancaba en blanco). Su
                         código ya está precargado (`precargarSecciones`); si aún no llegó, el Suspense de acá no muestra
                         nada (menú y encabezado siguen) en vez del círculo a pantalla completa de App. Cada sección pinta
                         su contorno quieto y, si los datos llegan después, aparecen con un fundido (hooks/useAparecer). */}
-                    <div key={location.pathname} className="bg-transparent flex-1 flex flex-col min-h-0">
+                    <div key={location.pathname} className="fondo-panel bg-transparent flex-1 flex flex-col min-h-0">
                         <ErrorBoundary resetKey={location.pathname}>
                             <Suspense fallback={null}>
                                 <Outlet />
@@ -182,8 +204,12 @@ export const MainLayout: React.FC = () => {
                         </ErrorBoundary>
                     </div>
                 </div>
+                {/* Celular: «Su barra» y «Todo». No se esconde con CSS: en el computador no se monta. */}
+                {esCelular && <NavegacionMovil items={secciones} caja={contenido} />}
+                </div>
             </main>
             </div>
+            {esCelular && <HojaCuenta abierta={cuenta === location.key} onCerrar={() => setCuenta(null)} />}
         </div>
     );
 };

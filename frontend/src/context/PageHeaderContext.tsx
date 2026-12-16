@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useState, useEffect, useLayoutEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useLayoutEffect } from 'react';
 import type { ReactNode } from 'react';
 
 export interface NotificationState {
@@ -16,8 +16,6 @@ interface PageHeaderState {
     ocultarObraMovil: boolean;
     /** true = en el celular la página no lleva barra de arriba: trae sus botones en otra parte (la isla de Asistencia). */
     sinBarraMovil: boolean;
-    /** Menú lateral del celular abierto (lo abre la ☰ de la barra o el botón «Menú» de la isla de Asistencia). */
-    menuMovil: boolean;
 }
 
 interface PageHeaderDispatch {
@@ -27,7 +25,6 @@ interface PageHeaderDispatch {
     setCentroMovil: (contenido: ReactNode) => void;
     setOcultarObraMovil: (ocultar: boolean) => void;
     setSinBarraMovil: (sinBarra: boolean) => void;
-    setMenuMovil: (abierto: boolean) => void;
 }
 
 const PageHeaderStateContext = createContext<PageHeaderState | undefined>(undefined);
@@ -40,13 +37,12 @@ export const PageHeaderProvider: React.FC<{ children: ReactNode }> = ({ children
     const [centroMovil, setCentroMovil] = useState<ReactNode>(null);
     const [ocultarObraMovil, setOcultarObraMovil] = useState(false);
     const [sinBarraMovil, setSinBarraMovil] = useState(false);
-    const [menuMovil, setMenuMovil] = useState(false);
 
     const dispatch = React.useMemo(() => ({
-        setTitle, setActions, setNotifications, setCentroMovil, setOcultarObraMovil, setSinBarraMovil, setMenuMovil,
+        setTitle, setActions, setNotifications, setCentroMovil, setOcultarObraMovil, setSinBarraMovil,
     }), []);
-    const state = React.useMemo(() => ({ title, actions, notifications, centroMovil, ocultarObraMovil, sinBarraMovil, menuMovil }),
-        [title, actions, notifications, centroMovil, ocultarObraMovil, sinBarraMovil, menuMovil]);
+    const state = React.useMemo(() => ({ title, actions, notifications, centroMovil, ocultarObraMovil, sinBarraMovil }),
+        [title, actions, notifications, centroMovil, ocultarObraMovil, sinBarraMovil]);
 
     return (
         <PageHeaderDispatchContext.Provider value={dispatch}>
@@ -106,7 +102,7 @@ export const useSetCentroMovil = (contenido: ReactNode, { ocultarObra = false }:
 /**
  * En el celular, la página va SIN la barra de arriba mientras `sinBarra` sea true (Asistencia, opción 9A del lienzo de
  * Marcos 2026-12-15: «la mayor cantidad de espacio vertical»). Quien la use tiene que ofrecer en otra parte lo que había
- * en la barra —menú, obra, campana— o la persona queda sin salida. Antes de pintar (layout effect): sin esto la barra se
+ * en la barra (obra, campana); las secciones están en la barra de abajo (§9.22). Antes de pintar (layout effect): sin esto la barra se
  * vería un instante al entrar. Se repone sola al salir de la página.
  */
 export const useSinBarraMovil = (sinBarra: boolean) => {
@@ -118,22 +114,4 @@ export const useSinBarraMovil = (sinBarra: boolean) => {
         dispatch.setSinBarraMovil(sinBarra);
         return () => dispatch.setSinBarraMovil(false);
     }, [sinBarra, dispatch]);
-};
-
-/** Abre el menú lateral del celular desde una página (la que va sin barra no tiene la ☰). */
-export const useAbrirMenuMovil = () => {
-    const dispatch = useContext(PageHeaderDispatchContext);
-    if (dispatch === undefined) {
-        throw new Error('useAbrirMenuMovil must be used within a PageHeaderProvider');
-    }
-    return useCallback(() => dispatch.setMenuMovil(true), [dispatch]);
-};
-
-/** Para el layout: abrir y cerrar el menú lateral del celular. */
-export const useSetMenuMovil = () => {
-    const dispatch = useContext(PageHeaderDispatchContext);
-    if (dispatch === undefined) {
-        throw new Error('useSetMenuMovil must be used within a PageHeaderProvider');
-    }
-    return dispatch.setMenuMovil;
 };

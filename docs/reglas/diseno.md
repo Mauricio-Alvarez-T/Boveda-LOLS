@@ -364,8 +364,8 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
     (mínimo para el dedo) y a 36 px en el computador y, si aún no caben, la lista se desliza. Mientras quede algo
     escondido se ve un difuminado con una flechita hacia abajo sobre el pie (`useBordesScroll(…, 'y')`). En el
     computador primero cede el logo (84 → 64 px) y, si todo cabe, nada cambia de lugar; plegado va sin barra de
-    desplazamiento. Al agregar una sección al menú se prueba con todas a la vista: 360×640, 360×740 y 390×784 en el
-    celular; 1366×650 y 1536×730 en el computador, abierto y plegado.
+    desplazamiento. Al agregar una sección al menú se prueba con todas a la vista: 1366×650 y 1536×730,
+    abierto y plegado. (Desde el mismo 2026-12-16 el menú lateral es solo de tablet y computador; el celular, §9.22.)
 16. **La app va pegada a la pantalla y nada deja una franja vacía abajo (Marcos 2026-12-16: «saca esa franja blanca… que no
     se vea en ningún formato»).** Con la sesión abierta, `MainLayout` pone `app-fija` en `<html>`: el `body` queda `fixed
     inset-0` (`index.css`) y solo se mueven los paneles de adentro. En su Android la página entera se corría 57 px (lo que
@@ -373,9 +373,10 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
     botones a media altura. Se fija el `body` y no la caja de la app para no crear una capa nueva: las ventanas cuelgan del
     `body` y conservan su orden. El login no la lleva.
     - **Pantallas de alto fijo** (la lista se mueve por dentro: Asistencia, Gestiones, Inventario, Vehículos, Obras
-      finalizadas, Configuración, Historial): raíz con `flex-1 min-h-0 hasta-abajo`. `hasta-abajo` se come el `pb-12` del panel de
-      `MainLayout` y deja 8 px, lo mismo que arriba. **Nunca** `h-[calc(100dvh-…)]` en la raíz: no cuenta las franjas de
-      arriba. Las que se mueven enteras (Inicio, Soporte, Ideas…) no la llevan: ahí el `pb-12` es aire al final.
+      finalizadas, Configuración, Historial): raíz con `flex-1 min-h-0 hasta-abajo`. `hasta-abajo` se come el aire de abajo del panel de
+      `MainLayout` (`--fondo-panel`: 3 rem en el computador; en el celular, la barra de secciones + 1 rem, §9.22) y deja 8 px,
+      lo mismo que arriba. En el celular la lista de adentro lleva además `aire-barra`. **Nunca** `h-[calc(100dvh-…)]` en la raíz: no cuenta las franjas de
+      arriba. Las que se mueven enteras (Inicio, Soporte, Ideas…) no la llevan: ahí ese aire queda al final.
     - **Para probarlo en el PC** (no hay barra de direcciones que se esconda): alargar la página a la fuerza
       (`document.documentElement.style.minHeight = 'calc(100dvh + 57px)'`), `scrollTo(0, 57)` y ver que la app no se mueve.
 
@@ -474,7 +475,7 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
    **También en el computador, la barra de secciones de Inventario** (2026-10-22: se cortaba cerca de 1300 px);
    el selector de bodega virtual queda fijo a su derecha, fuera de las páginas.
    `BordeScroll` queda para chips cortos que no son opciones a elegir (resumen de Asistencia).
-   El hook también mide listas que bajan (`eje = 'y'`, 2026-12-16): el menú (§8.15).
+   El hook también mide listas que bajan (`eje = 'y'`, 2026-12-16): el menú (§8.15) y «Todo» (§9.22).
 7. **Wizards:** el conector se llena con `scale-x` desde `origin-left` en 200 ms (al volver se vacía
    hacia la izquierda; nunca `width`). El paso entra ±12 px desde el lado hacia el que se avanza, en
    150 ms, con UN solo `motion.div` con `key={paso}`, sin `AnimatePresence`, sin `exit`, sin
@@ -618,10 +619,10 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
     detalle, la elegida lo cierra y todo vuelve a crecer. **Bajo la elegida, una cola de gota** (`ColaGota`,
     SVG con `fill: var(--card)`) baja hacia el detalle y dice de qué tarjeta es; solo se ve con las
     tarjetas en una fila. **En el celular (< 640 px) no hay tarjetas**: se entra directo al detalle del primer módulo
-    y una barra de accesos fija abajo (`BarraModulos`) cambia entre ellos —blanca, íconos y nombres en gris,
-    el módulo en curso en verde LOLS sobre una píldora que viaja con el indicador elástico de
-    `PestanasElasticas` (§9.12); cifra en burbuja solo si avisa (rojo/ámbar/azul); tocar la abierta no la
-    cierra; si se había bajado más allá, el módulo nuevo se ve desde su comienzo—. En el celular el detalle
+    y una tira de resúmenes pegada arriba (`TiraResumenes`; hasta el 2026-12-16 iba fija abajo, donde ahora está la barra de
+    secciones, §9.22) cambia entre ellos —íconos en gris, el módulo en curso en verde con su nombre sobre una píldora que
+    viaja con el indicador elástico de `PestanasElasticas` (§9.12); cifra en burbuja solo si avisa (rojo/ámbar/azul); con un
+    solo módulo no sale; tocar la abierta no la cierra; si se había bajado más allá, el módulo nuevo se ve desde su comienzo—. En el celular el detalle
     no lleva su fila de título: el módulo en curso sube al **centro del encabezado** como una píldora verde
     LOLS (`ModuloEnCurso`: ícono, nombre y flecha; lleva al módulo completo), vía `useSetCentroMovil`. **La tarjeta abierta se pinta entera de verde LOLS** (`.tarjeta-activa`: green-700,
     oscuro green-900, letra blanca; redefine los tokens neutros adentro). Sobre verde el rojo y el verde
@@ -953,16 +954,49 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
       quieto y las fichas ya puestas.
     - Bloqueados, iPhone sin Bóveda en el inicio y «Falta activar los avisos en su celular» usan la misma franja
       ámbar con su ícono, el texto de los pasos y la X.
-21. **La barra de accesos del Inicio (celular) se esconde al bajar y vuelve al subir, como la de Facebook (Marcos
-    2026-12-16).** `hooks/useOcultarAlBajar` + `BarraModulos` (§9.14). Más alto para leer sin perder la navegación.
+21. **La barra de secciones del celular se esconde al bajar y vuelve al subir, como la de Facebook (Marcos
+    2026-12-16).** `hooks/useOcultarAlBajar` + `BarraPropia` (§9.22), en todas las secciones. Más alto para leer sin perder
+    la navegación. El hook pone `data-barra="fuera"` en `<html>`; lo demás es CSS (`index.css`).
     - **Cuándo:** en los primeros 50 px no se esconde; después, al bajar más de 8 px se va; basta subir 4 px para que
-      vuelva (subir es intención de navegar). Al llegar al final, al cambiar de módulo, sin nada que deslizar o al
-      enfocarla con el teclado, se ve. La regla es pura y con tests (`pasoBarraAlBajar`, `utils/movimiento.ts`): mide
+      vuelva (subir es intención de navegar). Al llegar al final, al cambiar de sección, con «Todo» abierto, sin nada que
+      deslizar o al enfocarla con el teclado, se ve. La regla es pura y con tests (`pasoBarraAlBajar`, `utils/movimiento.ts`): mide
       contra el punto de giro y no contra el frame anterior (subir lento también la trae, un temblor no la hace
       parpadear) y acota `scrollTop` para que el rebote de iPhone no cuente.
-    - **Se escucha el panel de contenido de `MainLayout`, no `window`:** en Bóveda la ventana no se desliza.
+    - **Se escucha lo que se deslice dentro del panel de contenido de `MainLayout`, no `window`:** en Bóveda la ventana no se
+      desliza, y en la mitad de las secciones lo que se mueve es una lista de adentro. El `scroll` no sube por el árbol: se
+      escucha en captura, y solo cuentan las cajas que ocupan al menos un tercio del alto (no un cuadro de texto).
     - **Movimiento:** `translate` (compositor) en 300 ms con `cubic-bezier(0.2, 0.8, 0.2, 1)`, pedido así por Marcos: es
       navegación, no feedback, por eso pasa de los 250 ms del §9.3. En seco con «reducir movimiento». Baja 1,25 rem
       más que su alto para llevarse la sombra. Va con `translate` y no con `transform`: la animación de entrada
       (`barra-sube`, relleno `both`) se queda con `transform`.
-    - **No aplica** a la isla de Asistencia (ahí está Guardar, siempre a mano) ni a la barra del editor del Sitio web.
+    - **Lo que flota sobre ella baja con ella y nunca se esconde:** la isla de Asistencia (ahí está Guardar), el botón de
+      WhatsApp de una solicitud (`baja-con-barra`) y los pies de guardar (`sobre-barra`: editor del Sitio web, Roles, ideas).
+22. **«Su barra»: cómo se navega en el celular (Marcos y Mauricio 2026-12-16, opción 9 del lienzo).** Pidieron eliminar el
+    menú que entraba como un telón desde la izquierda. Solo bajo 768 px; la tablet y el computador siguen con `Sidebar`
+    (que ya no tiene versión de celular).
+    - **La barra** (`layout/BarraPropia.tsx`): Inicio · tres módulos que elige la persona · Todo. Fija abajo en todas las
+      secciones, 66 px más la franja segura del teléfono, `z-40`: la tapan las ventanas, las hojas y la isla de Asistencia
+      abierta. La sección en curso va en verde sobre una píldora que viaja en 380 ms; si no está en la barra, va en verde
+      «Todo». Tocar la sección en que ya se está sube al comienzo.
+    - **«Todo»** (`layout/TodoMovil.tsx`): las secciones que ve la persona en tres grupos —En la obra, Personas y oficina,
+      Mejoras y ayuda (`GRUPOS_TODO`)—, cuatro por fila, con los mismos números de siempre. Sin accesos rápidos arriba: los
+      descartaron al elegirla. Quien no revisa ideas tiene ahí «Su idea» (§ ideas). Los nombres nunca se cortan con «…».
+    - **Dejar fijo un módulo:** se arrastra hasta la barra (los puestos se marcan con línea punteada) o, sin arrastrar, se
+      toca la línea de ayuda, el módulo y su lugar. Si ya estaba en la barra, los dos se cambian de puesto. **Se guarda en ese
+      teléfono** (`boveda_barra_<id>` en localStorage), por persona; con «Ver como» no se guarda. De partida: Asistencia,
+      Gestiones e Inventario, o los que siguen en el orden de `PRIMERO` si alguno no lo ve (`puestosBarra.ts`, con test).
+    - **«Todo» es un paso del historial sobre la misma dirección** (`state.todo`): el botón Atrás del teléfono la cierra y la
+      pantalla de abajo sigue montada, donde estaba, sin verse ni recibir toques (`inert` + `invisible`). Entrar a una sección
+      desde ahí ocupa su lugar: Atrás vuelve a donde se estaba. Con cambios sin guardar pregunta antes (`pedirSalida`).
+    - **Arriba a la izquierda, la inicial de la persona** abre «Mi cuenta» (`HojaCuenta`): nombre, rol, tema y Cerrar sesión
+      (con «Ver como», «Volver a mi cuenta»). Al lado, el nombre de la sección, o lo que la página ponga con
+      `useSetCentroMovil`; si no cabe entero no sale (Inventario tiene más botones).
+    - **Una sola lista de secciones** (`useMenuPrincipal`: `menuVisible` + íconos + números) para el menú del computador, la
+      barra y «Todo». Sección nueva: `menuLateral.ts`, `ICONO_MENU` y su grupo en `GRUPOS_TODO` (un test avisa si falta).
+    - **Que nada quede debajo de la barra** (`index.css`, solo con `html.con-barra`, que pone quien la monta):
+      `--alto-barra` es lo que ocupa (0 sin barra). Página que se mueve entera: nada que hacer, `fondo-panel` deja el aire al
+      final. Lista que se mueve por dentro: `aire-barra` en la caja que se desliza. Algo pegado abajo: `sobre-barra`
+      (`sticky`/`fixed` sin `bottom`). Algo que flota: `bottom` con `var(--alto-barra)` y `baja-con-barra`. El pie de una
+      lista (paginación) va, en el celular, adentro y al final de ella.
+    - **Para probarla:** el panel del navegador tiene que estar a la vista (escondido no corren los cuadros y la barra «no se
+      esconde»); 320×568, 360×640, 393×852 y el paso 767/768; con las 13 secciones y con tres.

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowRight, Truck } from 'lucide-react';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { cn } from '../../utils/cn';
 import type { Transferencia } from '../../types/entities';
 import { formatBodegaNombreResponsable } from '../../utils/formatBodega';
@@ -25,15 +26,30 @@ const TransferenciasList: React.FC<Props> = ({
     total,
     onVerHistorico,
 }) => {
+    const esDesktop = useMediaQuery('(min-width: 768px)');
     const filtered = transferencias.filter(t =>
         !searchQuery || t.codigo.toLowerCase().includes(searchQuery.toLowerCase())
     );
+
+    // Pie de la lista. En el celular va al final de ella: debajo quedaría tapado por la barra de secciones (diseno.md §9.22).
+    const pie = !loading && !searchQuery && onVerHistorico && total != null && total > transferencias.length && (
+            <div className="shrink-0 px-3 md:px-4 pt-2 max-md:pb-2 border-t border-border/50 text-label text-muted-foreground">
+                Mostrando {transferencias.length} de {total} ·{' '}
+                {/* eslint-disable-next-line no-restricted-syntax -- link inline al histórico */}
+                <button
+                    onClick={onVerHistorico}
+                    className="font-bold text-brand-primary hover:underline max-md:min-h-11"
+                >
+                    Ver histórico completo
+                </button>
+            </div>
+        );
 
     return (
         <div className="flex flex-col flex-1 min-h-0">
 
             {/* Lista estilo master (Vehículos) — borde izquierdo coloreado por estado + separadores */}
-            <div className="flex-1 min-h-0 overflow-y-auto">
+            <div className="flex-1 min-h-0 overflow-y-auto aire-barra">
                 {loading ? (
                     // Silueta de las filas: código, estado y fecha; abajo el destino. Borde izquierdo neutro (sin estado aún).
                     <Cargando que="las solicitudes">
@@ -120,22 +136,12 @@ const TransferenciasList: React.FC<Props> = ({
                         );
                     })
                 )}
+                {!esDesktop && pie}
             </div>
 
             {/* La lista solo trae la primera página del backend: si hay más, ofrecer el
                 histórico completo. Oculto durante búsqueda client-side (contaría mal). */}
-            {!loading && !searchQuery && onVerHistorico && total != null && total > transferencias.length && (
-                <div className="shrink-0 px-3 md:px-4 pt-2 border-t border-border/50 text-label text-muted-foreground">
-                    Mostrando {transferencias.length} de {total} ·{' '}
-                    {/* eslint-disable-next-line no-restricted-syntax -- link inline al histórico */}
-                    <button
-                        onClick={onVerHistorico}
-                        className="font-bold text-brand-primary hover:underline"
-                    >
-                        Ver histórico completo
-                    </button>
-                </div>
-            )}
+            {esDesktop && pie}
         </div>
     );
 };

@@ -416,7 +416,7 @@ const FacturasTab: React.FC<Props> = ({ canCreate, canDelete, bodegaVirtualModo 
     };
 
     return (
-        <div className="space-y-4">
+        <div className="space-y-4 aire-barra">
             {encabezado}
             {barraFiltros}
 

@@ -78,7 +78,7 @@ export const VehiculosVendidos: React.FC<Props> = ({ ventas, loading, puedeEdita
                 </div>
             )}
 
-            <div className="flex-1 min-h-0 overflow-y-auto">
+            <div className="flex-1 min-h-0 overflow-y-auto aire-barra">
                 {loading ? (
                     <Cargando que="los vehículos vendidos" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
                         {[1, 2, 3].map(i => <VentaSilueta key={i} />)}

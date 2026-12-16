@@ -373,7 +373,7 @@ export const EditorObra: React.FC<Props> = ({ obra, form, setForm, base, vigente
 
             {/* Fija abajo solo cuando hay algo que guardar: en el teléfono no tapa el formulario mientras se lee. */}
             {puedeEditar && (sucio || nueva) && (
-                <div className="sticky bottom-0 z-10 -mx-1 flex flex-col gap-2 rounded-card border border-border bg-card/95 p-3 shadow-sm sm:flex-row sm:items-center sm:justify-end">
+                <div className="sobre-barra sticky z-10 -mx-1 flex flex-col gap-2 rounded-card border border-border bg-card/95 p-3 shadow-sm sm:flex-row sm:items-center sm:justify-end">
                     {sucio && !nueva && <span className="text-xs text-amber-800 dark:text-amber-300 sm:mr-auto">Hay cambios sin guardar.</span>}
                     {mostrarErrores && Object.keys(errores).length > 0 && <span className="text-xs text-red-700 dark:text-red-300 sm:mr-auto">Revisa los campos marcados.</span>}
                     <div className="flex gap-2">

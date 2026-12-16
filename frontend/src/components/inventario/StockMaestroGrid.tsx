@@ -202,7 +202,7 @@ const StockMaestroGrid: React.FC<Props> = ({ obras, bodegas, hasEditPermission }
             </div>
 
             {/* Grid */}
-            <div className={cn('flex-1 min-h-0 overflow-auto border border-border rounded-xl bg-card', aparece)}>
+            <div className={cn('flex-1 min-h-0 overflow-auto aire-barra border border-border rounded-xl bg-card', aparece)}>
                 {!ubi ? (
                     <div className="py-12 text-center text-xs text-muted-foreground">
                         Elige una bodega u obra en el selector superior para ajustar su stock.
@@ -336,7 +336,7 @@ const StockMaestroGrid: React.FC<Props> = ({ obras, bodegas, hasEditPermission }
             </div>
 
             {dirtyCount > 0 && (
-                <p className="text-caption text-amber-700 dark:text-amber-400 shrink-0">
+                <p className="max-md:hidden text-caption text-amber-700 dark:text-amber-400 shrink-0">
                     {dirtyCount} fila(s) con cambios sin guardar. <kbd className="px-1 py-0.5 bg-amber-100 border border-amber-300 dark:bg-amber-500/15 dark:border-amber-700 rounded text-caption">Ctrl/⌘+S</kbd> para guardar.
                 </p>
             )}

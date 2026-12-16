@@ -330,7 +330,7 @@ export const HistorialActividad: React.FC = () => {
                         )}
                     </AnimatePresence>
 
-                    <div ref={listaRef} className="min-w-0 flex-1 overflow-y-auto overscroll-contain bg-muted/60 p-3 custom-scrollbar md:p-4">
+                    <div ref={listaRef} className="min-w-0 flex-1 overflow-y-auto aire-barra overscroll-contain bg-muted/60 p-3 custom-scrollbar md:p-4">
                         {h.cargando && h.logs.length === 0 ? (
                             <Cargando que="los registros" className="flex flex-col gap-2.5">
                                 <div className="flex items-center gap-2 px-1" aria-hidden><Skeleton className="h-3 w-40" /></div>
@@ -403,7 +403,7 @@ export const HistorialActividad: React.FC = () => {
                             )}
                         </div>
                     </div>
-                    <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 custom-scrollbar">
+                    <div className="min-h-0 flex-1 overflow-y-auto aire-barra overscroll-contain p-5 custom-scrollbar">
                         {seleccionado ? (
                             // Tope de ancho para que en pantallas muy anchas no se estire de lado a lado.
                             <div className="mx-auto w-full max-w-5xl space-y-4">

@@ -227,7 +227,7 @@ const SECCIONES: Partial<Record<TabKey, { titulo: string; texto: string; Panel: 
     avisos: { titulo: 'Avisos de Novedades', texto: 'Resumen automático por email cada mañana con las novedades del día anterior (trabajadores, roles/permisos, inventario, vehículos, obras). Configura qué se vigila, el umbral y a quién llega.', Panel: AvisosPanel },
     alertas_documentos: { titulo: 'Alertas de Documentos', texto: 'Días de aviso y crítico por tipo de documento laboral sin firmar y por lote de custodia (plan Gestiones B7). Aparecen en la Bandeja del Día y en Gestiones → Documentos físicos; no envían correo.', Panel: AlertasDocumentosPanel },
     // El Historial tiene su sección propia en el menú desde 2026-12-16; esta pestaña queda como acceso (enlaces viejos).
-    logs: { titulo: 'Historial de Actividad', texto: 'Quién hizo qué y cuándo en la Bóveda. Ahora tiene su propia sección en el menú lateral.', Panel: HistorialMovido },
+    logs: { titulo: 'Historial de Actividad', texto: 'Quién hizo qué y cuándo en la Bóveda. Ahora tiene su propia sección en el menú.', Panel: HistorialMovido },
 };
 /** Secciones que son solo su panel. */
 const PANELES: Partial<Record<TabKey, React.ComponentType>> = { roles: RolesPanel, horarios: HorariosConfigPanel, feriados: FeriadosPanel, seguridad: ChangePasswordForm };
@@ -409,7 +409,7 @@ const SettingsPage: React.FC = () => {
                 </div>
 
                 {/* Inner Content Area - Scrollable — mobile: pt-3 sin padding lateral; md+: p-6/p-8 con bg gris */}
-                <div className="flex-1 overflow-y-auto custom-scrollbar md:bg-muted pt-3 md:p-6 lg:p-8">
+                <div className="flex-1 overflow-y-auto aire-barra custom-scrollbar md:bg-muted pt-3 md:p-6 lg:p-8">
                     <motion.div
                         key={activeTab}
                         // Sin animación al cambiar de pestaña (dueño 2026-10-22: salto y, en Chrome, parpadeo).

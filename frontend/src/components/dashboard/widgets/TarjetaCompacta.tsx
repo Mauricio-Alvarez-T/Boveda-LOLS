@@ -1,9 +1,7 @@
 import React from 'react';
 import { ArrowRight, ChevronDown } from 'lucide-react';
-import { useOcultarAlBajar } from '../../../hooks/useOcultarAlBajar';
 import { cn } from '../../../utils/cn';
 import { NumeroRodante } from '../../ui/NumeroRodante';
-import { PestanasElasticas } from '../../ui/PestanasElasticas';
 import { ID_DETALLE_INICIO } from './BotonVerMas';
 import { CIFRA_SOBRE_VERDE, CIFRA_TARJETA, CIRCULO_TARJETA, ICONO_SOBRE_VERDE, useTarjetaActiva, type TonoTarjeta } from './tarjetaActiva';
 
@@ -61,7 +59,7 @@ export const ColaGota: React.FC<{ className?: string }> = ({ className }) => (
     </svg>
 );
 
-/** Burbuja con la cifra sobre el ícono de la barra: solo lo que avisa (rojo, ámbar, azul). */
+/** Burbuja con la cifra sobre el ícono de la tira: solo lo que avisa (rojo, ámbar, azul). */
 const BURBUJA: Partial<Record<TonoTarjeta, string>> = {
     rojo: 'bg-red-600 text-white',
     ambar: 'bg-amber-400 text-amber-950',
@@ -77,62 +75,51 @@ export interface AccesoModulo {
     cifra: number | null;
 }
 
+/** Id de la tira: al cambiar de resumen se usa para dejar el detalle justo debajo. */
+export const ID_TIRA_INICIO = 'tira-inicio';
+
 /**
- * Barra de accesos del Inicio en el CELULAR (dueño 2026-10-20): en el teléfono no hay tarjetas; se entra
- * directo al detalle del primer módulo y esta barra fija abajo cambia entre ellos. Blanca, con íconos y
- * nombres en gris; el módulo en curso en verde LOLS sobre una píldora que viaja con el indicador elástico de
- * `PestanasElasticas` («rubber segment», §9.12; en seco con «reducir movimiento»). La cifra va en una burbuja
- * solo si avisa algo. Desde 640 px no existe: ahí siguen las tarjetas, las franjas y la cola de gota.
- *
- * Se esconde al bajar y vuelve al subir, como la de Facebook (Marcos 2026-12-16, §9.21): más alto para leer. Baja un
- * poco más que su alto para llevarse su sombra. Con el teclado, al enfocar una opción vuelve a verse.
+ * Resúmenes del Inicio en el CELULAR (dueño 2026-10-20: en el teléfono no hay tarjetas, se entra directo al detalle del
+ * primer módulo y con esto se cambia entre ellos). Vivían en una barra fija abajo; desde el 2026-12-16 ese lugar es de
+ * «Su barra» (§9.22) y los resúmenes son esta tira, pegada arriba: el elegido se ensancha y dice su nombre; los demás,
+ * solo su ícono con la burbuja si avisan algo. Desde 640 px no existe: ahí siguen las tarjetas.
  */
-export const BarraModulos: React.FC<{ items: AccesoModulo[]; activo: string | null; onElegir: (clave: string) => void }> = ({
+export const TiraResumenes: React.FC<{ items: AccesoModulo[]; activo: string | null; onElegir: (clave: string) => void }> = ({
     items, activo, onElegir,
-}) => {
-    const { ref, visible } = useOcultarAlBajar<HTMLElement>(activo);
-    return (
-    <nav ref={ref} aria-label="Accesos rápidos"
-        className={cn(
-            'barra-modulos fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] sm:hidden',
-            'transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none',
-            visible ? 'translate-y-0' : 'translate-y-[calc(100%+1.25rem)] has-[:focus-visible]:translate-y-0',
-        )}>
-        <PestanasElasticas
-            opciones={items}
-            activa={activo}
-            onCambiar={onElegir}
-            aria-label="Módulos del Inicio"
-            claseFila="w-full gap-1"
-            claseOpcion="flex flex-1 flex-col items-center gap-1 rounded-2xl px-1 py-2 text-label font-semibold"
-            claseInactiva="text-zinc-600 dark:text-zinc-300"
-            radio={16}
-            claseIndicador="bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300"
-            titulo={o => (o.cifra ? `${o.titulo}: ${o.cifra}` : o.titulo)}
-            render={o => {
+}) => (
+    <div id={ID_TIRA_INICIO} className="sticky -top-2 z-20 -mx-2 -mt-2 bg-background px-2 pb-1.5 pt-2 sm:hidden">
+        <div role="group" aria-label="Resúmenes del Inicio" className="flex gap-1 rounded-[1.4rem] border border-border bg-card p-[5px]">
+            {items.map(o => {
                 const Icono = o.icon;
+                const elegido = o.key === activo;
                 const burbuja = o.cifra != null && o.cifra > 0 ? BURBUJA[o.tono] : undefined;
                 return (
-                    <>
-                        <span className="relative inline-flex">
-                            <Icono className="h-6 w-6" aria-hidden />
+                    // eslint-disable-next-line no-restricted-syntax -- opción de la tira: se ensancha al elegirla
+                    <button key={o.key} type="button" onClick={() => onElegir(o.key)} aria-pressed={elegido}
+                        aria-label={o.cifra ? `Resumen de ${o.titulo}: ${o.cifra}` : `Resumen de ${o.titulo}`}
+                        className={cn('flex h-11 min-w-0 basis-0 items-center justify-center rounded-[1.05rem] transition-[flex-grow,background-color,color] duration-[380ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-primary/50 motion-reduce:transition-none',
+                            elegido ? 'grow-[2.5] bg-green-50 text-green-700 dark:bg-green-500/15 dark:text-green-300' : 'grow text-zinc-600 dark:text-zinc-300')}>
+                        <span className="relative inline-flex shrink-0">
+                            <Icono className="h-[1.375rem] w-[1.375rem]" aria-hidden />
                             {burbuja && (
-                                <span className={cn('absolute -right-3 -top-1.5 h-[18px] min-w-[18px] rounded-full px-1 text-center text-caption font-bold leading-[18px] tabular-nums ring-2 ring-card', burbuja)}>
+                                <span aria-hidden className={cn('absolute -right-3 -top-2 h-[18px] min-w-[18px] rounded-full px-1 text-center text-caption font-bold leading-[18px] tabular-nums ring-2 ring-card', burbuja)}>
                                     {(o.cifra ?? 0) > 99 ? '99+' : o.cifra}
                                 </span>
                             )}
                         </span>
-                        <span className="max-w-full truncate leading-tight">{o.titulo}</span>
-                    </>
+                        <span aria-hidden className={cn('overflow-hidden whitespace-nowrap text-sm font-bold transition-[max-width,margin,opacity] duration-[380ms] ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none',
+                            elegido ? cn('max-w-28 opacity-100', burbuja ? 'ml-4' : 'ml-2') : 'ml-0 max-w-0 opacity-0')}>
+                            {o.titulo}
+                        </span>
+                    </button>
                 );
-            }}
-        />
-    </nav>
-    );
-};
+            })}
+        </div>
+    </div>
+);
 
 /**
- * Módulo en curso, en el centro del encabezado del CELULAR (dueño 2026-10-20): reemplaza al encabezado del
+ * Módulo en curso, en el encabezado del CELULAR (dueño 2026-10-20): reemplaza al encabezado del
  * detalle («Asistencia» + «Ir a Asistencia») para ganar alto. Una píldora verde LOLS que dice dónde se está
  * y, al tocarla, lleva al módulo completo.
  */

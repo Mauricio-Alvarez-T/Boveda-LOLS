@@ -231,7 +231,7 @@ export const SolicitudesIngresoPanel: React.FC<Props> = ({ refreshKey = 0, onApr
             </div>
 
             {/* Lista */}
-            <div className={cn('flex-1 overflow-y-auto custom-scrollbar bg-muted/60 p-3 md:p-4', aparece)}>
+            <div className={cn('flex-1 overflow-y-auto aire-barra custom-scrollbar bg-muted/60 p-3 md:p-4', aparece)}>
                 {loading ? (
                     // Silueta de las filas reales (iniciales, nombre, datos, espera y «Revisar»); en «Pendientes» va
                     // con su rótulo de obra arriba, como la lista agrupada.

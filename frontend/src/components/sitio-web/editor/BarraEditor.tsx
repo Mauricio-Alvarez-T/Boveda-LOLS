@@ -106,7 +106,7 @@ const MenuNuevaObra: React.FC<{ onElegir: (e: EstadoObra) => void; telefono?: bo
             {abierto && (
                 <div role="menu" aria-label="Estado de la obra nueva"
                     className={cn('z-50 flex flex-col gap-0.5 rounded-xl border border-border bg-card p-1.5 shadow-lg',
-                        telefono ? 'fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))]' : 'absolute left-0 top-full mt-2 w-72')}>
+                        telefono ? 'fixed inset-x-3 bottom-[calc(var(--alto-barra)+4.5rem+env(safe-area-inset-bottom))]' : 'absolute left-0 top-full mt-2 w-72')}>
                     <p className="px-2.5 pt-1 pb-1.5 text-xs font-semibold text-muted-foreground">¿En qué estado está la obra?</p>
                     {ESTADOS.map(e => (
                         <Button key={e} role="menuitem" variant="ghost" className="h-11 w-full justify-start rounded-lg px-2.5 text-left md:h-10"
@@ -151,10 +151,10 @@ export const BarraEditorArriba: React.FC<PropsBarra> = (p) => (
     </div>
 );
 
-/** Teléfono, fija abajo: deshacer, rehacer, ver como visitante y guardar (botones de 44 px). */
+/** Teléfono, fija abajo, sobre la barra de secciones (`sobre-barra`, index.css): deshacer, rehacer, ver como visitante y guardar (botones de 44 px). */
 export const BarraEditorAbajo: React.FC<PropsBarra> = (p) => (
     p.puedeEditar ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-1 border-t border-border bg-card px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-sm"
+        <div className="sobre-barra fixed inset-x-0 z-[39] flex items-center gap-1 border-t border-border bg-card px-2 py-2 shadow-sm after:absolute after:inset-x-0 after:top-full after:h-[env(safe-area-inset-bottom)] after:bg-card"
             role="toolbar" aria-label="Editor visual">
             {historia(p)}
             {visitante(p, true)}

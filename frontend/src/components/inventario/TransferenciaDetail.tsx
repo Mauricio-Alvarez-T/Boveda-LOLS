@@ -223,7 +223,7 @@ const TransferenciaDetail: React.FC<Props> = ({
     const isMateriales = items.length === 0;
 
     const renderCatalogo = () => (
-        <div className="flex flex-col flex-1 min-h-0 overflow-y-auto p-3 md:p-6">
+        <div className="flex flex-col flex-1 min-h-0 overflow-y-auto aire-barra p-3 md:p-6">
             {/* Mobile back */}
             <Button
                 type="button"
@@ -603,7 +603,7 @@ const TransferenciaDetail: React.FC<Props> = ({
                 />
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto space-y-5">
+            <div className="flex-1 min-h-0 overflow-y-auto aire-barra space-y-5">
                 {/* Estado: stepper o banner terminado */}
                 <TransferenciaTimeline
                     estado={t.estado}
@@ -772,7 +772,7 @@ const TransferenciaDetail: React.FC<Props> = ({
             {/* FAB WhatsApp — solo móvil. En el detalle el icono inline queda oculto
                 en <md; este botón flotante (estilo FAB de Asistencia) lo reemplaza. */}
             {canCompartirWhatsApp && (
-                <div className="md:hidden fixed bottom-6 right-5 z-[900]">
+                <div className="baja-con-barra md:hidden fixed bottom-[calc(var(--alto-barra)+1rem)] right-5 z-[900]">
                     <button
                         type="button"
                         onClick={handleShareWhatsApp}

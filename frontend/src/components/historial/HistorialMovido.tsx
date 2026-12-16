@@ -17,7 +17,7 @@ export const HistorialMovido: React.FC = () => {
             <div className="min-w-0 flex-1">
                 <p className="text-ui font-bold text-brand-dark">El Historial ahora tiene su propia sección</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    Está en el menú lateral, a pantalla completa: atajos de un clic, cifras, detalle al costado y Excel.
+                    Está en el menú (en el celular, en «Todo»), a pantalla completa: atajos de un clic, cifras, detalle al costado y Excel.
                 </p>
             </div>
             <Button onClick={() => navigate('/historial')} rightIcon={<ArrowRight className="h-4 w-4" />} className="shrink-0">

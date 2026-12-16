@@ -23,8 +23,8 @@ export const PieCambios: React.FC<Props> = ({ totalCambios, roles, personas, cam
     // Sin cambios no hay nada que decir: el pie solo aparece cuando hay algo por guardar.
     if (totalCambios === 0 && !saving) return null;
     return (
-        <div className="sticky bottom-0 z-30 flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-card px-4 py-3 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-200">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="sobre-barra sticky z-30 flex flex-wrap items-center justify-between gap-3 rounded-card border border-border bg-card px-4 py-3 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-200">
+            <div className="flex min-w-0 flex-1 items-center gap-3 max-md:basis-full">
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-warning" aria-hidden="true" />
                 <div className="min-w-0" aria-live="polite">
                     <p className="text-ui font-semibold text-brand-dark">

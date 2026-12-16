@@ -278,7 +278,7 @@ export const IdeaDetalle: React.FC<Props> = ({ idea, parecidas, onSeleccionar, o
             )}
 
             {/* Decisión */}
-            <div className="sticky bottom-0 -mx-1 px-1 pb-1 pt-2 bg-gradient-to-t from-background via-background to-transparent">
+            <div className="sobre-barra sticky -mx-1 px-1 pb-1 pt-2 bg-gradient-to-t from-background via-background to-transparent">
                 <div className="flex flex-wrap items-center justify-end gap-2 rounded-card border border-border bg-card p-3 shadow-sm">
                     {idea.revisor_nombre && idea.revisado_en && (
                         <span className="mr-auto text-caption text-muted-foreground">

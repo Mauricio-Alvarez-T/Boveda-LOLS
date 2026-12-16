@@ -460,7 +460,7 @@ const VehiculosPage: React.FC = () => {
                     description={'Haz clic en "Nueva empresa" para comenzar'}
                     className="flex-1 justify-center px-4 md:px-6" />
             ) : (
-                <div className="flex-1 min-h-0 overflow-y-auto w-full md:max-w-md lg:max-w-none px-3 md:px-4">
+                <div className="flex-1 min-h-0 overflow-y-auto aire-barra w-full md:max-w-md lg:max-w-none px-3 md:px-4">
                     {/* Móvil 100%; tablet acotado. En desktop el ancho lo fija la columna (3 paneles).
                         Tarjetas apiladas con separación (estilo Obras Finalizadas). */}
                     <div className="flex flex-col gap-3">
@@ -545,7 +545,7 @@ const VehiculosPage: React.FC = () => {
                 <EmptyState icon={Search} title={`No se encontraron resultados para "${filtros.q}"`}
                     className="flex-1 justify-center px-4 md:px-6" />
             ) : (
-                <div className="flex-1 min-h-0 overflow-y-auto">
+                <div className="flex-1 min-h-0 overflow-y-auto aire-barra">
                     {vehiculosFiltrados.map(v => (
                         <div key={v.id}
                             onClick={() => setSelected(v)}
@@ -643,7 +643,7 @@ const VehiculosPage: React.FC = () => {
                     className="hidden lg:flex" icon={<X className="h-4 w-4" />} />
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto space-y-5">
+            <div className="flex-1 min-h-0 overflow-y-auto aire-barra space-y-5">
                 <VehiculoDocumentos vehiculoId={selected.id} onCambio={vencimientos.refetch}
                     abrir={abrirPapel?.vehiculoId === selected.id ? abrirPapel.tipo : undefined} onAbierto={olvidarPapel} />
             </div>

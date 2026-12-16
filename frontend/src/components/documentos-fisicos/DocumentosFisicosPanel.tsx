@@ -201,7 +201,7 @@ export const DocumentosFisicosPanel: React.FC = () => {
                     </div>
                     <p className="mt-0.5 text-caption text-muted-foreground">{CARRIL_HINT[estado][rol]}</p>
                 </header>
-                <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar lg:px-2.5 pb-2.5 space-y-2">
+                <div className="flex-1 min-h-0 overflow-y-auto aire-barra custom-scrollbar lg:px-2.5 pb-2.5 space-y-2">
                     {todos.length === 0 ? (
                         <p className="rounded-xl border border-dashed border-border px-3 py-6 text-center text-caption text-muted-foreground">{LOTE_ESTADO_VACIO[estado]}</p>
                     ) : items.map(renderLote)}

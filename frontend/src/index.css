@@ -464,11 +464,62 @@
   --shadow-dense: 0 8px 28px rgba(0, 0, 0, 0.60), 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
-/* Pantallas de alto fijo (su lista se mueve por dentro): bajan hasta el borde comiéndose el `pb-12` del panel de
-   MainLayout, que es aire para el final de las que se mueven enteras. Queda el mismo respiro que arriba (8 px). Va en la
+/* ── «Su barra», la navegación de abajo del celular (Marcos y Mauricio 2026-12-16; diseno.md §9.21-9.22) ──
+   `--alto-barra`: lo que ocupa (0 en el computador y en el login). `--fondo-panel`: el aire al final de la página
+   (`pb-12` en el computador). `--baja-barra`: cuánto bajan las cosas que flotan sobre ella cuando se esconde. La clase `con-barra` la pone
+   `NavegacionMovil` mientras está montada; `data-barra="fuera"`, `useOcultarAlBajar`. */
+:root {
+  --alto-barra: 0px;
+  --fondo-panel: 3rem;
+  --baja-barra: 0px;
+}
+@media (max-width: 767.98px) {
+  html.con-barra {
+    --alto-barra: calc(4.125rem + max(0.5rem, env(safe-area-inset-bottom)));
+    --fondo-panel: calc(var(--alto-barra) + 1rem);
+    --baja-barra: calc(var(--alto-barra) - max(0.25rem, env(safe-area-inset-bottom) - 0.5rem));
+  }
+  /* Lista que se mueve por dentro: deja pasar su última fila por encima de la barra. Va en el que desliza. */
+  html.con-barra .aire-barra::after {
+    content: '';
+    display: block;
+    flex: none;
+    grid-column: 1 / -1;
+    height: var(--alto-barra);
+  }
+  /* Final de las páginas que se mueven enteras. Va como un bloque más y no como relleno del panel: la caja de la página
+     mide el alto de la pantalla y su contenido la desborda, así que un relleno no se sumaría al final. */
+  html.con-barra .fondo-panel::after {
+    content: '';
+    flex: none;
+    height: var(--fondo-panel);
+    pointer-events: none;
+  }
+}
+/* Se esconde hacia abajo (un poco más que su alto, para llevarse la sombra) y lo que flota sobre ella baja con ella. Con
+   el teclado, al enfocar una opción vuelve a verse. */
+.barra-propia, .baja-con-barra { transition: translate 300ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+html[data-barra='fuera'] .barra-propia:not(:has(:focus-visible)) { translate: 0 calc(100% + 1.25rem); }
+html[data-barra='fuera'] .baja-con-barra { translate: 0 var(--baja-barra); }
+/* Lo que va pegado al borde de abajo a todo el ancho (guardar, aplicar cambios): se apoya en la barra y baja con ella,
+   hasta el borde seguro del teléfono. Sin barra (computador) queda en `bottom: 0`. */
+.sobre-barra { bottom: var(--alto-barra); transition: translate 300ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+html[data-barra='fuera'] .sobre-barra { translate: 0 calc(var(--alto-barra) - env(safe-area-inset-bottom)); }
+@media (prefers-reduced-motion: reduce) {
+  .barra-propia, .baja-con-barra, .sobre-barra { transition: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .todo-entra { animation: todo-entra 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .modulo-cae { animation: modulo-cae 380ms cubic-bezier(0.34, 1.45, 0.64, 1) both; }
+}
+@keyframes todo-entra { from { opacity: 0; transform: translateY(0.75rem); } }
+@keyframes modulo-cae { from { opacity: 0; transform: translateY(-1.5rem) scale(1.25); } }
+
+/* Pantallas de alto fijo (su lista se mueve por dentro): bajan hasta el borde comiéndose el aire de abajo del panel de
+   MainLayout (`--fondo-panel`), que es para el final de las que se mueven enteras. Queda el mismo respiro que arriba (8 px). Va en la
    raíz de la página, con `flex-1 min-h-0` y nunca con un `h-[calc(100dvh-…)]`. */
 @utility hasta-abajo {
-  margin-bottom: -2.5rem;
+  margin-bottom: calc(0.5rem - var(--fondo-panel));
 }
 
 @layer base {
@@ -706,16 +757,6 @@
 }
 @media (prefers-reduced-motion: no-preference) {
     .cola-gota { transform-origin: top center; animation: cola-gota 180ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms both; }
-}
-
-/* Barra de accesos rápidos del Inicio en el celular (dueño 2026-10-20): entra desde abajo al abrir un
-   detalle. Sin «reducir movimiento» aparece en seco. */
-@keyframes barra-sube {
-    from { transform: translateY(100%); }
-    to   { transform: none; }
-}
-@media (prefers-reduced-motion: no-preference) {
-    .barra-modulos { animation: barra-sube 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 }
 
 /* ── Celular: sin desenfoque de fondo (Marcos 2026-10-21, «Android viejito que carga lento») ──

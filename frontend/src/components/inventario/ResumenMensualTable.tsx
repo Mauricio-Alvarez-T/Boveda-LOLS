@@ -332,7 +332,7 @@ const ResumenMensualTable: React.FC<Props> = ({ data, canEdit, onUpdateStock, on
 
                 {/* Mobile: card verde + lista en un único scroll para que el card se
                     desplace hacia arriba al bajar y libere pantalla para los productos. */}
-                <div className="flex-1 min-h-0 overflow-y-auto space-y-3">
+                <div className="flex-1 min-h-0 overflow-y-auto aire-barra space-y-3">
                     {/* Grand Totals — card compacto.
                         En mobile (<sm) los valores se apilan en una columna con valor + label
                         inline para reducir altura. Gate financiero: si no verValores, mostrar

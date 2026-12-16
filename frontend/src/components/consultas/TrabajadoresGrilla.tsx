@@ -196,7 +196,7 @@ const TrabajadoresGrillaImpl: React.FC<Props> = ({
                 más. Siguen a la vista durante una selección para que la lista no salte. */}
             {atajos && <div className="shrink-0 border-b border-border px-3 py-2 sm:hidden">{atajos}</div>}
 
-            <div className={cn('flex-1 min-h-0 overflow-y-auto custom-scrollbar', aparece)}>
+            <div className={cn('flex-1 min-h-0 overflow-y-auto aire-barra custom-scrollbar', aparece)}>
                 {loading ? (
                     // Silueta de lo mismo que llega: la tabla con sus encabezados de verdad (computador) o las tarjetas (celular).
                     // Sin <Cargando>: el anuncio va en la región viva fija de arriba («Buscando trabajadores»).

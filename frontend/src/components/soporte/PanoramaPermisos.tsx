@@ -164,7 +164,7 @@ export const PanoramaPermisos: React.FC<Props> = ({ datos, texto, rolId, filtros
                     {datos === null
                         ? <span aria-hidden="true" className="silueta inline-block h-3 w-20 rounded-md align-middle" />
                         : `${textoPersonas(p.personas)}${p.personas !== total ? ` de ${total}` : ''}`}
-                    {' · '}✓ = la ve en su menú lateral · toca a una persona para ver su ficha
+                    {' · '}✓ = la ve en su menú · toca a una persona para ver su ficha
                 </p>
             </div>
 

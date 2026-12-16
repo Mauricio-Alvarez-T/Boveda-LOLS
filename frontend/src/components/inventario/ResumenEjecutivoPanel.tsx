@@ -484,7 +484,7 @@ const ResumenEjecutivoPanel: React.FC<Props> = ({ onNavigateTransferencias, onNa
     const pctInv = totalPat > 0 ? (valorInv / totalPat) * 100 : 0;
 
     return (
-        <div className="flex flex-col gap-5 flex-1 min-h-0 overflow-y-auto -mr-2 pr-2">
+        <div className="flex flex-col gap-5 flex-1 min-h-0 overflow-y-auto aire-barra -mr-2 pr-2">
             {cargandoInicio && <span role="status" className="sr-only">Cargando el resumen…</span>}
             {/* Encabezado + único filtro de obra */}
             <div className="flex flex-wrap items-center justify-between shrink-0 gap-3">

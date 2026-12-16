@@ -6,8 +6,8 @@ import {
 import type { ClaveTarjeta } from './accesosPerfil';
 
 /**
- * Los íconos del menú lateral (Sidebar.tsx, `extras`; «Comparte tu idea» = el botón del pie), para Soporte: el recuadro
- * «Lo que puede usar…» (AccesosVerComo) y el Panorama. Si cambian en el Sidebar, cambiarlos aquí.
+ * Los íconos de las secciones («Comparte tu idea» incluida): el menú (`useMenuPrincipal`) y, en Soporte, el recuadro «Lo
+ * que puede usar…» (AccesosVerComo) y el Panorama.
  */
 export const ICONO_MENU: Record<ClaveTarjeta, React.ElementType> = {
     inicio: LayoutDashboard,

@@ -50,7 +50,7 @@ import type { MisLotesRespuesta } from '../components/documentos-fisicos/documen
 import { DetalleModulo } from '../components/dashboard/widgets/DetalleModulo';
 import { EncabezadoTarjeta } from '../components/dashboard/widgets/EncabezadoTarjeta';
 import { TarjetaActiva, type TonoTarjeta } from '../components/dashboard/widgets/tarjetaActiva';
-import { BarraModulos, ColaGota, ModuloEnCurso, TarjetaCompacta, type AccesoModulo } from '../components/dashboard/widgets/TarjetaCompacta';
+import { ColaGota, ID_TIRA_INICIO, ModuloEnCurso, TarjetaCompacta, TiraResumenes, type AccesoModulo } from '../components/dashboard/widgets/TarjetaCompacta';
 import { BotonVerMas, ID_DETALLE_INICIO } from '../components/dashboard/widgets/BotonVerMas';
 import { TarjetaInicioSilueta } from '../components/dashboard/widgets/SiluetasInicio';
 import { nombreMes, type FaltasMesData } from '../components/dashboard/widgets/resumenFaltasMes';
@@ -364,13 +364,13 @@ const Dashboard: React.FC = () => {
         [otrasTareas, data?.counters.trabajadoresSinDocs, solicitudItems, canRegistrarEntregas, documentosFisicosItems],
     );
 
-    // El portador ve primero sus documentos y terreno sus solicitudes (también en la barra del celular).
+    // El portador ve primero sus documentos y terreno sus solicitudes (también en la tira del celular).
     const visibles = modulosVisibles(perfil);
     const [elegido, setElegido] = useState<Modulo | null>(null);
     // Al entrar no hay detalle abierto (dueño 2026-10-20: «que abajo no haya nada»); pinchar una tarjeta lo
     // abre y pincharla de nuevo lo cierra.
     // En el CELULAR no hay tarjetas (dueño 2026-10-20): se entra directo al detalle del primer módulo y la
-    // barra de abajo cambia entre ellos, así que siempre hay uno abierto.
+    // tira de arriba cambia entre ellos, así que siempre hay uno abierto.
     const esCelular = useMediaQuery('(max-width: 639.98px)');
     const activo: Modulo | null = elegido && visibles.includes(elegido) ? elegido : esCelular ? (visibles[0] ?? null) : null;
     // Abrir el detalle NO mueve la pantalla (dueño 2026-10-20: el salto repentino desorienta). El detalle
@@ -444,7 +444,7 @@ const Dashboard: React.FC = () => {
     // ─── Franjas compactas (tarjetas plegadas mientras hay un detalle abierto, dueño 2026-10-20) ───
     const reiteradosN = ready ? (data?.faltasMes?.reiterados ?? 0) : null;
     const tonoGestiones: TonoTarjeta = canRegistrarEntregas ? resumenDocs.tono : tonoPendientes(gestionesItems, totalGestiones);
-    // Lo que muestra cada módulo plegado: la franja (pantallas anchas) y el botón de la barra (celular).
+    // Lo que muestra cada módulo plegado: la franja (pantallas anchas) y la opción de la tira (celular).
     const resumenes: Record<Modulo, Omit<AccesoModulo, 'key'> & { detalle: string }> = {
         asistencia: { icon: CheckSquare, tono: tonoAsistencia(reiteradosN, sinLista?.obras.length ?? 0, obrasHoy), titulo: 'Asistencia', cifra: reiteradosN,
             detalle: plural(reiteradosN ?? 0, 'falta reiterada', 'faltas reiteradas') },
@@ -461,18 +461,19 @@ const Dashboard: React.FC = () => {
     };
     const compactas = Object.fromEntries((Object.keys(resumenes) as Modulo[]).map(m => [m,
         <TarjetaCompacta key={m} {...resumenes[m]} onClick={() => verMas(m)} />])) as Record<Modulo, React.ReactNode>;
-    // Barra del celular: cambiar de módulo deja ver el detalle nuevo desde su comienzo si se había bajado más
-    // allá (convención de pestañas); abrir o cerrar no mueve nada.
-    const elegirDesdeBarra = (clave: string) => {
+    // Tira del celular: cambiar de módulo deja ver el detalle nuevo desde su comienzo, justo bajo la tira, si se había
+    // bajado más allá (convención de pestañas).
+    const elegirResumen = (clave: string) => {
         const m = clave as Modulo;
         if (activo === m) return; // pestaña: tocar la abierta no la cierra
         setElegido(m);
         window.requestAnimationFrame(() => {
             const el = document.getElementById(ID_DETALLE_INICIO);
-            if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' });
+            const tope = document.getElementById(ID_TIRA_INICIO)?.getBoundingClientRect().bottom ?? 0;
+            if (el && el.getBoundingClientRect().top < tope) el.scrollIntoView({ block: 'start' });
         });
     };
-    // Celular: el módulo en curso va al centro del encabezado (en vez de la fila de título del detalle).
+    // Celular: el módulo en curso va en el encabezado (en vez de la fila de título del detalle).
     const iconoEnCurso = activo ? resumenes[activo].icon : null;
     const tituloEnCurso = activo ? resumenes[activo].titulo : null;
     const centroMovil = useMemo(() => {
@@ -484,7 +485,7 @@ const Dashboard: React.FC = () => {
 
     return (
         <DatosAparecen.Provider value={aparece}>
-        <div className={cn('space-y-6', visibles.length > 0 && 'max-sm:pb-28')}>
+        <div className="space-y-6 max-sm:space-y-3">
             {/* El cartel de atrasos del portador se quitó (dueño 2026-10-21): avisa la ventana al iniciar sesión
                 (AlertaAtrasosAlEntrar) y su tarjeta «Tus documentos» va primero. */}
             {/* Lo nuevo de la última entrega, una vez por persona (config/novedades.ts). */}
@@ -493,6 +494,11 @@ const Dashboard: React.FC = () => {
             {/* Inicio de gerencia (don Luis, opción B «Tablero por tema», 2026-10-23): arriba de las tarjetas, con su permiso.
                 El Super Admin no lo ve en su Inicio (Marcos 2026-10-26): las vistas de los demás se revisan en Soporte. */}
             {!superAdmin && permisos.includes('inicio.gerencia') && <InicioGerencia version={lastUpdated} />}
+
+            {/* Celular: en vez de tarjetas, la tira de resúmenes (con uno solo no hay nada que elegir). */}
+            {visibles.length > 1 && (
+                <TiraResumenes activo={activo} onElegir={elegirResumen} items={visibles.map(m => ({ key: m, ...resumenes[m] }))} />
+            )}
 
             {/* Una tarjeta por apartado, todas en una línea desde 1280 px (2×2 en tablet, una bajo otra en celular). */}
             {visibles.length > 0 && (
@@ -668,11 +674,6 @@ const Dashboard: React.FC = () => {
                     {/* Fichas por vehículo (opción A del lienzo, Marcos 2026-10-22): sin Panel, como Asistencia. */}
                     <DetalleVehiculos version={lastUpdated} />
                 </DetalleModulo>
-            )}
-            {/* Celular: en vez de tarjetas, barra de accesos fija abajo (oculta desde 640 px). */}
-            {visibles.length > 0 && (
-                <BarraModulos activo={activo} onElegir={elegirDesdeBarra}
-                    items={visibles.map(m => ({ key: m, ...resumenes[m] }))} />
             )}
             {/* La ficha es un panel aparte: mientras está abierta la lista se oculta (si no, el modal la tapa)
                 y al cerrarla se vuelve a la lista, que sigue en la URL. */}
