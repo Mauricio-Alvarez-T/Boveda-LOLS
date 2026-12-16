@@ -23,7 +23,7 @@ import { RUTA_PEDIR } from '../dashboard/widgets/inventarioPerfil/formato';
  * (Marcos 2026-10-21: «acá no es necesario su uso»), así la barra respira. En el computador sigue visible.
  * Las demás páginas pueden ocultarlo igual con `useSetCentroMovil(…, { ocultarObra: true })`.
  */
-const SIN_OBRA_EN_CELULAR = ['/configuracion', '/ideas', '/ayuda', '/costos', '/sitio-web', '/obras-finalizadas', '/vehiculos', '/soporte'];
+const SIN_OBRA_EN_CELULAR = ['/configuracion', '/ideas', '/ayuda', '/costos', '/sitio-web', '/obras-finalizadas', '/vehiculos', '/soporte', '/historial'];
 
 export const MainLayout: React.FC = () => {
     const [isCollapsed, setIsCollapsed] = useState(false);

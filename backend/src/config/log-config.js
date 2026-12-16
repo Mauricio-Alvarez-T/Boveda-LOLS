@@ -79,7 +79,28 @@ const ACCIONES_VISIBLES = ['CREATE', 'UPDATE', 'DELETE', 'UPLOAD', 'EMAIL'];
  *    Inventario (~1.500 filas falsas al 2026-12-16). Desde esta fecha `logger.js` ya no la registra.
  *    Las otras filas CREATE de `inventario` (subir imagen de un ítem) no traen `item_ids` en el body.
  */
-const FILAS_OCULTAS_SQL = `NOT (l.modulo = 'inventario' AND l.accion = 'CREATE' AND l.detalle LIKE '{"datos":{"item_ids":%')`;
+// COALESCE: con `detalle` NULL el LIKE da NULL y el NOT(NULL) ocultaría la fila sin querer.
+const FILAS_OCULTAS_SQL = `NOT (l.modulo = 'inventario' AND l.accion = 'CREATE' AND COALESCE(l.detalle, '') LIKE '{"datos":{"item_ids":%')`;
+
+/**
+ * Eventos que solo LEEN (descargar o imprimir un documento). El ENUM `accion` es cerrado, así que se
+ * guardan como UPDATE; la pantalla los muestra como «Descargó»/«Imprimió» (historialRegistro.ts,
+ * POR_EVENTO). El filtro «Descargas» los separa de «Editar» para que filtro, cifras y badge coincidan.
+ * Si se agrega uno aquí, agregarlo también en POR_EVENTO con tono 'leer'.
+ */
+const EVENTOS_LECTURA = ['documento_descargado', 'documento_impreso', 'solicitud_descargada'];
+
+/**
+ * SQL + params: «la fila es uno de estos eventos». `detalle` es TEXT con el JSON compacto de
+ * JSON.stringify (mismo supuesto que FILAS_OCULTAS_SQL); hay filas viejas que no son JSON, por eso
+ * LIKE y no JSON_EXTRACT (que fallaría con ellas).
+ */
+function condEventos(eventos) {
+    return {
+        sql: `(${eventos.map(() => "COALESCE(l.detalle, '') LIKE ?").join(' OR ')})`,
+        params: eventos.map(ev => `%"evento":"${ev}"%`),
+    };
+}
 
 /**
  * Resolución de entidad desde el path de la API + body de la request.
@@ -255,4 +276,6 @@ module.exports = {
     ACCIONES_VISIBLES,
     ENTIDAD_RESOLVERS,
     FILAS_OCULTAS_SQL,
+    EVENTOS_LECTURA,
+    condEventos,
 };

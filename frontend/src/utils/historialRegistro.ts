@@ -1,5 +1,5 @@
 /**
- * Textos del Historial de Actividad (Configuración → Sistema & Correo → Historial).
+ * Textos del Historial de Actividad (sección «Historial» del menú; antes en Configuración → Sistema & Correo).
  *
  * Objetivo (2026-12-16): que cada registro se identifique de un vistazo —QUÉ pasó (con el verbo
  * real), SOBRE QUÉ o QUIÉN, QUIÉN lo hizo y CUÁNDO— y que la lista se pueda recorrer en orden.
@@ -98,9 +98,12 @@ export const describirAccion = (log: LogMinimo, parsed: unknown): AccionVisible 
     return POR_ACCION[log.accion] || { etiqueta: log.accion, verbo: log.accion, tono: 'otro' };
 };
 
-/** Nombres de los chips del filtro de acción (el valor sigue siendo el del ENUM). */
+/**
+ * Nombres de los chips del filtro de acción (el valor sigue siendo el del ENUM). `DESCARGA` no es del ENUM:
+ * el backend la traduce a los UPDATE de descargar/imprimir, y con ella «Editar» ya no los trae.
+ */
 export const etiquetaFiltroAccion = (accion: string): string =>
-    ({ CREATE: 'Crear', UPDATE: 'Editar', DELETE: 'Borrar', LOGIN: 'Acceso', UPLOAD: 'Subir', EMAIL: 'Correo' } as Record<string, string>)[accion]
+    ({ CREATE: 'Crear', UPDATE: 'Editar', DESCARGA: 'Descargar', DELETE: 'Borrar', LOGIN: 'Acceso', UPLOAD: 'Subir', EMAIL: 'Correo' } as Record<string, string>)[accion]
     || accion;
 
 /* ─────────────────────────── Entidad ─────────────────────────── */

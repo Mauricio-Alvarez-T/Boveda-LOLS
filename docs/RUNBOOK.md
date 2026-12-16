@@ -800,9 +800,12 @@ Boveda-LOLS/
 
 ### 14.1 Qué es
 
-Cada operación que **modifica datos** (POST, PUT, DELETE) y cada login generan una fila en `logs_actividad`. El panel `Configuración → Sistema & Correo → Historial` permite filtrarlos, ver el resumen inline y exportar CSV.
+Cada operación que **modifica datos** (POST, PUT, DELETE) y cada login generan una fila en `logs_actividad`. Se
+revisan en la **sección «Historial»** del menú lateral (`/historial`, desde 2026-12-16; antes era una pestaña de
+Configuración, que ahora solo enlaza a ella): filtrar, ver el detalle y descargar Excel.
 
-Permiso requerido para ver/exportar: `sistema.logs.ver`.
+Permiso requerido para ver/exportar: `sistema.logs.ver` (también decide si el menú muestra «Historial»; quien lo tenga
+ve la sección aunque no vea Usuarios). La ruta no tiene guardia: la página revisa el permiso y el servidor también.
 
 ### 14.2 Cómo funciona el middleware
 
@@ -896,7 +899,9 @@ Si la resolución falla (módulo desconocido, error de DB, body vacío), el log 
 |---|---|---|
 | `/api/logs` | GET | Listado paginado con filtros (ver § 14.6) |
 | `/api/logs/filtros` | GET | Datos para los dropdowns del panel |
-| `/api/logs/export` | GET | Descarga CSV con los mismos filtros |
+| `/api/logs/resumen` | GET | Cifras de la franja de arriba con los mismos filtros: `{total, borrados, personas, top_usuarios[3]}` |
+| `/api/logs/exportar` | GET | Filas en JSON para el Excel (tope 5.000; `{data, truncado, limite}`) |
+| `/api/logs/export` | GET | CSV antiguo (sin uso en la pantalla desde 2026-12-16; se conserva) |
 
 Todos requieren `sistema.logs.ver`.
 
@@ -907,7 +912,7 @@ Todos requieren `sistema.logs.ver`.
 | `q` | string | — | Texto libre en `entidad_label OR detalle OR usuario.nombre` |
 | `usuario_id` | int | — | Filtro exacto |
 | `modulo` | string / CSV | — | Exacto, o varios slugs (`actividades-sugeridas,sabados-extra`) → `IN(...)`. El panel junta en una opción los slugs que se muestran con el mismo nombre |
-| `accion` | CSV | — | `CREATE,UPDATE,DELETE` → `IN(...)` |
+| `accion` | CSV | — | `CREATE,UPDATE,DELETE` → `IN(...)`. Pseudo-valor **`DESCARGA`**: los UPDATE con `evento` de lectura (`EVENTOS_LECTURA`: descargado, impreso, solicitud descargada); `UPDATE` excluye esos. Así el chip «Editar» y el badge DESCARGAR cuentan lo mismo |
 | `entidad_tipo` | string | — | Filtro exacto |
 | `desde` / `hasta` | YYYY-MM-DD | — | Rango (inclusive en ambos extremos) |
 | `incluir_logins` | bool | `false` | Si `false`, excluye `accion='LOGIN'` |
@@ -919,9 +924,11 @@ Response:
 { "data": [...], "total": 1234, "page": 1, "limit": 20, "total_pages": 62 }
 ```
 
-**Filas ocultas siempre** (lista, conteo y CSV): `FILAS_OCULTAS_SQL` en `log-config.js`. Hoy: las consultas de stock
+**Filas ocultas siempre** (lista, conteo, resumen, Excel y CSV): `FILAS_OCULTAS_SQL` en `log-config.js`. Hoy: las consultas de stock
 guardadas por error como `inventario · CREATE` con `{"datos":{"item_ids":…`. Decisión del dueño (2026-12-16): **ocultar,
-no borrar** — siguen en `logs_actividad`.
+no borrar** — siguen en `logs_actividad`. **Ojo:** va con `COALESCE(l.detalle, '')`: `NULL NOT LIKE …` es NULL y
+ocultaba también las filas sin detalle. Lo mismo en `condEventos()` (busca `"evento":"x"` con LIKE, no `JSON_EXTRACT`:
+hay filas antiguas cuyo `detalle` no es JSON).
 
 ### 14.7 Por qué los logins están ocultos por default
 
@@ -929,9 +936,15 @@ Decisión del audit (Phase 3). Cada login = 1 fila. Con 100 usuarios × 10 login
 
 Implementado en backend via `NOISY_ACCIONES` (en `log-config.js`) — la query agrega `AND l.accion NOT IN ('LOGIN')` cuando `incluir_logins != 'true'`.
 
-### 14.8 Export CSV
+### 14.8 Excel (y el CSV antiguo)
 
-`GET /api/logs/export?{mismos filtros}`:
+**La pantalla descarga Excel** (2026-12-16): pide `GET /api/logs/exportar?{mismos filtros}` (JSON, tope **5.000** filas;
+si hay más, `truncado: true` y el Excel lo avisa en el subtítulo) y arma el libro en el navegador con
+`components/historial/excelHistorial.ts` (import dinámico: exceljs pesa ~900 kB). Columnas legibles con los mismos
+textos que la pantalla: Fecha · Hora (hora local) · Quién · Qué hizo · Sobre qué · Tipo · Módulo · Resumen · N° registro.
+Archivo `Historial_YYYY-MM-DD.xlsx`.
+
+El CSV antiguo sigue en `GET /api/logs/export?{mismos filtros}` (sin uso en la pantalla):
 - Stream row-por-row → no carga todo en memoria.
 - BOM UTF-8 al inicio para que Excel ES detecte encoding.
 - Tope hard **50.000 filas** para evitar dump accidental.
@@ -942,14 +955,31 @@ Nombre del archivo: `historial_YYYY-MM-DD.csv`.
 
 ### 14.9 Cómo se muestra cada registro (frontend)
 
-`frontend/src/components/settings/ActivityLogsPanel.tsx` + textos en `frontend/src/utils/historialRegistro.ts`
-(funciones puras, con test). Rediseño 2026-12-16 para «identificación fácil y trabajo ordenado»:
+`frontend/src/pages/Historial.tsx` → `components/historial/` (`HistorialActividad.tsx` pantalla, `FilaRegistro.tsx`
+card, `RegistroDetalle.tsx` detalle por tipo, `PanelFiltrosHistorial.tsx`, `BarraResumen.tsx`, `useHistorial.ts` datos,
+`historialFiltros.ts` filtros/chips con test) + textos en `frontend/src/utils/historialRegistro.ts` (funciones puras,
+con test).
+
+**Pantalla con el lenguaje de Gestiones** (2026-12-16, pedido del dueño: «que se parezca a la Bóveda de ahora» y «pinchar
+cualquier parte de la card»):
+- **Toda la card abre el detalle** (botón estirado sobre la card; persona, módulo y lupa quedan encima y filtran).
+- **Panel lateral de detalle** (≥1280 px) o hoja de abajo (celular), con «3 de 120», ↑/↓ (o j/k) y Anterior/Siguiente;
+  al pasar el último cargado pide la página siguiente. Debajo del detalle: «Todo lo que hizo X», «Todo sobre Y»,
+  «Todo en Módulo».
+- **Atajos de un clic:** Hoy, 7 días, 30 días, Borrados, Lo que hice yo. **Chips** de cada filtro activo con ×.
+- **Franja de resumen** (`/logs/resumen`): total del período, Borrados (clic = filtrar), personas y los 3 más activos
+  (clic = filtrar por esa persona).
+- Lista de 30 en 30 con «Cargar más» (no paginada), agrupada por día.
+
+Rediseño anterior (misma fecha), que sigue vigente:
 
 - **Verbo real:** `accion` es un ENUM cerrado (una descarga se guarda como UPDATE). `describirAccion()` lee
   `detalle.evento` (`documento_descargado` → DESCARGAR/«Descargó», en gris porque no cambió nada;
   `trabajador_desvinculado` → DESVINCULAR…). **Evento nuevo en un service ⇒ sumarlo a `POR_EVENTO`.**
-- **Lista agrupada por día** («Hoy · miércoles 16 de diciembre», «Ayer · …»); la fila lleva solo la hora, el verbo, la
-  entidad en negrita y quién. **Clic en la entidad** → busca su nombre (texto libre: encuentra lo registrado con ese texto; en logs antiguos un mismo trabajador puede figurar con el nombre en otro orden).
+- **Lista agrupada por día** («Hoy · miércoles 16 de diciembre», «Ayer · …»); la card lleva la hora, el verbo, la
+  entidad en negrita, quién y el módulo. **La lupa** de la card → busca el nombre de la entidad (texto libre: encuentra lo
+  registrado con ese texto; en logs antiguos un mismo trabajador puede figurar con el nombre en otro orden). Clic en el
+  resto de la card → abre el detalle.
 - **Detalle con cabecera única** para todos los tipos: qué (badge), sobre qué (entidad y tipo), quién y **cuándo**
   (fecha y hora completas; antes el modal no las mostraba). Debajo, lo propio del tipo (cambios campo a campo, lista de
   asistencia o campos legibles). Al pie, en gris: n° de registro, ids internos (`Trabajador #640`), códigos (`DAS`),
@@ -957,7 +987,7 @@ Nombre del archivo: `historial_YYYY-MM-DD.csv`.
 - **Textos legados** se traducen al mostrar (no se reescriben filas): `Eliminado recurso ID: 7` → `Eliminado: <nombre> (#7)`;
   «Nuevo registro» en un UPDATE → `Datos enviados: <campos>` (sin estado previo no se sabe si cambió).
 - **Filtros en español:** módulos con nombre (y slugs duplicados juntos), «Sobre qué» con tipos legibles, chips de acción
-  Crear/Editar/Borrar/Acceso. Nombres de módulo: `moduloLabels` en `logNormalizer.ts`; de tipo: `TIPOS_ENTIDAD`.
+  Crear/Editar/Descargar/Borrar/Subir/Correo (y «Incluir inicios de sesión» aparte). Nombres de módulo: `moduloLabels` en `logNormalizer.ts`; de tipo: `TIPOS_ENTIDAD`.
 
 ### 14.10 Errores comunes
 

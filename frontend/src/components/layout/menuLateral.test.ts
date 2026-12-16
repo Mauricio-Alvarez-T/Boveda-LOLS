@@ -13,6 +13,12 @@ describe('menuVisible (la regla del Sidebar)', () => {
             .toEqual(['inicio', 'asistencia', 'gestiones', 'inventario', 'vehiculos', 'obras_finalizadas', 'presupuestos', 'sitio_web', 'ayuda', 'revisar_ideas', 'configuracion']);
     });
 
+    test('Historial con su permiso, antes de Configuración', () => {
+        expect(claves(['sistema.logs.ver'])).toEqual(['inicio', 'ayuda', 'historial']);
+        expect(claves(['sistema.logs.ver', 'usuarios.ver'])).toEqual(['inicio', 'ayuda', 'historial', 'configuracion']);
+        expect(menuVisible(con('sistema.logs.ver')).find(s => s.clave === 'historial')?.path).toBe('/historial');
+    });
+
     test.each(PERMISOS_MENU_GESTIONES)('Gestiones se abre con %s', (p) => {
         expect(claves([p])).toContain('gestiones');
     });

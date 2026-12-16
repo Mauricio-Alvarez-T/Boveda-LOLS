@@ -227,7 +227,7 @@ Tras deploy del Sprint 1: migración 041 corrida vía cPanel → Setup Node.js A
 
 | Archivo | Tipo | Descripción |
 |---------|------|-------------|
-| `frontend/src/components/settings/ActivityLogsPanel.tsx` | REFACTOR mayor | Panel completo con filtros, paginación real, resumen inline, export |
+| `frontend/src/components/settings/ActivityLogsPanel.tsx` | REFACTOR mayor → **eliminado 2026-12-16** | Panel completo con filtros, paginación real, resumen inline, export. Reemplazado por la sección propia (ver Sprint 5) |
 
 ### Docs
 
@@ -258,6 +258,7 @@ Tras deploy del Sprint 1: migración 041 corrida vía cPanel → Setup Node.js A
 | 2 — Backend filtros + export | ✅ COMPLETADO | `691abf6` | Filtros completos en /logs, /filtros, /export CSV, 17 tests |
 | 3 — Frontend UX | ✅ COMPLETADO | `5c6ab15` | Panel filtros + resumen inline + export + paginación real |
 | 4 — Docs + cleanup | ✅ COMPLETADO | _este commit_ | RUNBOOK § 14, status update |
+| 5 — Sección propia estilo Gestiones (2026-12-16) | ✅ COMPLETADO | — | `/historial` en el menú, card completa clicable, panel de detalle con ↑/↓, atajos, chips, `/logs/resumen`, Excel (`/logs/exportar`), filtro `DESCARGA`. RUNBOOK § 14 |
 
 **Tests del proyecto:** 205 → 235 (+30 tests añadidos: 13 logger_entidad + 17 logs_filtros).
 

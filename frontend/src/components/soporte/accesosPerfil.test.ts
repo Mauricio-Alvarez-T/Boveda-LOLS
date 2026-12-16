@@ -154,7 +154,8 @@ describe('accesosPerfil: su menú y lo que puede hacer en cada parte', () => {
         // revisar_ideas: quien revisa no ve «Comparte tu idea».
         expect(r.tarjetas.map(t => t.clave)).toEqual([
             'inicio', 'asistencia', 'gestiones', 'inventario', 'vehiculos', 'obras_finalizadas', 'presupuestos', 'sitio_web', 'ayuda', 'revisar_ideas',
-            'configuracion',
+            // «Ver historial de actividad» va a la sección Historial (antes, Configuración).
+            'historial', 'configuracion',
         ]);
     });
 

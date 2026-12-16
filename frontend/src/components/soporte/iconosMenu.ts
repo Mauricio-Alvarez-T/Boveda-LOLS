@@ -1,7 +1,7 @@
 import type React from 'react';
 import {
     Archive, BookOpen, Calculator, CheckSquare, Globe, Inbox, KeyRound, LayoutDashboard, Lightbulb, Package, SearchCheck, Settings,
-    Truck, UserSearch,
+    Truck, UserSearch, History,
 } from 'lucide-react';
 import type { ClaveTarjeta } from './accesosPerfil';
 
@@ -21,6 +21,7 @@ export const ICONO_MENU: Record<ClaveTarjeta, React.ElementType> = {
     ayuda: BookOpen,
     revisar_ideas: Inbox,
     soporte: UserSearch,
+    historial: History,
     configuracion: Settings,
     buzon_ideas: Lightbulb,
     otros: KeyRound,
