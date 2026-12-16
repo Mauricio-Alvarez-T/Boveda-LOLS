@@ -2,7 +2,7 @@ const router = require('express').Router();
 const auth = require('../middleware/auth');
 const { checkPermission } = require('../middleware/rbac');
 const db = require('../config/db');
-const { ACCIONES_VISIBLES, NOISY_ACCIONES } = require('../config/log-config');
+const { ACCIONES_VISIBLES, NOISY_ACCIONES, FILAS_OCULTAS_SQL } = require('../config/log-config');
 
 /**
  * Construye los WHERE conds y params a partir de los query params del
@@ -12,7 +12,8 @@ const { ACCIONES_VISIBLES, NOISY_ACCIONES } = require('../config/log-config');
  * Filtros soportados:
  *   - q             texto libre (entidad_label OR detalle OR usuario.nombre)
  *   - usuario_id    id exacto
- *   - modulo        slug exacto (asistencias, trabajadores, ...)
+ *   - modulo        slug exacto, o CSV de slugs (`actividades-sugeridas,sabados-extra`): el panel
+ *                   junta en una sola opción los slugs que se muestran con el mismo nombre.
  *   - accion        CSV de acciones (CREATE,UPDATE,DELETE,...). Si vacío usa
  *                   ACCIONES_VISIBLES por default (excluye LOGIN salvo que
  *                   incluir_logins=true).
@@ -21,7 +22,8 @@ const { ACCIONES_VISIBLES, NOISY_ACCIONES } = require('../config/log-config');
  *   - incluir_logins boolean (string 'true'). Si false, excluye LOGIN.
  */
 function buildLogsFilter(query) {
-    const conds = ['1=1'];
+    // Filas guardadas por error (consultas de stock como «Crear · Inventario»): nunca se muestran ni exportan.
+    const conds = ['1=1', FILAS_OCULTAS_SQL];
     const params = [];
 
     const {
@@ -47,8 +49,14 @@ function buildLogsFilter(query) {
     }
 
     if (modulo) {
-        conds.push('l.modulo = ?');
-        params.push(String(modulo));
+        const mods = String(modulo).split(',').map(s => s.trim()).filter(Boolean);
+        if (mods.length === 1) {
+            conds.push('l.modulo = ?');
+            params.push(mods[0]);
+        } else if (mods.length > 1) {
+            conds.push(`l.modulo IN (${mods.map(() => '?').join(',')})`);
+            params.push(...mods);
+        }
     }
 
     // accion es CSV "CREATE,UPDATE" o cadena simple "DELETE".

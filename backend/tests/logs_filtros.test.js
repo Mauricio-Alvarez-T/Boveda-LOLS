@@ -114,6 +114,37 @@ describe('GET /api/logs — listado paginado con filtros', () => {
         expect(params).toEqual(expect.arrayContaining(['CREATE', 'DELETE']));
     });
 
+    test('filtro modulo CSV (slugs con el mismo nombre en el panel) se traduce a IN(...)', async () => {
+        db.query
+            .mockResolvedValueOnce([[{ total: 0 }]])
+            .mockResolvedValueOnce([[]]);
+
+        await request(app)
+            .get('/api/logs?modulo=actividades-sugeridas,sabados-extra')
+            .set('Authorization', `Bearer ${tokenAllowed()}`);
+
+        const [sql, params] = db.query.mock.calls[0];
+        expect(sql).toMatch(/l\.modulo IN \(\?,\?\)/);
+        expect(params).toEqual(expect.arrayContaining(['actividades-sugeridas', 'sabados-extra']));
+    });
+
+    test('oculta siempre las consultas de stock guardadas como «Crear · Inventario» (lista, conteo y CSV)', async () => {
+        db.query
+            .mockResolvedValueOnce([[{ total: 0 }]])
+            .mockResolvedValueOnce([[]]);
+
+        await request(app)
+            .get('/api/logs?incluir_logins=true')
+            .set('Authorization', `Bearer ${tokenAllowed()}`);
+
+        const [sqlCount] = db.query.mock.calls[0];
+        const [sqlRows] = db.query.mock.calls[1];
+        for (const sql of [sqlCount, sqlRows]) {
+            expect(sql).toContain("NOT (l.modulo = 'inventario' AND l.accion = 'CREATE'");
+            expect(sql).toContain('item_ids');
+        }
+    });
+
     test('filtros de fecha emiten >= y <= con horas correctas', async () => {
         db.query
             .mockResolvedValueOnce([[{ total: 0 }]])

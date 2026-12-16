@@ -815,11 +815,23 @@ Montado globalmente en `index.js` antes de las rutas. Para cada request:
 3. En `res.on('finish')` con status 2xx:
    - Calcula `detalle` JSON: para UPDATE compara antes vs nuevo y arma `{cambios, resumen}`. Para CREATE arma `{datos, resumen}`. Para DELETE arma `{resumen}`.
    - Llama `resolveEntidad(modulo, item_id, body)` → arma `{tipo, label}` legible.
+   - **DELETE (2026-12-16):** la entidad se resuelve ANTES de `next()` (antes de borrar). En `finish` la fila ya no
+     existe si el borrado es físico. Resumen: `Eliminado: <label> (#<id>)`; sin nombre, `Eliminado el registro #<id>`
+     (antes `Eliminado recurso ID: 7`, que no decía qué se borró).
+   - **UPDATE sin estado previo** (sub-acciones `/:id/aprobar`, `/:id/recibir`… o módulos fuera de `validModulos`):
+     resumen = sub-acción legible (`SUBACCIONES_RUTA`: `recibir` → «Recepción») + lo que trae el body, o
+     `Datos enviados: <campos>`. Nunca «Nuevo registro» (era el texto de CREATE y salía en ediciones).
    - INSERT a `logs_actividad` con todas las columnas.
 
 **Idempotencia:** flag `res._activityLogged` previene doble logueo cuando hay streams o multer.
 
 **Rutas excluidas:** `/health`, `/logs`, `/auth`, `/asistencias/bulk`, y cualquier URL que matchee `/(kpi|exportar|enviar|download)/i` (suelen ser POSTs de solo-lectura).
+Además (2026-12-16): todo POST de la lista `POST_SOLO_LECTURA` de `auth.js` (hoy solo `POST /api/inventario/stock-por-items`,
+**consulta** de stock que manda la lista de ids en el body; se guardaba como «Crear · Inventario · N ítems» cada vez que
+alguien abría Inventario, ~1.500 filas falsas en producción) — y `/api/tutoriales-progreso` (qué tutorial vio cada uno;
+no cambia datos del negocio).
+**Un POST nuevo que solo lee va a `POST_SOLO_LECTURA`** (auth.js): así lo permite el «ver como» de solo lectura y el
+Historial no lo registra, con una sola lista. Otro tipo de exclusión va acá con una regex anclada como las vecinas.
 
 ### 14.3 Tabla `logs_actividad`
 
@@ -864,7 +876,13 @@ ENTIDAD_RESOLVERS = {
 };
 ```
 
-`labelExpr` es SQL embebido en `SELECT ${labelExpr} AS label FROM tabla WHERE id = ?`. Aceptan funciones como `CONCAT()`, `DATE_FORMAT()`, etc.
+`labelExpr` es SQL embebido en `SELECT ${labelExpr} AS label FROM tabla WHERE id = ?`. Aceptan funciones como `CONCAT()`, `DATE_FORMAT()`, etc.,
+y subconsultas correlacionadas con la tabla: `documentos` (2026-12-16) arma «<trabajador> · <tipo de documento>»
+(`JUAN PÉREZ · Finiquito (Bóveda)`, la persona primero para que no se corte en la lista) con dos `(SELECT … WHERE x.id = documentos.<col>)`. La mig 173 completó con la
+misma expresión las filas anteriores de `modulo = 'documentos'` (solo `entidad_tipo`/`entidad_label` vacías).
+
+Los logs manuales (`logManualActivity`) también pasan por el resolver cuando el caller no manda `entidad_tipo`/`entidad_label`
+en `extras`: por eso basta una entrada acá para que los eventos de un service (emitir/descargar documento) lleven nombre.
 
 `bodyKeys` puede ser:
 - string: nombre de campo a leer del body si es string no vacío.
@@ -888,7 +906,7 @@ Todos requieren `sistema.logs.ver`.
 |---|---|---|---|
 | `q` | string | — | Texto libre en `entidad_label OR detalle OR usuario.nombre` |
 | `usuario_id` | int | — | Filtro exacto |
-| `modulo` | string | — | Filtro exacto |
+| `modulo` | string / CSV | — | Exacto, o varios slugs (`actividades-sugeridas,sabados-extra`) → `IN(...)`. El panel junta en una opción los slugs que se muestran con el mismo nombre |
 | `accion` | CSV | — | `CREATE,UPDATE,DELETE` → `IN(...)` |
 | `entidad_tipo` | string | — | Filtro exacto |
 | `desde` / `hasta` | YYYY-MM-DD | — | Rango (inclusive en ambos extremos) |
@@ -900,6 +918,10 @@ Response:
 ```json
 { "data": [...], "total": 1234, "page": 1, "limit": 20, "total_pages": 62 }
 ```
+
+**Filas ocultas siempre** (lista, conteo y CSV): `FILAS_OCULTAS_SQL` en `log-config.js`. Hoy: las consultas de stock
+guardadas por error como `inventario · CREATE` con `{"datos":{"item_ids":…`. Decisión del dueño (2026-12-16): **ocultar,
+no borrar** — siguen en `logs_actividad`.
 
 ### 14.7 Por qué los logins están ocultos por default
 
@@ -918,15 +940,24 @@ Implementado en backend via `NOISY_ACCIONES` (en `log-config.js`) — la query a
 
 Nombre del archivo: `historial_YYYY-MM-DD.csv`.
 
-### 14.9 Resumen inline vs modal (frontend)
+### 14.9 Cómo se muestra cada registro (frontend)
 
-`frontend/src/components/settings/ActivityLogsPanel.tsx`:
+`frontend/src/components/settings/ActivityLogsPanel.tsx` + textos en `frontend/src/utils/historialRegistro.ts`
+(funciones puras, con test). Rediseño 2026-12-16 para «identificación fácil y trabajo ordenado»:
 
-- Cada fila muestra **resumen inline** (`inlineResumen()`) — extraído del campo `resumen` del JSON, o construido a partir de los primeros 3 campos cambiados.
-- El modal de detalle se abre **sólo cuando** `needsModal()` retorna true:
-  - `bulk_asistencia` → siempre (lista de trabajadores).
-  - `diff` o `compact` con > 3 cambios.
-- IP y user-agent: ocultos en la fila, accesibles via tooltip al hover sobre el avatar de usuario.
+- **Verbo real:** `accion` es un ENUM cerrado (una descarga se guarda como UPDATE). `describirAccion()` lee
+  `detalle.evento` (`documento_descargado` → DESCARGAR/«Descargó», en gris porque no cambió nada;
+  `trabajador_desvinculado` → DESVINCULAR…). **Evento nuevo en un service ⇒ sumarlo a `POR_EVENTO`.**
+- **Lista agrupada por día** («Hoy · miércoles 16 de diciembre», «Ayer · …»); la fila lleva solo la hora, el verbo, la
+  entidad en negrita y quién. **Clic en la entidad** → busca su nombre (texto libre: encuentra lo registrado con ese texto; en logs antiguos un mismo trabajador puede figurar con el nombre en otro orden).
+- **Detalle con cabecera única** para todos los tipos: qué (badge), sobre qué (entidad y tipo), quién y **cuándo**
+  (fecha y hora completas; antes el modal no las mostraba). Debajo, lo propio del tipo (cambios campo a campo, lista de
+  asistencia o campos legibles). Al pie, en gris: n° de registro, ids internos (`Trabajador #640`), códigos (`DAS`),
+  IP y equipo (`Chrome · Windows`). Las claves internas (`evento`, `type`) nunca se muestran.
+- **Textos legados** se traducen al mostrar (no se reescriben filas): `Eliminado recurso ID: 7` → `Eliminado: <nombre> (#7)`;
+  «Nuevo registro» en un UPDATE → `Datos enviados: <campos>` (sin estado previo no se sabe si cambió).
+- **Filtros en español:** módulos con nombre (y slugs duplicados juntos), «Sobre qué» con tipos legibles, chips de acción
+  Crear/Editar/Borrar/Acceso. Nombres de módulo: `moduloLabels` en `logNormalizer.ts`; de tipo: `TIPOS_ENTIDAD`.
 
 ### 14.10 Errores comunes
 
@@ -934,6 +965,8 @@ Nombre del archivo: `historial_YYYY-MM-DD.csv`.
 |---|---|---|
 | Logs duplicados para una sola acción | Otro middleware o el route handler también llamó `logManualActivity` | Verificar `res._activityLogged` flag o quitar el log manual redundante |
 | `entidad_label` siempre NULL para un módulo X | Módulo no está en `ENTIDAD_RESOLVERS` | Agregar entrada en `log-config.js` (ver § 14.4) |
+| Aparecen «Crear · <módulo>» que nadie creó | Un POST de solo lectura (consulta con lista en el body) pasa por el logger global | Excluirlo en `logger.js` (regex anclada) y, si ya dejó filas, ocultarlas en `FILAS_OCULTAS_SQL` |
+| Una descarga/impresión sale como «Editar» | El service la guarda con `accion='UPDATE'` y un `evento` que el panel no conoce | Sumar el `evento` a `POR_EVENTO` en `historialRegistro.ts` |
 | Bulk asistencia no aparece en el panel | Está bien — usa `modulo='asistencias'` y `item_id='obra_X'`, formato JSON `{type:'bulk_asistencia', ...}` | El resolver `BulkAsistenciaViewer` del panel lo renderiza al abrir el modal |
 | Export CSV con tildes rotas en Excel | Excel ES no detectó UTF-8 sin BOM | El backend ya emite BOM (`﻿`); si reaparece, verificar que `Content-Type` incluya `charset=utf-8` |
 | Filtro por fecha no encuentra logs del mismo día | El backend agrega `00:00:00` a `desde` y `23:59:59` a `hasta`, pero si la zona horaria del cliente difiere de la del server, los rangos pueden quedar corridos | Pasar fechas en zona horaria del server (Chile) o aumentar el rango ±1 día |

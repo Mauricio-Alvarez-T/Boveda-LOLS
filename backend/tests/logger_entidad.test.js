@@ -13,7 +13,10 @@ jest.mock('../src/config/db', () => ({
 }));
 
 const db = require('../src/config/db');
-const { resolveEntidad } = require('../src/middleware/logger');
+const {
+    resolveEntidad, activityLogger, buildUpdateResumen, subaccionDeRuta, resumenBorrado,
+} = require('../src/middleware/logger');
+const { EventEmitter } = require('events');
 
 describe('resolveEntidad()', () => {
     beforeEach(() => {
@@ -115,4 +118,98 @@ describe('resolveEntidad()', () => {
         expect(result).toEqual({ tipo: 'cargo', label: 'Jefe Bodega' });
         expect(db.query).not.toHaveBeenCalled();
     });
+
+    test('documentos: el label dice de quién y qué documento (trabajador · tipo)', async () => {
+        db.query.mockResolvedValueOnce([[{ label: 'Ana Prueba · Finiquito (Bóveda)' }]]);
+
+        const result = await resolveEntidad('documentos', '498', null);
+
+        expect(result).toEqual({ tipo: 'documento', label: 'Ana Prueba · Finiquito (Bóveda)' });
+        const [sql, params] = db.query.mock.calls[0];
+        expect(sql).toContain('FROM documentos WHERE id = ?');
+        expect(sql).toContain('tipos_documento');
+        expect(sql).toContain('trabajadores');
+        expect(params).toEqual(['498']);
+    });
 });
+
+describe('textos del historial', () => {
+    test('resumenBorrado dice qué se borró (antes «Eliminado recurso ID: 7»)', () => {
+        expect(resumenBorrado('Ana Prueba', '7')).toBe('Eliminado: Ana Prueba (#7)');
+        expect(resumenBorrado(null, '7')).toBe('Eliminado el registro #7');
+        expect(resumenBorrado(null, null)).toBe('Eliminado');
+    });
+
+    test('subaccionDeRuta: nombre legible solo cuando hay /<id>/<accion>', () => {
+        expect(subaccionDeRuta('/api/transferencias/318/recibir')).toBe('Recepción');
+        expect(subaccionDeRuta('/api/transferencias/318/aprobar?x=1')).toBe('Aprobación');
+        expect(subaccionDeRuta('/api/vehiculos/12/dar-de-baja')).toBe('Dar de baja');
+        expect(subaccionDeRuta('/api/vehiculos/ventas')).toBeNull();
+        expect(subaccionDeRuta('/api/obras/5')).toBeNull();
+        expect(subaccionDeRuta('/api/vehiculos/12/seguros/3')).toBe('Seguros');
+    });
+
+    test('buildUpdateResumen nunca dice «Nuevo registro»', () => {
+        expect(buildUpdateResumen({ items: [], tipo: 'total' }, 'Recepción')).toBe('Recepción');
+        expect(buildUpdateResumen({ items: [{ item_id: 1 }] }, 'Recepción')).toBe('Recepción · 1 ítems');
+        expect(buildUpdateResumen({ seguro_baja: true }, null)).toBe('Datos enviados: Seguro baja');
+        expect(buildUpdateResumen({ nombre: 'Bodega 2' }, null)).toBe('Nombre: Bodega 2');
+        expect(buildUpdateResumen({}, null)).toBe('Actualización');
+    });
+});
+
+describe('activityLogger()', () => {
+    const flush = () => new Promise(r => setImmediate(r));
+    const correr = async ({ method, url, body = {}, status = 200 }) => {
+        const req = {
+            method, originalUrl: url, params: {}, body, user: { id: 1 }, ip: '10.0.0.1',
+            connection: {}, get: () => 'jest',
+        };
+        const res = new EventEmitter();
+        res.statusCode = status;
+        const next = jest.fn();
+        await activityLogger(req, res, next);
+        expect(next).toHaveBeenCalled();
+        res.emit('finish');
+        for (let i = 0; i < 5; i++) await flush();
+    };
+    const inserts = () => db.query.mock.calls.filter(([sql]) => /INSERT INTO logs_actividad/.test(sql));
+
+    beforeEach(() => { jest.clearAllMocks(); });
+
+    test('la consulta de stock por ítems (POST de solo lectura) no se registra', async () => {
+        await correr({ method: 'POST', url: '/api/inventario/stock-por-items', body: { item_ids: [1, 2, 3] } });
+        expect(inserts()).toHaveLength(0);
+    });
+
+    test('el progreso de tutoriales no se registra', async () => {
+        await correr({ method: 'PUT', url: '/api/tutoriales-progreso/envio-directo', body: { paso: 2 } });
+        expect(inserts()).toHaveLength(0);
+    });
+
+    test('DELETE guarda el nombre capturado ANTES de borrar', async () => {
+        db.query
+            .mockResolvedValueOnce([[{ label: 'Ana Prueba' }]])   // antes de next(): SELECT nombre FROM usuarios
+            .mockResolvedValueOnce([{}]);                          // INSERT
+        await correr({ method: 'DELETE', url: '/api/usuarios/7' });
+
+        const ins = inserts();
+        expect(ins).toHaveLength(1);
+        const params = ins[0][1];
+        expect(params[2]).toBe('DELETE');
+        expect(params[3]).toBe('7');
+        expect(params[4]).toBe('usuario');
+        expect(params[5]).toBe('Ana Prueba');
+        expect(JSON.parse(params[6])).toEqual({ resumen: 'Eliminado: Ana Prueba (#7)' });
+    });
+
+    test('UPDATE de sub-acción guarda la acción de la ruta, no «Nuevo registro»', async () => {
+        db.query.mockResolvedValue([[{ label: 'TRF-1' }]]);
+        await correr({ method: 'PUT', url: '/api/transferencias/318/recibir', body: { items: [], tipo: 'total' } });
+
+        const ins = inserts();
+        expect(ins).toHaveLength(1);
+        expect(JSON.parse(ins[0][1][6]).resumen).toBe('Recepción');
+    });
+});
+

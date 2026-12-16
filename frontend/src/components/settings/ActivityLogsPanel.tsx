@@ -1,10 +1,9 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
-    Search, History, User, Globe, Cpu, Clock, ChevronLeft, ChevronRight,
+    Search, History, User, Clock, ChevronLeft, ChevronRight,
     Building2, Users, ChevronDown, Download, X, Filter as FilterIcon,
 } from 'lucide-react';
 import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
 import api from '../../services/api';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
@@ -13,9 +12,14 @@ import { Modal } from '../ui/Modal';
 import { Cargando, Skeleton, SkeletonCirculo } from '../ui/Skeleton';
 import { cn } from '../../utils/cn';
 import {
-    normalizeLogDetail, getLabel, getModuloLabel, describeAccion,
+    normalizeLogDetail, getLabel, getModuloLabel,
     type BulkAsistenciaTrabajador,
 } from '../../utils/logNormalizer';
+import {
+    describirAccion, resumenRegistro, camposDetalle, agruparPorDia, fechaHoraCompleta,
+    opcionesModulo, etiquetaTipoEntidad, etiquetaFiltroAccion, equipoLegible, CLASES_TONO,
+    type AccionVisible, type Campo,
+} from '../../utils/historialRegistro';
 
 /* ─────────────────────────── Tipos ─────────────────────────── */
 
@@ -176,61 +180,83 @@ const LegacyDiffViewer: React.FC<{ antes: any, nuevo: any, responsable?: string 
     return <CompactDiffViewer cambios={cambios} responsable={responsable} />;
 };
 
-const GenericDetailView: React.FC<{ parsed: any, responsable?: string, accion?: string, modulo?: string, resumen?: string }> = ({ parsed, responsable, accion, modulo, resumen }) => {
-    // Subtítulo legible: "Creó · Inventario" en vez de "Información completa almacenada".
-    const subtitulo = accion ? `${describeAccion(accion)} · ${getModuloLabel(modulo)}` : 'Información completa almacenada';
-    // No mostrar como campos las claves meta ni los objetos anidados.
-    const entradas = Object.entries(parsed || {}).filter(
-        ([k, v]) => !['type', 'resumen', 'datos'].includes(k) && !(typeof v === 'object' && v !== null && !Array.isArray(v))
-    );
+/* ─────────────── Ficha del registro: cabecera única para TODOS los detalles ─────────────── */
+
+/**
+ * Responde de un vistazo QUÉ pasó (badge con el verbo real), SOBRE QUÉ (entidad), QUIÉN y CUÁNDO.
+ * Antes cada visor armaba su propia cabecera («Datos del registro», «Hecho por», «Tomada por»), la
+ * fecha no aparecía y una descarga se veía como «Editó».
+ */
+const CabeceraRegistro: React.FC<{ log: Log; accion: AccionVisible; resumen: string }> = ({ log, accion, resumen }) => {
+    const modulo = getModuloLabel(log.modulo);
+    const titulo = log.entidad_label || modulo;
+    const tipo = log.entidad_label ? etiquetaTipoEntidad(log.entidad_tipo) : '';
+    const subtitulo = [tipo, modulo].filter((s, i, arr) => s && arr.indexOf(s) === i).join(' · ');
     return (
-        <div className="space-y-6">
-            <div className="bg-card p-5 rounded-2xl border border-border shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                    <div className="h-12 w-12 bg-[#8E8E93]/10 rounded-full flex items-center justify-center">
-                        <History className="h-6 w-6 text-muted-foreground" />
-                    </div>
-                    <div>
-                        <h4 className="text-sm font-bold text-brand-dark tracking-tight">Datos del registro</h4>
-                        <p className="text-xs text-muted-foreground font-medium">{subtitulo}</p>
-                    </div>
+        <div className="bg-card rounded-2xl border border-border p-4 sm:p-5 space-y-3">
+            <div className="flex items-start gap-3">
+                <span className={cn('text-micro font-bold px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0 mt-1', CLASES_TONO[accion.tono])}>
+                    {accion.etiqueta}
+                </span>
+                <div className="min-w-0">
+                    <p className="text-base font-bold text-brand-dark break-words">{titulo}</p>
+                    {subtitulo && subtitulo !== titulo && <p className="text-xs text-muted-foreground">{subtitulo}</p>}
                 </div>
-                {responsable && (
-                    <div className="bg-brand-primary/5 px-3 py-1.5 rounded-full border border-brand-primary/10 flex items-center gap-2">
-                        <span className="text-caption font-bold text-brand-primary uppercase tracking-tighter">Registrado por:</span>
-                        <span className="text-xs font-bold text-brand-dark">{responsable}</span>
-                    </div>
-                )}
             </div>
-
-            {resumen && (
-                <div className="bg-brand-primary/5 border border-brand-primary/15 rounded-2xl px-4 py-3">
-                    <span className="text-caption font-black text-brand-primary uppercase tracking-widest">Resumen</span>
-                    <p className="text-sm font-semibold text-brand-dark mt-0.5">{resumen}</p>
-                </div>
-            )}
-
-            {entradas.length > 0 && (
-                <div className="bg-card rounded-2xl border border-border overflow-hidden">
-                    <div className="grid grid-cols-1 md:grid-cols-2">
-                        {entradas.map(([key, value], index) => (
-                            <div key={key} className={cn(
-                                "p-5 flex flex-col gap-2 border-background",
-                                index % 2 === 0 ? "md:border-r" : "",
-                                index < entradas.length - 2 ? "border-b" : ""
-                            )}>
-                                <span className="text-xs font-black text-muted-foreground uppercase tracking-widest leading-none mb-0.5">
-                                    {getLabel(key)}
-                                </span>
-                                <span className="text-base text-brand-dark font-semibold tracking-tight">
-                                    {Array.isArray(value) ? `${value.length} ${getLabel(key).toLowerCase()}` : String(value ?? '—')}
-                                </span>
-                            </div>
-                        ))}
+            {resumen && <p className="text-sm text-brand-dark break-words">{resumen}</p>}
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-border">
+                <div className="flex items-start gap-2 min-w-0">
+                    <User className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+                    <div className="min-w-0">
+                        <dt className="text-caption font-bold uppercase tracking-wider text-muted-foreground">Quién</dt>
+                        <dd className="text-sm font-semibold text-brand-dark break-words">
+                            {log.usuario_nombre || 'Sistema'} <span className="font-normal text-muted-foreground">· {accion.verbo.toLowerCase()}</span>
+                        </dd>
                     </div>
                 </div>
-            )}
+                <div className="flex items-start gap-2 min-w-0">
+                    <Clock className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+                    <div className="min-w-0">
+                        <dt className="text-caption font-bold uppercase tracking-wider text-muted-foreground">Cuándo</dt>
+                        <dd className="text-sm font-semibold text-brand-dark first-letter:uppercase">{fechaHoraCompleta(log.created_at)}</dd>
+                    </div>
+                </div>
+            </dl>
         </div>
+    );
+};
+
+/** Campos legibles del registro. Con número impar, el último ocupa el ancho completo (antes quedaba una celda vacía). */
+const CamposRegistro: React.FC<{ campos: Campo[] }> = ({ campos }) => (
+    // Líneas divisorias con gap-px sobre fondo de borde: sin cálculo de bordes por celda.
+    <div className="rounded-2xl border border-border overflow-hidden">
+        <dl className="grid grid-cols-1 md:grid-cols-2 gap-px bg-border">
+            {campos.map((c, i) => (
+                <div key={c.clave} className={cn(
+                    'bg-card p-4 flex flex-col gap-1',
+                    campos.length % 2 === 1 && i === campos.length - 1 && 'md:col-span-2',
+                )}>
+                    <dt className="text-caption font-bold text-muted-foreground uppercase tracking-wider">{c.etiqueta}</dt>
+                    <dd className="text-sm text-brand-dark font-semibold break-words">{c.valor}</dd>
+                </div>
+            ))}
+        </dl>
+    </div>
+);
+
+/** Pie técnico en gris: n° de registro, ids internos, IP y equipo. Sirve para soporte; no compite con lo de arriba. */
+const PieRegistro: React.FC<{ log: Log; referencias: Campo[] }> = ({ log, referencias }) => {
+    const partes = [
+        `Registro N° ${log.id}`,
+        log.item_id ? `ID ${log.item_id}` : null,
+        ...referencias.map(r => `${r.etiqueta} ${r.valor}`),
+        log.ip ? `IP ${log.ip}` : null,
+        equipoLegible(log.user_agent) || null,
+    ].filter(Boolean) as string[];
+    return (
+        <p className="text-caption text-muted-foreground flex flex-wrap gap-x-3 gap-y-1 px-1" title={log.user_agent || undefined}>
+            {partes.map(p => <span key={p}>{p}</span>)}
+        </p>
     );
 };
 
@@ -343,59 +369,55 @@ const BulkAsistenciaViewer: React.FC<{ data: BulkAsistenciaPayload; responsable?
     );
 };
 
-/* ─────────────────────────── Resumen inline + modal opcional ─────────────────────────── */
+/* ─────────────────────────── Fila de la lista ─────────────────────────── */
 
 /**
- * Decide si un log es "complejo" y amerita modal aparte.
- * - bulk_asistencia: siempre modal (lista de trabajadores)
- * - diff/compact con > 3 cambios: modal
- * - resto: inline
+ * Una fila: QUÉ pasó (badge con el verbo real) y SOBRE QUÉ (entidad, en negrita; clic = buscar
+ * su nombre), el resumen, y a la derecha QUIÉN y a qué hora (el día va en el encabezado del grupo).
  */
-const needsModal = (parsed: any): boolean => {
-    if (!parsed || typeof parsed !== 'object') return false;
-    if (parsed.type === 'bulk_asistencia') return true;
-    if (parsed.type === 'diff') {
-        const total = Object.keys({ ...parsed.antes, ...parsed.nuevo }).length;
-        return total > 3;
-    }
-    if (parsed.type === 'compact') {
-        return Object.keys(parsed.cambios || {}).length > 3;
-    }
-    return false;
-};
+const FilaRegistro: React.FC<{ log: Log; onDetalle: () => void; onEntidad: (label: string) => void }> = ({ log, onDetalle, onEntidad }) => {
+    const parsed = normalizeLogDetail(log.detalle);
+    const accion = describirAccion(log, parsed);
+    const resumen = resumenRegistro(log, parsed);
+    const fecha = new Date(log.created_at);
+    const hora = Number.isNaN(fecha.getTime()) ? '' : format(fecha, 'HH:mm');
+    return (
+        <div className="bg-card rounded-2xl border border-border hover:shadow-md hover:border-brand-primary/30 transition-all p-3 flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+                <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 min-w-0">
+                    <span className={cn('text-micro font-bold px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0', CLASES_TONO[accion.tono])}>
+                        {accion.etiqueta}
+                    </span>
+                    {log.entidad_label && (
+                        // eslint-disable-next-line no-restricted-syntax -- enlace de texto inline: filtra el historial por esta entidad; no es CTA ni botón-icono
+                        <button
+                            type="button"
+                            onClick={() => onEntidad(log.entidad_label!)}
+                            className="text-label font-bold text-brand-dark hover:text-brand-primary hover:underline underline-offset-2 truncate min-w-0 max-w-full sm:max-w-[420px] text-left"
+                            title={`Buscar «${log.entidad_label}» en el historial`}
+                        >
+                            {log.entidad_label}
+                        </button>
+                    )}
+                    <span className="text-caption text-muted-foreground">{getModuloLabel(log.modulo)}</span>
+                </div>
+                {resumen && (
+                    <p className="text-label text-muted-foreground truncate mt-0.5" title={resumen}>{resumen}</p>
+                )}
+            </div>
 
-/**
- * Texto de resumen mostrado inline en cada fila.
- * Estrategia:
- *   1. Si parsed tiene `resumen` → usarlo.
- *   2. Si es bulk_asistencia → "{obra} · {total} trabajadores".
- *   3. Si es diff/compact → primeros campos cambiados.
- *   4. Si es plain object → primeras 2 entries.
- */
-const inlineResumen = (parsed: any): string => {
-    if (!parsed) return '';
-    if (typeof parsed === 'string') return parsed.slice(0, 200);
-    if (typeof parsed !== 'object') return String(parsed);
+            <div className="text-right shrink-0 max-w-[40%] sm:max-w-[220px]">
+                <p className="text-caption font-semibold text-brand-dark truncate" title={log.usuario_nombre || 'Sistema'}>
+                    {log.usuario_nombre || 'Sistema'}
+                </p>
+                <p className="text-caption text-muted-foreground tabular-nums" title={fechaHoraCompleta(log.created_at)}>{hora}</p>
+            </div>
 
-    if (parsed.type === 'bulk_asistencia') {
-        return `${parsed.obra_nombre || `Obra ${parsed.obra_id}`} · ${parsed.total} trabajadores`;
-    }
-    if (typeof parsed.resumen === 'string' && parsed.resumen.trim()) {
-        return parsed.resumen.slice(0, 200);
-    }
-    if (parsed.type === 'compact') {
-        const keys = Object.keys(parsed.cambios || {}).slice(0, 3).map(getLabel);
-        return keys.length > 0 ? `Cambió: ${keys.join(', ')}` : '';
-    }
-    if (parsed.type === 'diff') {
-        const keys = Object.keys({ ...parsed.antes, ...parsed.nuevo }).slice(0, 3).map(getLabel);
-        return keys.length > 0 ? `Cambió: ${keys.join(', ')}` : '';
-    }
-    const entries = Object.entries(parsed).filter(([k]) => k !== 'datos');
-    if (entries.length === 0) return '';
-    return entries.slice(0, 2).map(([k, v]) =>
-        `${getLabel(k)}: ${v === null || v === undefined ? '—' : String(v).slice(0, 50)}`
-    ).join(' · ');
+            <Button variant="ghost" size="sm" onClick={onDetalle} className="text-caption font-extrabold shrink-0">
+                Detalle
+            </Button>
+        </div>
+    );
 };
 
 /* ─────────────────────────── Componente principal ─────────────────────────── */
@@ -519,6 +541,20 @@ export const ActivityLogsPanel: React.FC = () => {
 
     const clearFilters = () => setFilters(DEFAULT_FILTERS);
 
+    // Clic en la entidad de una fila → busca su nombre (lo que quedó registrado con ese texto).
+    const verHistorialDe = (label: string) => {
+        setFilters(f => ({ ...f, q: label }));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const opcionesModuloVisibles = useMemo(() => opcionesModulo(filterOptions?.modulos || []), [filterOptions]);
+    const opcionesTipoEntidad = useMemo(
+        () => (filterOptions?.entidad_tipos || [])
+            .map(t => ({ valor: t, etiqueta: etiquetaTipoEntidad(t) }))
+            .sort((a, b) => a.etiqueta.localeCompare(b.etiqueta, 'es')),
+        [filterOptions],
+    );
+
     const activeFilterCount = useMemo(() => {
         let n = 0;
         if (filters.usuario_id) n++;
@@ -612,23 +648,23 @@ export const ActivityLogsPanel: React.FC = () => {
                                 className="w-full h-9 bg-background border border-border rounded-lg text-xs font-medium text-brand-dark px-3 outline-none focus:border-brand-primary cursor-pointer"
                             >
                                 <option value="">Todos</option>
-                                {filterOptions?.modulos.map(m => (
-                                    <option key={m} value={m}>{m}</option>
+                                {opcionesModuloVisibles.map(m => (
+                                    <option key={m.valor} value={m.valor}>{m.etiqueta}</option>
                                 ))}
                             </select>
                         </div>
 
                         {/* Tipo entidad */}
                         <div>
-                            <label className="text-caption font-bold uppercase tracking-wider text-muted-foreground/70 mb-1 block">Tipo Entidad</label>
+                            <label className="text-caption font-bold uppercase tracking-wider text-muted-foreground/70 mb-1 block">Sobre qué</label>
                             <select
                                 value={filters.entidad_tipo}
                                 onChange={(e) => setFilters(f => ({ ...f, entidad_tipo: e.target.value }))}
                                 className="w-full h-9 bg-background border border-border rounded-lg text-xs font-medium text-brand-dark px-3 outline-none focus:border-brand-primary cursor-pointer"
                             >
                                 <option value="">Todos</option>
-                                {filterOptions?.entidad_tipos.map(t => (
-                                    <option key={t} value={t}>{t}</option>
+                                {opcionesTipoEntidad.map(t => (
+                                    <option key={t.valor} value={t.valor}>{t.etiqueta}</option>
                                 ))}
                             </select>
                         </div>
@@ -686,7 +722,7 @@ export const ActivityLogsPanel: React.FC = () => {
                                                         : "text-muted-foreground hover:bg-background hover:text-brand-dark"
                                                 )}
                                             >
-                                                {acc}
+                                                {etiquetaFiltroAccion(acc)}
                                             </button>
                                         );
                                     })}
@@ -700,7 +736,7 @@ export const ActivityLogsPanel: React.FC = () => {
                                     onChange={(e) => setFilters(f => ({ ...f, incluir_logins: e.target.checked }))}
                                     className="h-4 w-4 rounded accent-brand-primary cursor-pointer"
                                 />
-                                <span className="text-xs font-medium text-brand-dark">Incluir accesos (LOGIN)</span>
+                                <span className="text-xs font-medium text-brand-dark">Incluir inicios de sesión</span>
                                 <span className="text-caption text-muted-foreground/70">— ocultos por default para reducir ruido</span>
                             </label>
                         </div>
@@ -739,54 +775,19 @@ export const ActivityLogsPanel: React.FC = () => {
                         )}
                     </div>
                 ) : (
-                    logs.map(log => {
-                        const parsed = normalizeLogDetail(log.detalle);
-                        const resumen = inlineResumen(parsed);
-                        const showDetailButton = needsModal(parsed) || (parsed && typeof parsed === 'object' && Object.keys(parsed as any).length > 0);
-                        return (
-                            <div
-                                key={log.id}
-                                className="bg-card rounded-2xl border border-border hover:shadow-md hover:border-brand-primary/30 transition-all p-3 flex items-center gap-3"
-                            >
-                                <div
-                                    className="h-9 w-9 rounded-full bg-background flex items-center justify-center shrink-0 border border-border/50"
-                                    title={`IP: ${log.ip || '—'}\nUA: ${log.user_agent || '—'}`}
-                                >
-                                    <User className="h-4 w-4 text-muted-foreground" />
-                                </div>
-
-                                <div className="flex-1 min-w-0">
-                                    <div className="flex items-center flex-wrap gap-1.5">
-                                        <span className={cn("text-micro font-bold px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0", getActionDisplay(log.accion, log.modulo).color)}>
-                                            {getActionDisplay(log.accion, log.modulo).label}
-                                        </span>
-                                        <span className="text-label font-bold text-brand-dark">{log.usuario_nombre || 'Sistema'}</span>
-                                        <span className="text-caption text-muted-foreground">{getModuloLabel(log.modulo)}</span>
-                                        {log.entidad_label && (
-                                            <span className="text-label font-bold text-brand-primary truncate max-w-[200px]" title={log.entidad_label}>
-                                                → {log.entidad_label}
-                                            </span>
-                                        )}
-                                    </div>
-                                    {resumen && (
-                                        <p className="text-label text-muted-foreground truncate mt-0.5" title={resumen}>
-                                            {resumen}
-                                        </p>
-                                    )}
-                                </div>
-
-                                <span className="text-caption text-muted-foreground shrink-0 tabular-nums" title={log.created_at}>
-                                    {format(new Date(log.created_at), "HH:mm · d MMM", { locale: es })}
-                                </span>
-
-                                {showDetailButton && (
-                                    <Button variant="ghost" size="sm" onClick={() => setOpenLog(log)} className="text-caption font-extrabold shrink-0">
-                                        Detalle
-                                    </Button>
-                                )}
-                            </div>
-                        );
-                    })
+                    // Agrupado por día: se recorre en orden («Hoy», «Ayer», …) y la fila solo lleva la hora.
+                    <div className="space-y-4">
+                        {agruparPorDia(logs).map(grupo => (
+                            <section key={grupo.clave} className="space-y-2" aria-label={grupo.titulo}>
+                                <h3 className="text-caption font-bold uppercase tracking-widest text-muted-foreground px-1 pt-1">
+                                    {grupo.titulo}
+                                </h3>
+                                {grupo.logs.map(log => (
+                                    <FilaRegistro key={log.id} log={log} onDetalle={() => setOpenLog(log)} onEntidad={verHistorialDe} />
+                                ))}
+                            </section>
+                        ))}
+                    </div>
                 )}
             </div>
 
@@ -824,7 +825,7 @@ export const ActivityLogsPanel: React.FC = () => {
                 <Modal
                     isOpen={!!openLog}
                     onClose={() => setOpenLog(null)}
-                    title={`Detalle · ${getModuloLabel(openLog.modulo)}${openLog.entidad_label ? ` — ${openLog.entidad_label}` : ''}`}
+                    title={`Detalle · ${getModuloLabel(openLog.modulo)}`}
                     size="lg"
                 >
                     <DetailModalContent log={openLog} />
@@ -834,41 +835,39 @@ export const ActivityLogsPanel: React.FC = () => {
     );
 };
 
+/**
+ * Detalle de un registro: siempre la misma cabecera (qué · sobre qué · quién · cuándo), después el
+ * contenido propio del tipo (cambios campo a campo, lista de asistencia o campos) y al pie las
+ * referencias técnicas. Quién lo hizo va solo en la cabecera (antes cada visor lo repetía).
+ */
 const DetailModalContent: React.FC<{ log: Log }> = ({ log }) => {
     const parsed = normalizeLogDetail(log.detalle);
-    const responsable = log.usuario_nombre || 'Sistema';
+    const obj = parsed && typeof parsed === 'object' ? (parsed as any) : null;
+    const accion = describirAccion(log, parsed);
+    const { principales, referencias } = camposDetalle(obj);
 
-    if (!parsed) return <p className="text-sm text-muted-foreground italic">Sin detalle</p>;
-    if (typeof parsed === 'string') return <p className="text-sm text-brand-dark">{parsed}</p>;
+    let resumen = resumenRegistro(log, parsed);
+    let cuerpo: React.ReactNode = null;
+    if (obj?.type === 'bulk_asistencia') {
+        cuerpo = <BulkAsistenciaViewer data={obj as BulkAsistenciaPayload} />;
+    } else if (obj?.type === 'compact' || obj?.type === 'diff') {
+        // El resumen de un diff repite los cambios que se listan abajo: en la cabecera, solo qué campos.
+        const keys = Object.keys(obj.type === 'compact' ? (obj.cambios || {}) : { ...obj.antes, ...obj.nuevo });
+        resumen = keys.length ? `Cambió: ${keys.slice(0, 4).map(getLabel).join(', ')}${keys.length > 4 ? ` y ${keys.length - 4} más` : ''}` : resumen;
+        cuerpo = obj.type === 'compact'
+            ? <CompactDiffViewer cambios={obj.cambios || {}} trabajador={obj.trabajador} fecha={obj.fecha} />
+            : <LegacyDiffViewer antes={obj.antes} nuevo={obj.nuevo} />;
+    } else if (principales.length > 0) {
+        cuerpo = <CamposRegistro campos={principales} />;
+        // Sin resumen guardado, el de la fila se arma con estos mismos campos: no repetirlo arriba.
+        if (!(typeof obj?.resumen === 'string' && obj.resumen.trim())) resumen = '';
+    }
 
-    if (typeof parsed === 'object' && (parsed as any).type === 'bulk_asistencia') {
-        return <BulkAsistenciaViewer data={parsed as BulkAsistenciaPayload} responsable={responsable} />;
-    }
-    if (typeof parsed === 'object' && (parsed as any).type === 'compact') {
-        const c = parsed as any;
-        return <CompactDiffViewer cambios={c.cambios || {}} trabajador={c.trabajador} fecha={c.fecha} responsable={responsable} />;
-    }
-    if (typeof parsed === 'object' && (parsed as any).type === 'diff') {
-        const d = parsed as any;
-        return <LegacyDiffViewer antes={d.antes} nuevo={d.nuevo} responsable={responsable} />;
-    }
-    if (typeof parsed === 'object' && (parsed as any).type === 'summary') {
-        const s = parsed as any;
-        return <GenericDetailView parsed={s.datos || {}} resumen={s.resumen} accion={log.accion} modulo={log.modulo} responsable={responsable} />;
-    }
-    return <GenericDetailView parsed={parsed} resumen={(parsed as any)?.resumen} accion={log.accion} modulo={log.modulo} responsable={responsable} />;
-};
-
-const getActionDisplay = (accion: string, modulo?: string | null) => {
-    // «Ver como» de Soporte · usuarios: se guarda como LOGIN (ENUM cerrado) pero no es un inicio de sesión propio.
-    if (modulo === 'soporte') return { label: 'VER COMO', color: 'bg-warning/10 text-warning' };
-    switch (accion) {
-        case 'CREATE': return { label: 'CREAR', color: 'bg-brand-accent/10 text-brand-accent' };
-        case 'UPDATE': return { label: 'EDITAR', color: 'bg-warning/10 text-warning' };
-        case 'DELETE': return { label: 'BORRAR', color: 'bg-destructive/10 text-destructive' };
-        case 'LOGIN': return { label: 'ACCESO', color: 'bg-brand-primary/10 text-brand-primary' };
-        case 'UPLOAD': return { label: 'SUBIDA', color: 'bg-[#AF52DE]/10 text-[#AF52DE]' };
-        case 'EMAIL': return { label: 'CORREO', color: 'bg-[#5856D6]/10 text-[#5856D6]' };
-        default: return { label: accion, color: 'bg-muted text-muted-foreground' };
-    }
+    return (
+        <div className="space-y-4">
+            <CabeceraRegistro log={log} accion={accion} resumen={resumen} />
+            {cuerpo}
+            <PieRegistro log={log} referencias={referencias} />
+        </div>
+    );
 };

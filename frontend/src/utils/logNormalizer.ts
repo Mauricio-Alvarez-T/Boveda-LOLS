@@ -61,7 +61,23 @@ const labelMap: Record<string, string> = {
     color: 'Color', kilometraje_actual: 'Kilómetros',
     // Facturas de inventario.
     numero_factura: 'N° factura', proveedor: 'Proveedor', fecha_factura: 'Fecha factura',
-    monto_neto: 'Monto neto', precio_unitario: 'Precio unitario', bodega_id: 'Bodega'
+    monto_neto: 'Monto neto', precio_unitario: 'Precio unitario', bodega_id: 'Bodega',
+    // Claves de los logs manuales (eventos): antes salían «Fecha desvinculacion», «Plantilla version»…
+    // Espejo de LABEL_MAP en backend/src/config/log-config.js.
+    fecha_desvinculacion: 'F. desvinculación', causal: 'Causal', causal_codigo: 'Causal',
+    causal_desvinculacion: 'Causal', no_recontratar: 'No recontratar',
+    fecha_ingreso_anterior: 'Ingreso anterior', tenia_marca_no_recontratar: 'Tenía marca «no recontratar»',
+    quitar_marca_no_recontratar: 'Quitar marca «no recontratar»', reingreso: 'Reingreso',
+    plantilla_version: 'Versión plantilla', solicitud_id: 'Solicitud', reemplaza_documento_id: 'Reemplaza documento',
+    estado: 'Estado', portador_id: 'Portador', lote_id: 'Lote', documentos: 'Documentos',
+    recibidos: 'Recibidos', no_entregados: 'No entregados', firmados: 'Firmados', sin_firma: 'Sin firma',
+    en_terreno: 'En terreno', liberados: 'Liberados', cambio_montos: 'Cambió montos',
+    minutos: 'Minutos', usuario: 'Usuario', usuario_id: 'Usuario', rol: 'Rol', overrides: 'Permisos propios',
+    fecha_inicio: 'Desde', fecha_fin: 'Hasta', fecha_asistencia: 'Fecha', obra_nombre: 'Obra',
+    tipo_trabajo: 'Trabajo', tipo_bomba: 'Tipo de bomba', hora_inicio: 'Hora inicio', toma_muestras: 'Toma de muestras',
+    categoria: 'Categoría', observaciones: 'Observaciones', comuna: 'Comuna', nacionalidad: 'Nacionalidad',
+    estado_civil: 'Estado civil', afp: 'AFP', salud: 'Salud', semana: 'Semana', eliminada: 'Eliminada',
+    items_custom: 'Ítems extra', schedules: 'Horarios'
 };
 
 /** Nombres legibles de módulo (slug del path → etiqueta). Desconocido → prettify. */
@@ -83,6 +99,15 @@ const moduloLabels: Record<string, string> = {
     'documentos-lotes': 'Documentos físicos',
     // «<Super Admin> vio como <usuario>» (Soporte · usuarios, 2026-10-23; va con accion LOGIN: la columna es un ENUM).
     soporte: 'Soporte · ver como',
+    // Slugs presentes en producción (2026-12-16) que salían con el prettify del slug.
+    // Dos slugs del mismo módulo (ruta y tabla) llevan el mismo nombre: el filtro los junta en una opción.
+    'solicitudes-ingreso': 'Solicitudes de ingreso', solicitudes_ingreso: 'Solicitudes de ingreso',
+    periodos_ausencia: 'Ausencias y vacaciones', traslado_obra: 'Traslados de obra',
+    'cargo-sueldos': 'Sueldos por cargo', 'config-horarios': 'Horarios',
+    'categorias-inventario': 'Categorías de inventario', 'facturas-marcas': 'Facturas',
+    'documentos-alertas': 'Alertas de documentos', 'documentos-laborales': 'Documentos',
+    sitio_web: 'Sitio web', 'sitio-web': 'Sitio web', acceso: 'Inicio de sesión',
+    'tutoriales-progreso': 'Centro de ayuda', reportes: 'Reportes', ideas: 'Ideas', costos: 'Costos',
 };
 
 /** Verbo legible por acción (para encabezados del detalle). */
