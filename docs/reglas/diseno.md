@@ -939,3 +939,16 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
       quieto y las fichas ya puestas.
     - Bloqueados, iPhone sin Bóveda en el inicio y «Falta activar los avisos en su celular» usan la misma franja
       ámbar con su ícono, el texto de los pasos y la X.
+21. **La barra de accesos del Inicio (celular) se esconde al bajar y vuelve al subir, como la de Facebook (Marcos
+    2026-12-16).** `hooks/useOcultarAlBajar` + `BarraModulos` (§9.14). Más alto para leer sin perder la navegación.
+    - **Cuándo:** en los primeros 50 px no se esconde; después, al bajar más de 8 px se va; basta subir 4 px para que
+      vuelva (subir es intención de navegar). Al llegar al final, al cambiar de módulo, sin nada que deslizar o al
+      enfocarla con el teclado, se ve. La regla es pura y con tests (`pasoBarraAlBajar`, `utils/movimiento.ts`): mide
+      contra el punto de giro y no contra el frame anterior (subir lento también la trae, un temblor no la hace
+      parpadear) y acota `scrollTop` para que el rebote de iPhone no cuente.
+    - **Se escucha el panel de contenido de `MainLayout`, no `window`:** en Bóveda la ventana no se desliza.
+    - **Movimiento:** `translate` (compositor) en 300 ms con `cubic-bezier(0.2, 0.8, 0.2, 1)`, pedido así por Marcos: es
+      navegación, no feedback, por eso pasa de los 250 ms del §9.3. En seco con «reducir movimiento». Baja 1,25 rem
+      más que su alto para llevarse la sombra. Va con `translate` y no con `transform`: la animación de entrada
+      (`barra-sube`, relleno `both`) se queda con `transform`.
+    - **No aplica** a la isla de Asistencia (ahí está Guardar, siempre a mano) ni a la barra del editor del Sitio web.

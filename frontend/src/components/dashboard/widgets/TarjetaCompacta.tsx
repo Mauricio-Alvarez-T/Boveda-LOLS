@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowRight, ChevronDown } from 'lucide-react';
+import { useOcultarAlBajar } from '../../../hooks/useOcultarAlBajar';
 import { cn } from '../../../utils/cn';
 import { NumeroRodante } from '../../ui/NumeroRodante';
 import { PestanasElasticas } from '../../ui/PestanasElasticas';
@@ -82,12 +83,21 @@ export interface AccesoModulo {
  * nombres en gris; el módulo en curso en verde LOLS sobre una píldora que viaja con el indicador elástico de
  * `PestanasElasticas` («rubber segment», §9.12; en seco con «reducir movimiento»). La cifra va en una burbuja
  * solo si avisa algo. Desde 640 px no existe: ahí siguen las tarjetas, las franjas y la cola de gota.
+ *
+ * Se esconde al bajar y vuelve al subir, como la de Facebook (Marcos 2026-12-16, §9.21): más alto para leer. Baja un
+ * poco más que su alto para llevarse su sombra. Con el teclado, al enfocar una opción vuelve a verse.
  */
 export const BarraModulos: React.FC<{ items: AccesoModulo[]; activo: string | null; onElegir: (clave: string) => void }> = ({
     items, activo, onElegir,
-}) => (
-    <nav aria-label="Accesos rápidos"
-        className="barra-modulos fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] sm:hidden">
+}) => {
+    const { ref, visible } = useOcultarAlBajar<HTMLElement>(activo);
+    return (
+    <nav ref={ref} aria-label="Accesos rápidos"
+        className={cn(
+            'barra-modulos fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] sm:hidden',
+            'transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none',
+            visible ? 'translate-y-0' : 'translate-y-[calc(100%+1.25rem)] has-[:focus-visible]:translate-y-0',
+        )}>
         <PestanasElasticas
             opciones={items}
             activa={activo}
@@ -118,7 +128,8 @@ export const BarraModulos: React.FC<{ items: AccesoModulo[]; activo: string | nu
             }}
         />
     </nav>
-);
+    );
+};
 
 /**
  * Módulo en curso, en el centro del encabezado del CELULAR (dueño 2026-10-20): reemplaza al encabezado del

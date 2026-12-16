@@ -1,4 +1,51 @@
-import { calcBordes, direccionCambio, indicePorTecla, planElastico } from './movimiento';
+import { calcBordes, direccionCambio, indicePorTecla, pasoBarraAlBajar, planElastico, type EstadoBarra } from './movimiento';
+
+// Panel de 600 px con 2000 px de contenido: se puede bajar hasta 1400.
+const recorrer = (posiciones: number[], inicio: EstadoBarra = { visible: true, ancla: 0 }, alto = 2000, ventana = 600) =>
+    posiciones.reduce((e, y) => pasoBarraAlBajar(e, y, alto, ventana), inicio).visible;
+
+describe('pasoBarraAlBajar (barra que se esconde al bajar, diseno.md §9.21)', () => {
+    test('cerca del comienzo no se esconde; pasado el umbral de 50 px, sí', () => {
+        expect(recorrer([20, 50])).toBe(true);
+        expect(recorrer([20, 50, 70])).toBe(false);
+        expect(recorrer([300])).toBe(false);
+    });
+
+    test('un desplazamiento corto hacia arriba la trae, también muy lento', () => {
+        expect(recorrer([300, 500, 494])).toBe(true);
+        expect(recorrer([500, 499, 498, 497, 496, 495])).toBe(true); // 1 px por frame
+    });
+
+    test('un temblor de 1 o 2 px no la mueve, ni escondida ni a la vista', () => {
+        expect(recorrer([500, 498, 500, 499, 501, 499])).toBe(false);
+        expect(recorrer([500, 480, 482, 479, 481, 483])).toBe(true);
+    });
+
+    test('al seguir bajando después de subir, se vuelve a esconder', () => {
+        expect(recorrer([500, 480, 520])).toBe(false);
+    });
+
+    test('al llegar al final reaparece, y subir desde ahí no la esconde', () => {
+        expect(recorrer([500, 1300])).toBe(false);
+        expect(recorrer([500, 1300, 1398])).toBe(true);
+        expect(recorrer([500, 1400, 1380, 1300])).toBe(true);
+    });
+
+    test('el rebote de iPhone (antes del comienzo o más allá del final) no la esconde', () => {
+        expect(recorrer([-40, -10, 0])).toBe(true);
+        expect(recorrer([500, 1400, 1460, 1420, 1400])).toBe(true);
+    });
+
+    test('sin nada que deslizar, o si el contenido se acorta, se ve', () => {
+        expect(recorrer([0], { visible: false, ancla: 500 }, 500, 600)).toBe(true);
+        expect(recorrer([200], { visible: false, ancla: 500 }, 800, 600)).toBe(true); // quedó al final
+    });
+
+    test('si se monta con el panel ya abajo, se mide desde ahí', () => {
+        expect(recorrer([700, 705], { visible: true, ancla: 700 })).toBe(true);
+        expect(recorrer([700, 720], { visible: true, ancla: 700 })).toBe(false);
+    });
+});
 
 describe('movimiento (aritmética de animaciones, diseno.md §9)', () => {
     test('direccionCambio: sube = 1, baja = -1, igual = 0', () => {

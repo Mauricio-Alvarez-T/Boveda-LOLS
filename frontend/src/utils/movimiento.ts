@@ -45,6 +45,41 @@ export function calcBordes(scrollLeft: number, scrollWidth: number, clientWidth:
     };
 }
 
+/** Barra que se esconde al bajar (`hooks/useOcultarAlBajar`): si se ve y desde qué punto se mide el próximo cambio. */
+export interface EstadoBarra {
+    visible: boolean;
+    /** Con la barra a la vista, lo más arriba que se ha estado; escondida, lo más abajo. */
+    ancla: number;
+}
+
+/** Cerca del comienzo la barra no se esconde. */
+const BARRA_INICIO_PX = 50;
+/** Cuánto hay que bajar para esconderla y cuánto basta subir para traerla (subir manda: es intención de navegar). */
+const BARRA_BAJAR_PX = 8;
+const BARRA_SUBIR_PX = 4;
+/** Margen para dar por alcanzado el final (redondeo subpíxel). */
+const BARRA_FINAL_PX = 4;
+
+/**
+ * Siguiente estado de una barra que se esconde al bajar y vuelve al subir (Marcos 2026-12-16; diseno.md §9.21).
+ * - Se mide contra el `ancla` y no contra el frame anterior: subir muy lento (1 px por frame) también la trae, y un
+ *   temblor de 1 o 2 px no la hace parpadear.
+ * - `scrollTop` se acota a lo posible: el rebote elástico de iPhone (valores negativos o más allá del final) no
+ *   cuenta como cambio de dirección.
+ * - Al comienzo, al final y sin nada que deslizar, siempre se ve.
+ */
+export function pasoBarraAlBajar(previo: EstadoBarra, scrollTop: number, scrollHeight: number, clientHeight: number): EstadoBarra {
+    const max = Math.max(0, scrollHeight - clientHeight);
+    const y = Math.min(Math.max(scrollTop, 0), max);
+    if (y <= BARRA_INICIO_PX || y >= max - BARRA_FINAL_PX) return { visible: true, ancla: y };
+    if (previo.visible) {
+        const ancla = Math.min(previo.ancla, y);
+        return y - ancla > BARRA_BAJAR_PX ? { visible: false, ancla: y } : { visible: true, ancla };
+    }
+    const ancla = Math.max(previo.ancla, y);
+    return ancla - y > BARRA_SUBIR_PX ? { visible: true, ancla: y } : { visible: false, ancla };
+}
+
 /** Tramo horizontal (px) que ocupa una opción dentro de su fila: borde izquierdo y derecho. */
 export interface Tramo {
     l: number;
