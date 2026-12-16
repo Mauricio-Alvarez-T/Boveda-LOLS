@@ -4,7 +4,7 @@ import type { RefObject } from 'react';
 import { calcBordes, type Bordes } from '../utils/movimiento';
 
 export interface BordesScroll<T extends HTMLElement> extends Bordes {
-    /** Va en el contenedor con `overflow-x-auto`. */
+    /** Va en el contenedor con `overflow-x-auto` (o `overflow-y-auto` con `eje = 'y'`). */
     ref: RefObject<T | null>;
 }
 
@@ -25,9 +25,11 @@ export interface BordesScroll<T extends HTMLElement> extends Bordes {
  *   Las llamadas iniciales de cada `observe()` caen en el mismo frame y se funden en una medición.
  * - `medirCuando` es la identidad del contenido (p. ej. los ids de los chips): al cambiar, vuelve a
  *   cablear el observer para que los hijos nuevos o reemplazados también se observen.
+ * - `eje = 'y'`: lo mismo para una lista que baja (el menú del celular, 2026-12-16): `antes` = arriba,
+ *   `despues` = abajo.
  * - Un contenedor oculto (`md:hidden` en desktop) mide 0×0 y ambos bordes quedan en false.
  */
-export function useBordesScroll<T extends HTMLElement>(medirCuando?: unknown): BordesScroll<T> {
+export function useBordesScroll<T extends HTMLElement>(medirCuando?: unknown, eje: 'x' | 'y' = 'x'): BordesScroll<T> {
     const ref = useRef<T>(null);
     const [bordes, setBordes] = useState<Bordes>({ antes: false, despues: false });
 
@@ -38,7 +40,9 @@ export function useBordesScroll<T extends HTMLElement>(medirCuando?: unknown): B
         let raf = 0;
         const medir = () => {
             raf = 0;
-            const n = calcBordes(el.scrollLeft, el.scrollWidth, el.clientWidth);
+            const n = eje === 'y'
+                ? calcBordes(el.scrollTop, el.scrollHeight, el.clientHeight)
+                : calcBordes(el.scrollLeft, el.scrollWidth, el.clientWidth);
             // Mismo objeto si nada cambió: React descarta el render.
             setBordes(p => (p.antes === n.antes && p.despues === n.despues ? p : n));
         };
@@ -59,7 +63,7 @@ export function useBordesScroll<T extends HTMLElement>(medirCuando?: unknown): B
             ro?.disconnect();
             if (raf) cancelAnimationFrame(raf);
         };
-    }, [medirCuando]);
+    }, [medirCuando, eje]);
 
     return { ref, antes: bordes.antes, despues: bordes.despues };
 }
