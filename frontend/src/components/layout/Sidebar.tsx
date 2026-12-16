@@ -20,7 +20,8 @@ import {
     Inbox,
     Calculator,
     Globe,
-    UserSearch
+    UserSearch,
+    History
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '../../utils/cn';
@@ -148,6 +149,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isCollapsed, setIsCollapsed, m
             badgeAriaLabel: 'Ver errores por revisar',
             onBadgeClick: () => ir('/soporte?vista=errores'),
         },
+        historial: { icon: History },
         configuracion: { icon: Settings },
     };
     // Qué secciones ve: la regla pura de `menuLateral.ts` (la misma que muestra la ficha de Soporte · usuarios).

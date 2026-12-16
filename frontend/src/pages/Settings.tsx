@@ -35,7 +35,7 @@ import EmailConfigForm from '../components/settings/EmailConfigForm';
 import PlantillasEmailPanel from '../components/settings/PlantillasEmailPanel';
 import ChangePasswordForm from '../components/settings/ChangePasswordForm';
 import { useSetPageHeader } from '../context/PageHeaderContext';
-import { ActivityLogsPanel } from '../components/settings/ActivityLogsPanel';
+import { HistorialMovido } from '../components/historial/HistorialMovido';
 import { FeriadosPanel } from '../components/settings/FeriadosPanel';
 import { FinalizarObraModal } from '../components/obras/FinalizarObraModal';
 import { ParticipaToggle } from '../components/settings/ParticipaToggle';
@@ -226,7 +226,8 @@ const SECCIONES: Partial<Record<TabKey, { titulo: string; texto: string; Panel: 
     reportes_suscriptores: { titulo: 'Reportes Automáticos', texto: 'Destinatarios del reporte semanal de RRHH (contrataciones, desvinculaciones, faltas y aniversarios). Se envía automáticamente los lunes a las 08:00.', Panel: ReporteSuscriptoresPanel },
     avisos: { titulo: 'Avisos de Novedades', texto: 'Resumen automático por email cada mañana con las novedades del día anterior (trabajadores, roles/permisos, inventario, vehículos, obras). Configura qué se vigila, el umbral y a quién llega.', Panel: AvisosPanel },
     alertas_documentos: { titulo: 'Alertas de Documentos', texto: 'Días de aviso y crítico por tipo de documento laboral sin firmar y por lote de custodia (plan Gestiones B7). Aparecen en la Bandeja del Día y en Gestiones → Documentos físicos; no envían correo.', Panel: AlertasDocumentosPanel },
-    logs: { titulo: 'Historial de Actividad', texto: 'Registro detallado de los cambios realizados en el sistema por todos los usuarios.', Panel: ActivityLogsPanel },
+    // El Historial tiene su sección propia en el menú desde 2026-12-16; esta pestaña queda como acceso (enlaces viejos).
+    logs: { titulo: 'Historial de Actividad', texto: 'Quién hizo qué y cuándo en la Bóveda. Ahora tiene su propia sección en el menú lateral.', Panel: HistorialMovido },
 };
 /** Secciones que son solo su panel. */
 const PANELES: Partial<Record<TabKey, React.ComponentType>> = { roles: RolesPanel, horarios: HorariosConfigPanel, feriados: FeriadosPanel, seguridad: ChangePasswordForm };

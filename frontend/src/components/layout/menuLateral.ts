@@ -8,7 +8,7 @@ import { esSuperAdmin } from '../dashboard/widgets/inventarioPerfil/perfil';
  */
 export type ClaveMenu =
     | 'inicio' | 'asistencia' | 'gestiones' | 'inventario' | 'vehiculos' | 'obras_finalizadas'
-    | 'presupuestos' | 'sitio_web' | 'ayuda' | 'revisar_ideas' | 'soporte' | 'configuracion';
+    | 'presupuestos' | 'sitio_web' | 'ayuda' | 'revisar_ideas' | 'soporte' | 'historial' | 'configuracion';
 
 export interface SeccionMenu {
     clave: ClaveMenu;
@@ -59,6 +59,9 @@ const SECCIONES: readonly (SeccionMenu & { visible: (tiene: Tiene, user: Quien) 
     // Soporte · usuarios (2026-10-23): SOLO el Super Administrador (rol 1, no un permiso). Con «ver como» el rol es el
     // de la persona mirada, así que no aparece.
     { clave: 'soporte', label: 'Soporte', path: '/soporte', visible: (_t, u) => esSuperAdmin(u) },
+    // Historial de actividad (2026-12-16): sección propia, antes escondida en Configuración → Sistema & Correo. Con
+    // su propio permiso: quien lo tiene lo ve aunque no tenga Configuración (el servidor exige el mismo permiso).
+    { clave: 'historial', label: 'Historial', path: '/historial', visible: t => t('sistema.logs.ver') },
     // Configuración aparece solo con `usuarios.ver` (ahí viven obras y feriados: mig 128 se lo dio a quienes los editan).
     { clave: 'configuracion', label: 'Configuración', path: '/configuracion', visible: t => t('usuarios.ver') },
 ];

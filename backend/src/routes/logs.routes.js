@@ -2,7 +2,7 @@ const router = require('express').Router();
 const auth = require('../middleware/auth');
 const { checkPermission } = require('../middleware/rbac');
 const db = require('../config/db');
-const { ACCIONES_VISIBLES, NOISY_ACCIONES, FILAS_OCULTAS_SQL } = require('../config/log-config');
+const { ACCIONES_VISIBLES, NOISY_ACCIONES, FILAS_OCULTAS_SQL, EVENTOS_LECTURA, condEventos } = require('../config/log-config');
 
 /**
  * Construye los WHERE conds y params a partir de los query params del
@@ -16,7 +16,8 @@ const { ACCIONES_VISIBLES, NOISY_ACCIONES, FILAS_OCULTAS_SQL } = require('../con
  *                   junta en una sola opción los slugs que se muestran con el mismo nombre.
  *   - accion        CSV de acciones (CREATE,UPDATE,DELETE,...). Si vacío usa
  *                   ACCIONES_VISIBLES por default (excluye LOGIN salvo que
- *                   incluir_logins=true).
+ *                   incluir_logins=true). `DESCARGA` no es del ENUM: son los UPDATE de
+ *                   EVENTOS_LECTURA (descargar/imprimir); con él, `UPDATE` deja de incluirlos.
  *   - entidad_tipo  filtro exacto (trabajador, obra, ...)
  *   - desde / hasta YYYY-MM-DD (inclusive en ambos extremos)
  *   - incluir_logins boolean (string 'true'). Si false, excluye LOGIN.
@@ -59,13 +60,26 @@ function buildLogsFilter(query) {
         }
     }
 
-    // accion es CSV "CREATE,UPDATE" o cadena simple "DELETE".
+    // accion es CSV "CREATE,UPDATE" o cadena simple "DELETE". UPDATE y DESCARGA se parten por evento
+    // para que «Editar» no traiga descargas (antes el chip Editar listaba filas con badge DESCARGAR).
     if (accion) {
-        const accs = String(accion).split(',').map(s => s.trim()).filter(Boolean);
-        if (accs.length > 0) {
-            conds.push(`l.accion IN (${accs.map(() => '?').join(',')})`);
-            params.push(...accs);
+        const accs = [...new Set(String(accion).split(',').map(s => s.trim()).filter(Boolean))];
+        const partes = [];
+        const lectura = condEventos(EVENTOS_LECTURA);
+        if (accs.includes('UPDATE')) {
+            partes.push(`(l.accion = 'UPDATE' AND NOT ${lectura.sql})`);
+            params.push(...lectura.params);
         }
+        if (accs.includes('DESCARGA')) {
+            partes.push(`(l.accion = 'UPDATE' AND ${lectura.sql})`);
+            params.push(...lectura.params);
+        }
+        const resto = accs.filter(a => a !== 'UPDATE' && a !== 'DESCARGA');
+        if (resto.length > 0) {
+            partes.push(`l.accion IN (${resto.map(() => '?').join(',')})`);
+            params.push(...resto);
+        }
+        if (partes.length > 0) conds.push(`(${partes.join(' OR ')})`);
     }
 
     if (entidad_tipo) {
@@ -185,6 +199,73 @@ router.get('/filtros', auth, checkPermission('sistema.logs.ver'), async (req, re
                 acciones_default: ACCIONES_VISIBLES,
             }
         });
+    } catch (err) { next(err); }
+});
+
+/**
+ * GET /api/logs/resumen — cifras de lo que se está mirando (mismos filtros que la lista).
+ *
+ * Sin filtro de fecha cubren todo lo registrado. `borrados` = filas DELETE: las que la pantalla
+ * muestra como BORRAR o ANULAR, y las mismas que trae el atajo «Borrados» (accion=DELETE).
+ *
+ * Response: { total, borrados, personas, top_usuarios: [{ usuario_id, nombre, n }] (hasta 3) }
+ */
+router.get('/resumen', auth, checkPermission('sistema.logs.ver'), async (req, res, next) => {
+    try {
+        const { whereSql, params } = buildLogsFilter(req.query);
+        const [[cifras]] = await db.query(
+            `SELECT COUNT(*) AS total,
+                    COALESCE(SUM(l.accion = 'DELETE'), 0) AS borrados,
+                    COUNT(DISTINCT l.usuario_id) AS personas
+             FROM logs_actividad l
+             LEFT JOIN usuarios u ON l.usuario_id = u.id
+             WHERE ${whereSql}`,
+            params
+        );
+        const [top] = await db.query(
+            `SELECT l.usuario_id, u.nombre, COUNT(*) AS n
+             FROM logs_actividad l
+             LEFT JOIN usuarios u ON l.usuario_id = u.id
+             WHERE ${whereSql} AND l.usuario_id IS NOT NULL
+             GROUP BY l.usuario_id, u.nombre
+             ORDER BY n DESC, u.nombre ASC
+             LIMIT 3`,
+            params
+        );
+        res.json({
+            data: {
+                total: Number(cifras?.total) || 0,
+                borrados: Number(cifras?.borrados) || 0,
+                personas: Number(cifras?.personas) || 0,
+                top_usuarios: top.map(t => ({ usuario_id: t.usuario_id, nombre: t.nombre || 'Sistema', n: Number(t.n) || 0 })),
+            },
+        });
+    } catch (err) { next(err); }
+});
+
+/**
+ * GET /api/logs/exportar — filas para el Excel (mismos filtros que la lista), en JSON.
+ *
+ * El Excel se arma en el navegador con los MISMOS textos de la pantalla (historialRegistro.ts: verbo
+ * real, módulo legible, resumen traducido). Armarlo acá obligaría a mantener dos copias de esas reglas.
+ * Tope EXPORT_LIMITE filas (las más recientes); `truncado` avisa que hay más.
+ */
+const EXPORT_LIMITE = 5000;
+router.get('/exportar', auth, checkPermission('sistema.logs.ver'), async (req, res, next) => {
+    try {
+        const { whereSql, params } = buildLogsFilter(req.query);
+        const [rows] = await db.query(
+            `SELECT l.id, l.usuario_id, l.modulo, l.accion, l.item_id, l.entidad_tipo, l.entidad_label,
+                    l.detalle, l.created_at, u.nombre AS usuario_nombre
+             FROM logs_actividad l
+             LEFT JOIN usuarios u ON l.usuario_id = u.id
+             WHERE ${whereSql}
+             ORDER BY l.created_at DESC, l.id DESC
+             LIMIT ?`,
+            [...params, EXPORT_LIMITE + 1]
+        );
+        const truncado = rows.length > EXPORT_LIMITE;
+        res.json({ data: truncado ? rows.slice(0, EXPORT_LIMITE) : rows, truncado, limite: EXPORT_LIMITE });
     } catch (err) { next(err); }
 });
 

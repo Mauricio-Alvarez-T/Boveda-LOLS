@@ -61,7 +61,7 @@ const TransferenciasHistorico: React.FC<Props> = ({ canVerTodas, solicitantes, o
     const [q, setQ] = useState('');
     const [page, setPage] = useState(1);
 
-    // Debounce de la búsqueda por código (patrón ActivityLogsPanel).
+    // Debounce de la búsqueda por código (mismo patrón que el Historial, `components/historial/useHistorial.ts`).
     const qDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const [debouncedQ, setDebouncedQ] = useState('');
     useEffect(() => {

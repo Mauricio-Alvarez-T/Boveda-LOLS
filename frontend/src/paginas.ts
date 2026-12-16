@@ -18,6 +18,7 @@ export const cargarPagina = {
     costos: () => import('./pages/Costos'),
     sitioWeb: () => import('./pages/SitioWeb'),
     soporte: () => import('./pages/Soporte'),
+    historial: () => import('./pages/Historial'),
 };
 
 /** Baja el código de todas las secciones (menos Login) sin bloquear: errores se ignoran, el `lazy` reintenta. */

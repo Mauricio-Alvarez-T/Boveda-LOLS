@@ -198,6 +198,111 @@ describe('GET /api/logs — listado paginado con filtros', () => {
     });
 });
 
+describe('GET /api/logs — «Editar» y «Descargas» se separan por evento', () => {
+    beforeEach(() => { jest.clearAllMocks(); });
+
+    const pedir = async (qs) => {
+        db.query.mockResolvedValueOnce([[{ total: 0 }]]).mockResolvedValueOnce([[]]);
+        await request(app).get(`/api/logs?${qs}`).set('Authorization', `Bearer ${tokenAllowed()}`);
+        return db.query.mock.calls[0];
+    };
+
+    test('accion=UPDATE excluye las descargas e impresiones (badge DESCARGAR/IMPRIMIR)', async () => {
+        const [sql, params] = await pedir('accion=UPDATE');
+        expect(sql).toContain("(l.accion = 'UPDATE' AND NOT (COALESCE(l.detalle, '') LIKE ?");
+        expect(params).toEqual(expect.arrayContaining([
+            '%"evento":"documento_descargado"%', '%"evento":"documento_impreso"%', '%"evento":"solicitud_descargada"%',
+        ]));
+    });
+
+    test('accion=DESCARGA trae solo esos UPDATE de lectura', async () => {
+        const [sql, params] = await pedir('accion=DESCARGA');
+        expect(sql).toContain("(l.accion = 'UPDATE' AND (COALESCE(l.detalle, '') LIKE ?");
+        expect(sql).not.toContain('NOT (COALESCE');
+        expect(sql).not.toMatch(/l\.accion IN/);
+        expect(params).toContain('%"evento":"documento_descargado"%');
+    });
+
+    test('accion=UPDATE,DESCARGA,DELETE se combinan con OR (y en orden de params)', async () => {
+        const [sql, params] = await pedir('accion=DELETE,UPDATE,DESCARGA');
+        expect(sql).toMatch(/\(\(l\.accion = 'UPDATE' AND NOT .+\) OR \(l\.accion = 'UPDATE' AND .+\) OR l\.accion IN \(\?\)\)/);
+        // 3 eventos de lectura para UPDATE + 3 para DESCARGA + DELETE, después de los params de LOGIN.
+        const desde = params.indexOf('%"evento":"documento_descargado"%');
+        expect(params.slice(desde)).toEqual([
+            '%"evento":"documento_descargado"%', '%"evento":"documento_impreso"%', '%"evento":"solicitud_descargada"%',
+            '%"evento":"documento_descargado"%', '%"evento":"documento_impreso"%', '%"evento":"solicitud_descargada"%',
+            'DELETE',
+            20, 0,
+        ].slice(0, params.length - desde));
+    });
+});
+
+describe('GET /api/logs/resumen — cifras con los mismos filtros', () => {
+    beforeEach(() => { jest.clearAllMocks(); });
+
+    test('403 sin permiso', async () => {
+        const res = await request(app).get('/api/logs/resumen').set('Authorization', `Bearer ${tokenForbidden()}`);
+        expect(res.status).toBe(403);
+    });
+
+    test('devuelve total, borrados, personas y los 3 que más registran', async () => {
+        db.query
+            .mockResolvedValueOnce([[{ total: 120, borrados: '4', personas: 6 }]])
+            .mockResolvedValueOnce([[
+                { usuario_id: 7, nombre: 'Juan Pérez', n: 50 },
+                { usuario_id: 9, nombre: null, n: 10 },
+            ]]);
+        const res = await request(app).get('/api/logs/resumen').set('Authorization', `Bearer ${tokenAllowed()}`);
+        expect(res.status).toBe(200);
+        expect(res.body.data).toEqual({
+            total: 120, borrados: 4, personas: 6,
+            top_usuarios: [{ usuario_id: 7, nombre: 'Juan Pérez', n: 50 }, { usuario_id: 9, nombre: 'Sistema', n: 10 }],
+        });
+    });
+
+    test('las dos consultas llevan los filtros y ocultan las filas falsas de Inventario', async () => {
+        db.query.mockResolvedValueOnce([[{ total: 0, borrados: 0, personas: 0 }]]).mockResolvedValueOnce([[]]);
+        await request(app).get('/api/logs/resumen?usuario_id=42&desde=2026-12-01')
+            .set('Authorization', `Bearer ${tokenAllowed()}`);
+        for (const [sql, params] of db.query.mock.calls) {
+            expect(sql).toContain("NOT (l.modulo = 'inventario' AND l.accion = 'CREATE'");
+            expect(sql).toContain('l.usuario_id = ?');
+            expect(params).toEqual(expect.arrayContaining([42, '2026-12-01 00:00:00']));
+        }
+        expect(db.query.mock.calls[1][0]).toMatch(/GROUP BY l\.usuario_id/);
+    });
+});
+
+describe('GET /api/logs/exportar — filas en JSON para el Excel', () => {
+    beforeEach(() => { jest.clearAllMocks(); });
+
+    test('403 sin permiso', async () => {
+        const res = await request(app).get('/api/logs/exportar').set('Authorization', `Bearer ${tokenForbidden()}`);
+        expect(res.status).toBe(403);
+    });
+
+    test('aplica filtros, pide una fila de más y avisa si se cortó', async () => {
+        const filas = Array.from({ length: 5001 }, (_, i) => ({ id: i + 1, accion: 'UPDATE' }));
+        db.query.mockResolvedValueOnce([filas]);
+        const res = await request(app).get('/api/logs/exportar?accion=DELETE')
+            .set('Authorization', `Bearer ${tokenAllowed()}`);
+        expect(res.status).toBe(200);
+        expect(res.body.truncado).toBe(true);
+        expect(res.body.limite).toBe(5000);
+        expect(res.body.data).toHaveLength(5000);
+        const [sql, params] = db.query.mock.calls[0];
+        expect(sql).toContain("NOT (l.modulo = 'inventario' AND l.accion = 'CREATE'");
+        expect(sql).toMatch(/l\.accion IN \(\?\)/);
+        expect(params[params.length - 1]).toBe(5001);
+    });
+
+    test('sin cortar: truncado false', async () => {
+        db.query.mockResolvedValueOnce([[{ id: 1 }]]);
+        const res = await request(app).get('/api/logs/exportar').set('Authorization', `Bearer ${tokenAllowed()}`);
+        expect(res.body).toMatchObject({ truncado: false, data: [{ id: 1 }] });
+    });
+});
+
 describe('GET /api/logs/filtros — datos para dropdowns', () => {
     beforeEach(() => jest.clearAllMocks());
 

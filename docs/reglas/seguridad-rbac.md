@@ -170,6 +170,9 @@
   conservan al guardar.
 - Los módulos siguen el menú lateral: **Presupuestos (`costos.gestionar`) es módulo propio** (2026-11-02; antes
   era la penúltima fila de Configuración y el dueño no lo encontraba para darlo o quitarlo).
+- **Historial** (`/historial`, 2026-12-16) es sección propia del menú y la muestra `sistema.logs.ver` (antes era una
+  pestaña de Configuración). En la matriz de Roles la fila sigue en Configuración › Sistema («Ver historial de
+  actividad»); en las fichas de Soporte cuenta en la tarjeta «Historial».
 - **Permiso nuevo ⇒ además de catálogo + `permisosHierarchy.ts` (fichas de Soporte), darle fila o
   marca en `permisosPantallas.ts`.** `permisosPantallas.test.ts` lee el catálogo del backend y falla si
   una clave no está en `permisosPantallas.ts` exactamente una vez.

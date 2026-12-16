@@ -28,6 +28,8 @@ const CostosPage = lazyWithRetry(cargarPagina.costos);
 const SitioWebPage = lazyWithRetry(cargarPagina.sitioWeb);
 // Soporte · usuarios (2026-10-23): solo Super Administrador; el servidor lo verifica en cada petición.
 const SoportePage = lazyWithRetry(cargarPagina.soporte);
+// Historial de actividad (2026-12-16): sección propia; la página revisa `sistema.logs.ver` (el servidor también).
+const HistorialPage = lazyWithRetry(cargarPagina.historial);
 
 // Mientras abre (Marcos 2026-10-30, reemplaza a la silueta de la app del 29-10): el isotipo de LOLS se arma
 // al centro (diseno.md §9.18). En /login sigue la silueta del formulario. El Suspense de arriba solo espera
@@ -76,6 +78,7 @@ const App: React.FC = () => {
             <Route path="costos" element={<CostosPage />} />
             <Route path="sitio-web" element={<SitioWebPage />} />
             <Route path="soporte" element={<SoportePage />} />
+            <Route path="historial" element={<HistorialPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

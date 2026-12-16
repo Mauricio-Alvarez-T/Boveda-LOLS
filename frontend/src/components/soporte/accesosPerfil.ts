@@ -140,6 +140,8 @@ export const MENU_DE_CLAVE: Readonly<Record<string, readonly ClaveMenu[]>> = {
     // Módulo «Sistema» en el catálogo, pero cada una es su propia sección del menú.
     'ideas.revisar': ['revisar_ideas'],
     'costos.gestionar': ['presupuestos'],
+    // El Historial de actividad tiene su sección propia desde 2026-12-16 (antes, Configuración → Sistema & Correo).
+    'sistema.logs.ver': ['historial'],
 };
 
 /** Sin ficha: el módulo del catálogo según el comienzo de la clave (el mismo del catálogo; lo revisa el test). */
@@ -197,6 +199,7 @@ export const DESCRIPCION_MENU: Record<ClaveMenu, string> = {
     ayuda: 'Guías paso a paso; la ven todos',
     revisar_ideas: 'Las ideas de mejora que manda la gente',
     soporte: 'Revisar las cuentas de los demás',
+    historial: 'Quién hizo qué y cuándo en la Bóveda',
     configuracion: 'Catálogos, usuarios y ajustes',
 };
 
