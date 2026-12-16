@@ -364,6 +364,18 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
     computador primero cede el logo (84 → 64 px) y, si todo cabe, nada cambia de lugar; plegado va sin barra de
     desplazamiento. Al agregar una sección al menú se prueba con todas a la vista: 360×640, 360×740 y 390×784 en el
     celular; 1366×650 y 1536×730 en el computador, abierto y plegado.
+16. **La app va pegada a la pantalla y nada deja una franja vacía abajo (Marcos 2026-12-16: «saca esa franja blanca… que no
+    se vea en ningún formato»).** Con la sesión abierta, `MainLayout` pone `app-fija` en `<html>`: el `body` queda `fixed
+    inset-0` (`index.css`) y solo se mueven los paneles de adentro. En su Android la página entera se corría 57 px (lo que
+    mide la barra de direcciones de Chrome), el letrero de pruebas se perdía arriba y abajo asomaba el fondo vacío con los
+    botones a media altura. Se fija el `body` y no la caja de la app para no crear una capa nueva: las ventanas cuelgan del
+    `body` y conservan su orden. El login no la lleva.
+    - **Pantallas de alto fijo** (la lista se mueve por dentro: Asistencia, Gestiones, Inventario, Vehículos, Obras
+      finalizadas, Configuración): raíz con `flex-1 min-h-0 hasta-abajo`. `hasta-abajo` se come el `pb-12` del panel de
+      `MainLayout` y deja 8 px, lo mismo que arriba. **Nunca** `h-[calc(100dvh-…)]` en la raíz: no cuenta las franjas de
+      arriba. Las que se mueven enteras (Inicio, Soporte, Ideas…) no la llevan: ahí el `pb-12` es aire al final.
+    - **Para probarlo en el PC** (no hay barra de direcciones que se esconda): alargar la página a la fuerza
+      (`document.documentElement.style.minHeight = 'calc(100dvh + 57px)'`), `scrollTo(0, 57)` y ver que la app no se mueve.
 
 ---
 

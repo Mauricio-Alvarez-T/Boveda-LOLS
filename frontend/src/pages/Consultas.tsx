@@ -514,7 +514,7 @@ const ConsultasPage: React.FC<{ seccionFija?: SeccionGestiones }> = ({ seccionFi
         // Alto sin números mágicos (2026-09-16): el padre ya es un flex column con alto definido
         // (MainLayout), así que `flex-1 min-h-0` calcula lo que antes intentaba un calc() a mano — que
         // ignoraba la franja de "Entorno de pruebas" y se pasaba 4px en móvil.
-        <div className="flex-1 min-h-0 flex flex-col gap-2 p-0 overflow-hidden w-full">
+        <div className="flex-1 min-h-0 hasta-abajo flex flex-col gap-2 p-0 overflow-hidden w-full">
             {/* Volver en el celular (Marcos 2026-10-21): ahora es la píldora «‹ Sección» del centro del encabezado
                 (SeccionEnCurso, dueño 2026-10-21), que no gasta una fila. */}
 

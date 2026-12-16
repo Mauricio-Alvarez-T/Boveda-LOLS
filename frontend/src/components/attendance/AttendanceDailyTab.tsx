@@ -480,8 +480,9 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades }) => {
     return (
         // Celular (propuesta A, 2026-12-04): la lista usa todo el alto (flex-1 en vez de una altura calculada, que no
         // contaba franjas como la de pruebas o las pestañas) y llega hasta el borde de abajo: `-mb-12` anula el `pb-12`
-        // del contenedor de MainLayout (compartido, no se toca). En escritorio, igual que antes.
-        <div className="flex-1 min-h-0 -mb-12 md:mb-0 md:flex-none md:h-[calc(100dvh-120px)] flex flex-col gap-2 p-0 overflow-hidden w-full">
+        // del contenedor de MainLayout (compartido, no se toca). En tablet y escritorio también llena el
+        // alto que le den (la página baja hasta el borde con `hasta-abajo`; el tutorial de Ayuda le da el suyo).
+        <div className="flex-1 min-h-0 -mb-12 md:mb-0 flex flex-col gap-2 p-0 overflow-hidden w-full">
             <AnimatePresence>
                 {showSearchBox && (
                     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} className="md:hidden space-y-2 overflow-hidden shrink-0">

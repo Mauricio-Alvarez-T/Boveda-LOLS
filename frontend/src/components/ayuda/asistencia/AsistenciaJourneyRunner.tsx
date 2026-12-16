@@ -175,7 +175,12 @@ export const AsistenciaJourneyRunner: React.FC<{
                 );
             case 'diaria':
             default:
-                return <AttendanceDailyTab onGoActividades={() => { /* sin navegación en el demo */ }} />;
+                // En tablet y escritorio la pantalla llena el alto que le den: aquí, uno fijo.
+                return (
+                    <div className="max-md:contents md:flex md:h-[calc(100dvh-120px)] md:flex-col">
+                        <AttendanceDailyTab onGoActividades={() => { /* sin navegación en el demo */ }} />
+                    </div>
+                );
         }
     })();
 

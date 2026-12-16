@@ -464,6 +464,13 @@
   --shadow-dense: 0 8px 28px rgba(0, 0, 0, 0.60), 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
+/* Pantallas de alto fijo (su lista se mueve por dentro): bajan hasta el borde comiéndose el `pb-12` del panel de
+   MainLayout, que es aire para el final de las que se mueven enteras. Queda el mismo respiro que arriba (8 px). Va en la
+   raíz de la página, con `flex-1 min-h-0` y nunca con un `h-[calc(100dvh-…)]`. */
+@utility hasta-abajo {
+  margin-bottom: -2.5rem;
+}
+
 @layer base {
   body {
     background-color: var(--background);
@@ -475,6 +482,19 @@
     font-feature-settings: "rlig" 1, "calt" 1;
     min-height: 100vh; /* fallback navegadores viejos */
     min-height: 100dvh; /* viewport visible real en móvil (barra del navegador) */
+  }
+
+  /* Con la app abierta (la pone MainLayout) la página queda pegada a la pantalla: solo se mueven los paneles de adentro.
+     Antes la página entera podía correrse unos 56 px hacia arriba (lo que mide la barra de direcciones de Chrome, que se
+     esconde sola) y abajo quedaba una franja vacía con los botones a media altura (Marcos 2026-12-16). Se fija el `body` y
+     no la caja de la app: así las ventanas, que cuelgan del `body`, conservan su orden de capas. */
+  html.app-fija body {
+    position: fixed;
+    inset: 0;
+    min-height: 0;
+  }
+  html.app-fija #root {
+    height: 100%;
   }
 
   ::selection {

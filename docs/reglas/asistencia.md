@@ -113,7 +113,8 @@ siempre, pero la lista usa todo el teléfono y «Guardar» baja al pulgar. Solo 
 
 - **A ras de borde y todo el alto:** sin el marco de tarjeta ni el pie «N trabajadores»; la columna es `flex-1` (antes
   una altura calculada que no contaba la franja de pruebas ni las pestañas) y anula el `p-2 pb-12` de `MainLayout`
-  con márgenes negativos (el layout es compartido y no se toca).
+  con márgenes negativos (el layout es compartido y no se toca). Desde 2026-12-16 la tablet y el computador también
+  llenan el alto hasta el borde, sin altura calculada (`docs/reglas/diseno.md` §8.16).
 - **Cabecera que se achica:** al bajar la lista (más de 56 px y si sobra lista), la fecha y los contadores pasan a una
   sola línea («Jue 04-12» + chips); al volver arriba (o tocar la fecha corta) se abre de nuevo. Cambia solo al cruzar
   el umbral, nunca por cuadro de scroll.
