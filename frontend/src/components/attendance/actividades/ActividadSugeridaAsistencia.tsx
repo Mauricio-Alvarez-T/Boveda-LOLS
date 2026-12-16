@@ -20,6 +20,10 @@ import type { Trabajador } from '../../../types/entities';
 interface Props {
     actividadId: number;
     onBack: () => void;
+    /** Dentro de la hoja del celular: la flecha para volver está en la cabecera de la hoja. */
+    enHoja?: boolean;
+    /** Avisa si hay asistencia marcada sin guardar (la hoja del celular pregunta antes de salir). */
+    onSucio?: (sucio: boolean) => void;
 }
 
 // Sobre la barra verde del cargo la silueta toma el blanco del texto, translúcido (el gris no se lee ahí).
@@ -51,7 +55,7 @@ interface RowState {
  * Default: todos llegan pre-marcados como "Asistió" (optimiza el caso común
  * "todos vinieron").
  */
-const ActividadSugeridaAsistencia: React.FC<Props> = ({ actividadId, onBack }) => {
+const ActividadSugeridaAsistencia: React.FC<Props> = ({ actividadId, onBack, enHoja = false, onSucio }) => {
     const { hasPermission } = useAuth();
     const { obras } = useObra();
     const { fetchDetalle, registrarAsistencia, cancelar, eliminar, current, loading } = useActividadesSugeridas();
@@ -60,6 +64,9 @@ const ActividadSugeridaAsistencia: React.FC<Props> = ({ actividadId, onBack }) =
     const [showAddOther, setShowAddOther] = useState(false);
     const [saving, setSaving] = useState(false);
     const [showEliminar, setShowEliminar] = useState(false);
+    // Algo cambió desde que se cargó (o se guardó) la lista.
+    const [tocada, setTocada] = useState(false);
+    useEffect(() => { onSucio?.(tocada); }, [tocada, onSucio]);
 
     const canRegistrar = hasPermission('asistencia.actividades_sugeridas.registrar');
     const canCrear = hasPermission('asistencia.actividades_sugeridas.crear');
@@ -97,19 +104,23 @@ const ActividadSugeridaAsistencia: React.FC<Props> = ({ actividadId, onBack }) =
         });
         setRows(initial);
         setObservacionesGlobales(current.observaciones_globales || '');
+        setTocada(false);
     }, [current]);
 
     const allRowIds = useMemo(() => new Set(Object.keys(rows).map(k => Number(k))), [rows]);
 
     const setAsistio = useCallback((trabajadorId: number, asistio: boolean) => {
+        setTocada(true);
         setRows(prev => ({ ...prev, [trabajadorId]: { ...prev[trabajadorId], asistio } }));
     }, []);
 
     const setObsRow = useCallback((trabajadorId: number, obs: string) => {
+        setTocada(true);
         setRows(prev => ({ ...prev, [trabajadorId]: { ...prev[trabajadorId], observacion: obs } }));
     }, []);
 
     const handleAddExternal = (newWorkers: Trabajador[]) => {
+        setTocada(true);
         setRows(prev => {
             const next = { ...prev };
             newWorkers.forEach(w => {
@@ -209,6 +220,7 @@ const ActividadSugeridaAsistencia: React.FC<Props> = ({ actividadId, onBack }) =
         // Silueta del detalle: «Volver», los rótulos y las barras verdes de cargo van de verdad; lo de la lista, en gris.
         return (
             <div className="flex flex-col gap-4 pb-24 md:pb-4">
+                {!enHoja && (
                 <div className="flex items-center gap-3">
                     <Button
                         variant="ghost"
@@ -220,6 +232,7 @@ const ActividadSugeridaAsistencia: React.FC<Props> = ({ actividadId, onBack }) =
                         Volver
                     </Button>
                 </div>
+                )}
                 <Cargando que="la lista" className="flex flex-col gap-4">
                     <div aria-hidden="true" className="bg-card border border-border rounded-2xl p-4 md:p-5">
                         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -275,6 +288,7 @@ const ActividadSugeridaAsistencia: React.FC<Props> = ({ actividadId, onBack }) =
     return (
         <div className="flex flex-col gap-4 pb-24 md:pb-4">
             {/* Header */}
+            {!enHoja && (
             <div className="flex items-center gap-3">
                 <Button
                     variant="ghost"
@@ -286,6 +300,7 @@ const ActividadSugeridaAsistencia: React.FC<Props> = ({ actividadId, onBack }) =
                     Volver
                 </Button>
             </div>
+            )}
 
             <div className="bg-card border border-border rounded-2xl p-4 md:p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -339,7 +354,7 @@ const ActividadSugeridaAsistencia: React.FC<Props> = ({ actividadId, onBack }) =
                                 <input
                                     type="text"
                                     value={observacionesGlobales}
-                                    onChange={e => setObservacionesGlobales(e.target.value)}
+                                    onChange={e => { setTocada(true); setObservacionesGlobales(e.target.value); }}
                                     disabled={!canRegistrar}
                                     placeholder="Comentario al final del mensaje WhatsApp..."
                                     className="w-full h-10 px-3 bg-card border border-border rounded-xl text-sm font-medium focus:outline-none focus:border-brand-primary disabled:opacity-60"

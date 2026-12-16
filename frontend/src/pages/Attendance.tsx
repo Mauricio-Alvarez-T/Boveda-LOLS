@@ -1,14 +1,20 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence } from 'framer-motion';
 import { useSearchParams } from 'react-router-dom';
 import { CheckSquare, ClipboardList } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useObra } from '../context/ObraContext';
 import { useSinBarraMovil } from '../context/PageHeaderContext';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { cn } from '../utils/cn';
 import { flagOff } from '../utils/flags';
 import { asistenciaSinBarra } from '../components/attendance/islaGuardar';
 import AttendanceDailyTab from '../components/attendance/AttendanceDailyTab';
 import ActividadesSugeridasTab from '../components/attendance/actividades/ActividadesSugeridasTab';
 import ActividadesErrorBoundary from '../components/attendance/actividades/ActividadesErrorBoundary';
+import HojaActividades from '../components/attendance/actividades/HojaActividades';
+import { useHojaActividades } from '../components/attendance/actividades/useHojaActividades';
 import { PestanasElasticas } from '../components/ui/PestanasElasticas';
 
 type TabKey = 'diaria' | 'actividades';
@@ -32,6 +38,9 @@ interface TabDef {
  *                     semana (requiere permiso asistencia.actividades_sugeridas.ver
  *                     y obra seleccionada para crear/editar).
  *
+ * En el celular «Actividades» no es otra pestaña: es una hoja que sube sobre la lista de asistencia (HojaActividades,
+ * Marcos 2026-12-16). La lista queda montada detrás, con lo que se estaba marcando.
+ *
  * La pestaña activa se persiste en query param `?tab=` para permitir
  * deep-link y recargar manteniendo el contexto.
  */
@@ -42,7 +51,14 @@ const AttendancePage: React.FC = () => {
     const rawTab = searchParams.get('tab') as TabKey | null;
     const activeTab: TabKey = rawTab === 'actividades' ? rawTab : 'diaria';
 
+    const esCelular = useMediaQuery('(max-width: 767.98px)');
+    const hoja = useHojaActividades();
+
     const setActiveTab = (t: TabKey) => {
+        if (esCelular) {
+            if (t === 'actividades') hoja.abrir();
+            return;
+        }
         // actividadId solo aplica a la pestaña de actividades
         if (t !== 'actividades') searchParams.delete('actividadId');
         searchParams.set('tab', t);
@@ -62,9 +78,11 @@ const AttendancePage: React.FC = () => {
     const visibleTabs = tabs.filter(t => t.show);
 
     // Si la tab activa no es visible (ej: actividades sin permiso), forzar diaria
-    const effectiveTab: TabKey = visibleTabs.find(t => t.key === activeTab)
+    const tabElegida: TabKey = visibleTabs.find(t => t.key === activeTab)
         ? activeTab
         : 'diaria';
+    const hojaAbierta = esCelular && tabElegida === 'actividades';
+    const effectiveTab: TabKey = hojaAbierta ? 'diaria' : tabElegida;
 
     // Celular: pasar lista va sin barra arriba ni pestañas (9A, Marcos 2026-12-15); todo está en la isla de abajo.
     const sinBarra = effectiveTab === 'diaria' && asistenciaSinBarra({
@@ -106,7 +124,13 @@ const AttendancePage: React.FC = () => {
                 al entrar a Asistencia y, con `mode="wait"`, dejaba un hueco al cambiar de pestaña — en Chrome, parpadeo. */}
                 <div
                     key={effectiveTab}
-                    className="flex-1 min-h-0 flex flex-col"
+                    // Con la hoja de Actividades arriba, la lista se aleja un poco y no se puede tocar. Sin la hoja no lleva
+                    // `scale` ni `translate`: harían que los `fixed` de adentro se midieran contra esta caja.
+                    inert={hojaAbierta}
+                    className={cn(
+                        'flex-1 min-h-0 flex flex-col max-md:origin-top max-md:transition-[scale,translate] max-md:duration-[420ms] max-md:ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none',
+                        hojaAbierta && 'scale-[0.94] translate-y-2'
+                    )}
                 >
                     {effectiveTab === 'diaria' && (
                         <AttendanceDailyTab
@@ -124,6 +148,13 @@ const AttendancePage: React.FC = () => {
                         </ActividadesErrorBoundary>
                     )}
                 </div>
+
+            {createPortal(
+                <AnimatePresence>
+                    {hojaAbierta && <HojaActividades key="actividades" nav={hoja} obraNombre={selectedObra?.nombre ?? ''} />}
+                </AnimatePresence>,
+                document.body
+            )}
         </div>
     );
 };

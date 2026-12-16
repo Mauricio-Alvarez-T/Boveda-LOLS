@@ -13,6 +13,8 @@ import { fmtSemana, fmtSemanaCorta } from '../../../utils/semanas';
 interface Props {
     onSelect: (id: number) => void;
     onCreate: () => void;
+    /** Dentro de la hoja del celular: «Nueva lista» está en la cabecera de la hoja y el mes ocupa todo el ancho. */
+    enHoja?: boolean;
 }
 
 // Dentro del sello verde de la semana la silueta toma el verde del texto, translúcido (el gris no combina).
@@ -25,7 +27,7 @@ const MESES_ES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio'
  * semana). Filtra por la obra seleccionada en el contexto; sin obra muestra
  * todas las del mes.
  */
-const ActividadesSugeridasList: React.FC<Props> = ({ onSelect, onCreate }) => {
+const ActividadesSugeridasList: React.FC<Props> = ({ onSelect, onCreate, enHoja = false }) => {
     const { selectedObra } = useObra();
     const { hasPermission } = useAuth();
     const { list, loading, month, year, setMonth, setYear, fetchList } = useActividadesSugeridas();
@@ -47,6 +49,13 @@ const ActividadesSugeridasList: React.FC<Props> = ({ onSelect, onCreate }) => {
     return (
         <div className="flex flex-col gap-4">
             {/* Header con navegación de mes */}
+            {enHoja ? (
+                <div className="flex items-center justify-between rounded-xl border border-border bg-card">
+                    <IconButton size="lg" onClick={() => navigateMonth(-1)} aria-label="Mes anterior" icon={<ChevronLeft className="h-5 w-5" />} />
+                    <span className="text-base font-bold text-foreground" aria-live="polite">{MESES_ES[month - 1]} {year}</span>
+                    <IconButton size="lg" onClick={() => navigateMonth(1)} aria-label="Mes siguiente" icon={<ChevronRight className="h-5 w-5" />} />
+                </div>
+            ) : (
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                     <IconButton
@@ -73,6 +82,7 @@ const ActividadesSugeridasList: React.FC<Props> = ({ onSelect, onCreate }) => {
                     </Button>
                 )}
             </div>
+            )}
 
             {!selectedObra && (
                 <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/60 rounded-xl p-3 text-xs text-amber-800 dark:text-amber-300">

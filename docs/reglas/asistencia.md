@@ -120,8 +120,10 @@ siempre, pero la lista usa todo el teléfono y «Guardar» baja al pulgar. Solo 
   línea de fecha y contadores (duró un día: la fecha plegada del mismo 15-12). La primera tarjeta queda pegada al borde y
   todo lo demás vive en la isla de abajo. El computador y la tablet (≥ 768 px) no cambian.
   - **Cuándo va sin barra:** `asistenciaSinBarra` (`islaGuardar.ts`, con test): obra que pasa lista, o «Todas las obras»
-    con `asistencia.tomar.global`. En **Actividades**, en «Reporte Global» sin ese permiso y en una obra que no pasa lista
-    no hay isla: ahí **se quedan la barra y las pestañas**, o la persona no podría cambiar de obra ni salir.
+    con `asistencia.tomar.global`. En «Reporte Global» sin ese permiso y en una obra que no pasa lista no hay isla: ahí
+    **se quedan la barra y las pestañas**, o la persona no podría cambiar de obra ni salir.
+  - **Actividades es una hoja que sube sobre la lista** (Marcos 2026-12-16; ver «En el celular» en Lista de trabajadores en
+    actividades sugeridas).
   - `useSinBarraMovil` (`PageHeaderContext`) es del layout y sirve para otra página, con una condición: la página debe
     ofrecer el menú (`useAbrirMenuMovil`), la obra y la campana por su cuenta. La barra no se esconde con CSS, se
     desmonta: si no, la campana preguntaría al servidor dos veces.
@@ -352,6 +354,20 @@ detalle del Inicio, se pide al abrirlo). Tres bloques, cada uno `null` sin su pe
     conversar, **no** una causal del Art. 160.
 
 ## Lista de trabajadores en actividades sugeridas (`actividades_sugeridas`, mig 038/040/116)
+
+**En el celular es una hoja con flecha para volver** (Marcos 2026-12-16: «el botón de actividades no tiene la opción de
+volver atrás»; eligió la opción 4, «Hoja que se baja», del lienzo «Actividades en el celular: cómo volver a la lista»).
+Solo < 768 px; en el computador sigue en la página, igual que antes. `actividades/HojaActividades.tsx`.
+
+- Sube sobre la lista de asistencia, que queda asomada detrás y **montada**: lo que se estaba marcando sigue ahí al volver.
+- **Una sola flecha:** de una lista (o de «Nueva lista») vuelve a las listas del mes; de ahí, a pasar lista. «Nueva lista»
+  está en la cabecera de la hoja y el mes ocupa todo el ancho.
+- También se sale tirando la hoja hacia abajo desde su barrita o su cabecera (más de 110 px, o rápido; diseno.md §8.14),
+  tocando lo oscuro, con Escape o con el «Atrás» del teléfono, que hace lo mismo que la flecha: cada pantalla es una entrada
+  del historial (`?tab=actividades`, `&actividadId=`, `&nueva=1`; reglas con test en `pasosHoja.ts`). Un enlace directo
+  abre la hoja y la flecha igual sabe volver.
+- **Con algo sin guardar** (una lista a medio armar, asistencia marcada) pregunta antes de salir. El «Atrás» del teléfono no
+  pregunta: el navegador no deja frenarlo con el enrutador actual.
 
 Antes "Sábados extra". **Jefatura 2026-09-21: eliminar toda referencia a que los trabajos
 extraordinarios sean "trabajos de los días sábados".** Renombrado completo (tablas, ruta API,

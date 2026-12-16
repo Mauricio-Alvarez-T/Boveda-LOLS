@@ -15,6 +15,8 @@ interface Props {
     /** Llamada cuando la lista se creó OK; recibe el id para navegar al detalle */
     onCreated: (id: number) => void;
     onCancel: () => void;
+    /** Avisa si hay algo a medio armar (la hoja del celular pregunta antes de salir). */
+    onSucio?: (sucio: boolean) => void;
 }
 
 /**
@@ -29,7 +31,7 @@ interface Props {
  *   - observación global (textarea)
  * Sin horas (jefatura 2026-08-17): solo se registra asistió / no asistió.
  */
-const ActividadSugeridaForm: React.FC<Props> = ({ onCreated, onCancel }) => {
+const ActividadSugeridaForm: React.FC<Props> = ({ onCreated, onCancel, onSucio }) => {
     const { selectedObra, obras } = useObra();
     const { crearLista } = useActividadesSugeridas();
 
@@ -43,6 +45,10 @@ const ActividadSugeridaForm: React.FC<Props> = ({ onCreated, onCancel }) => {
     const [selected, setSelected] = useState<Set<number>>(new Set());
     const [showAddOther, setShowAddOther] = useState(false);
     const [saving, setSaving] = useState(false);
+
+    const sucio = selected.size > 0 || externalWorkers.length > 0 || observacionesGlobales.trim() !== ''
+        || Object.values(observacionesPorCargo).some(v => v.trim() !== '');
+    useEffect(() => { onSucio?.(sucio); }, [sucio, onSucio]);
 
     // Cargar trabajadores de la obra anfitriona
     useEffect(() => {

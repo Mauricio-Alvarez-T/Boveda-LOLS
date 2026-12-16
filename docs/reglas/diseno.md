@@ -354,7 +354,9 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
     (se cierra con la X, el fondo o arrastrando la barrita/cabecera) y los botones de la cabecera se tocan,
     no arrastran. Una sola implementación: `hooks/useArrastreHoja.ts` (`dragListener={false}` +
     `dragControls`, y `onPointerDown` + `touch-none` en la barrita y la cabecera). La usan `ui/Modal.tsx`
-    (todas las ventanas en el celular), la ficha rápida del trabajador y la hoja de filtros de Gestiones.
+    (todas las ventanas en el celular), la ficha rápida del trabajador, la hoja de filtros de Gestiones y la de
+    Actividades (`HojaActividades`, 2026-12-16: pantalla entera con flecha; va en z 900, bajo las ventanas, que se abren
+    desde adentro). Con `dragConstraints` arriba **y** abajo en 0, la que se suelta a medio camino vuelve sola a su lugar.
     Una hoja nueva usa el hook; nunca `drag="y"` a secas sobre la hoja entera.
 15. **El menú se adapta al alto de la pantalla; el pie (tema, nombre y salir) nunca se corta (Marcos 2026-12-16).**
     Con las 12 secciones del Super Admin el menú medía más que la pantalla y el nombre quedaba a la mitad (celular) o
