@@ -372,7 +372,7 @@ const InventarioPage: React.FC = () => {
     ];
 
     return (
-        <div className="flex flex-col flex-1 min-h-0 gap-2">
+        <div className="flex flex-col flex-1 min-h-0 hasta-abajo gap-2">
             {/* Tab Navigation — estilo Configuración: ícono pequeño al lado del texto */}
             <div className="sticky top-0 z-30 -mx-3 md:-mx-5 px-3 md:px-5 py-1 bg-muted shrink-0">
                 {/* ── Mobile: compacto vertical (ícono pequeño + label corto) ──

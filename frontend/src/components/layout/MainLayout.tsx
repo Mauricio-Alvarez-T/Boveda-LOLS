@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { ObraSelector } from './ObraSelector';
@@ -51,6 +51,14 @@ export const MainLayout: React.FC = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [user?.id, verComo]);
 
+    // La página, pegada a la pantalla mientras la app está abierta (index.css `app-fija`): no se corre ni deja una franja
+    // vacía abajo. El login no la lleva: ahí la página sí se mueve.
+    useLayoutEffect(() => {
+        const html = document.documentElement;
+        html.classList.add('app-fija');
+        return () => html.classList.remove('app-fija');
+    }, []);
+
     // Con sesión, bajar en reposo el código de todas las secciones: así ningún clic del menú espera.
     useEffect(() => {
         const w = window as Window & { requestIdleCallback?: (cb: () => void) => number; cancelIdleCallback?: (id: number) => void };
@@ -65,7 +73,7 @@ export const MainLayout: React.FC = () => {
     return (
         // Columna: arriba la franja de «ver como» (si se está mirando como otra persona: sobre el menú y el contenido),
         // abajo la fila menú + contenido, que ocupa el resto de la pantalla.
-        <div className="flex h-[100dvh] flex-col bg-background">
+        <div className="flex h-full flex-col bg-background">
             {/* Mobile Orientation Lock Overlay — superficie oscura constante (independiente del tema) */}
             <div className="fixed inset-0 z-[9999] bg-neutral-900 flex-col items-center justify-center p-8 text-center overflow-hidden hidden max-md:landscape:flex">
                 {/* Giro en CSS (`.gira-telefono`, index.css): no corre mientras el overlay está oculto.

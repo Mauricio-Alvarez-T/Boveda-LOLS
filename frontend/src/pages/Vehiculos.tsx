@@ -663,7 +663,7 @@ const VehiculosPage: React.FC = () => {
     // ── Layout responsive ─────────────────────────────────────────────────────
 
     return (
-        <div className="flex flex-col flex-1 min-h-0 gap-3">
+        <div className="flex flex-col flex-1 min-h-0 hasta-abajo gap-3">
             {/* PANEL DE FILTROS (toggle desde el header) — sólo Nivel 2 (no aplica a "vendidos") */}
             {enNivel2 && !esVendidos && showFiltros && (
                 <div className="bg-card border border-border rounded-2xl shadow-sm p-4 md:p-5 shrink-0 animate-in slide-in-from-top-2 duration-200">

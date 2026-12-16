@@ -95,7 +95,7 @@ const AttendancePage: React.FC = () => {
     useSinBarraMovil(sinBarra);
 
     return (
-        <div className="flex flex-col flex-1 min-h-0 gap-2">
+        <div className="flex flex-col flex-1 min-h-0 md:hasta-abajo gap-2">
             {/* Tab bar — solo en MÓVIL (en desktop el ícono de Actividades vive en AttendanceSummaryRow) y solo donde hay
                 barra arriba: al pasar lista, «Actividades» está en el menú de la isla. */}
             {visibleTabs.length > 1 && !sinBarra && (
