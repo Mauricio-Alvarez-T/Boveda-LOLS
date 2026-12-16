@@ -32,7 +32,12 @@ export function useHojaActividades(): NavegacionHoja {
 
     return useMemo(() => ({
         vista,
-        abrir: () => ir({ tab: 'actividades' }, alAbrir(), false),
+        abrir: () => {
+            // Doble toque en «Actividades»: la dirección ya cambió aunque la pantalla todavía no. Abrirla dos veces
+            // obligaría a tocar la flecha dos veces para volver.
+            if (new URLSearchParams(window.location.search).get('tab') === 'actividades') return;
+            ir({ tab: 'actividades' }, alAbrir(), false);
+        },
         cerrar: () => {
             if (pasos.aPasarLista) navigate(-pasos.aPasarLista);
             else ir({ tab: 'diaria' }, null, true);

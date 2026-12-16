@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { AnimatePresence, motion, type Variants } from 'framer-motion';
+import { AnimatePresence, motion, useIsPresent, type Variants } from 'framer-motion';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
@@ -17,6 +17,8 @@ const CURVA: [number, number, number, number] = [0.32, 0.72, 0, 1];
 /** Cuánto hay que bajar la hoja (o qué tan rápido) para que se cierre. */
 const BAJAR_PX = 110;
 const BAJAR_VELOCIDAD = 500;
+/** Un segundo toque antes de esto es el mismo toque: retrocedería dos veces y sacaría a la persona de Asistencia. */
+const DOBLE_TOQUE_MS = 400;
 
 const TITULOS: Record<VistaHoja['tipo'], string> = {
     listas: 'Actividades',
@@ -29,6 +31,23 @@ const PANTALLA: Variants = {
     entra: (dir: number) => ({ x: dir > 0 ? '100%' : '-25%', zIndex: 1 }),
     quieta: { x: 0, zIndex: 1 },
     sale: (dir: number) => ({ x: dir > 0 ? '-25%' : '100%', zIndex: dir > 0 ? 0 : 2, transition: { duration: 0.36, ease: CURVA, zIndex: { duration: 0 } } }),
+};
+
+/** Una pantalla de la hoja. La que se está yendo no recibe toques (`inert`): abriría otra lista desde la de atrás. */
+const PantallaHoja: React.FC<{ dir: number; children: React.ReactNode }> = ({ dir, children }) => {
+    const presente = useIsPresent();
+    return (
+        <motion.div
+            custom={dir}
+            variants={PANTALLA}
+            initial="entra" animate="quieta" exit="sale"
+            transition={{ duration: 0.36, ease: CURVA, zIndex: { duration: 0 } }}
+            inert={!presente}
+            className="absolute inset-0 overflow-y-auto overscroll-contain bg-inherit px-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+        >
+            <ActividadesErrorBoundary>{children}</ActividadesErrorBoundary>
+        </motion.div>
+    );
 };
 
 interface Props {
@@ -52,6 +71,7 @@ export const HojaActividades: React.FC<Props> = ({ nav, obraNombre }) => {
     const idTitulo = useId();
     const hojaRef = useRef<HTMLDivElement>(null);
     const arrastre = useArrastreHoja();
+    const presente = useIsPresent();
 
     const clave = claveVista(vista);
     const enListas = vista.tipo === 'listas';
@@ -62,11 +82,18 @@ export const HojaActividades: React.FC<Props> = ({ nav, obraNombre }) => {
     const sucio = useRef(false);
     const marcarSucio = useCallback((s: boolean) => { sucio.current = s; }, []);
     useEffect(() => { sucio.current = false; }, [clave]);
-    const siPuedeSalir = useCallback((salir: () => void) => {
+    const ultimoPaso = useRef(0);
+    /** Cambia de pantalla una sola vez por toque, y nunca con la hoja ya cerrándose. */
+    const navegar = (paso: () => void) => {
+        const ahora = Date.now();
+        if (!presente || ahora - ultimoPaso.current < DOBLE_TOQUE_MS) return;
+        ultimoPaso.current = ahora;
+        paso();
+    };
+    const siPuedeSalir = (salir: () => void) => {
         if (sucio.current && !window.confirm('Tienes cambios sin guardar. ¿Estás seguro de que deseas salir y perderlos?')) return;
-        sucio.current = false;
-        salir();
-    }, []);
+        navegar(salir);
+    };
 
     const cerrar = () => siPuedeSalir(nav.cerrar);
     const volver = () => (enListas ? cerrar() : siPuedeSalir(nav.volverAListas));
@@ -82,8 +109,10 @@ export const HojaActividades: React.FC<Props> = ({ nav, obraNombre }) => {
     useEffect(() => { hojaRef.current?.focus({ preventScroll: true }); }, []);
 
     return (
-        // Bajo las ventanas (z 1000), que se abren desde adentro, y sobre el menú lateral.
+        // Bajo las ventanas (z 1000), que se abren desde adentro, y sobre el menú lateral. Mientras se cierra, lo de adentro ya
+        // no se toca pero esta caja sigue tapando: un segundo toque en la flecha le marcaría algo a alguien en la lista.
         <div className="fixed inset-0 z-[900]">
+            <div className="contents" inert={!presente}>
             <motion.div
                 aria-hidden
                 onClick={cerrar}
@@ -116,30 +145,22 @@ export const HojaActividades: React.FC<Props> = ({ nav, obraNombre }) => {
                             <p className="truncate text-section text-muted-foreground">{obraNombre}</p>
                         </div>
                         {enListas && puedeCrear && (
-                            <Button onClick={nav.abrirNueva} leftIcon={<Plus className="h-4 w-4" />} className="shrink-0 px-4">Nueva lista</Button>
+                            <Button onClick={() => navegar(nav.abrirNueva)} leftIcon={<Plus className="h-4 w-4" />} className="shrink-0 px-4">Nueva lista</Button>
                         )}
                     </div>
                 </div>
 
                 <div className="relative min-h-0 flex-1 overflow-hidden bg-inherit">
                     <AnimatePresence initial={false} custom={paso.dir}>
-                        <motion.div
-                            key={clave}
-                            custom={paso.dir}
-                            variants={PANTALLA}
-                            initial="entra" animate="quieta" exit="sale"
-                            transition={{ duration: 0.36, ease: CURVA, zIndex: { duration: 0 } }}
-                            className="absolute inset-0 overflow-y-auto overscroll-contain bg-inherit px-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
-                        >
-                            <ActividadesErrorBoundary>
-                                {vista.tipo === 'listas' && <ActividadesSugeridasList enHoja onSelect={nav.abrirLista} onCreate={nav.abrirNueva} />}
-                                {vista.tipo === 'nueva' && <ActividadSugeridaForm onCreated={nav.verCreada} onCancel={nav.volverAListas} onSucio={marcarSucio} />}
-                                {vista.tipo === 'lista' && <ActividadSugeridaAsistencia enHoja actividadId={vista.id} onBack={nav.volverAListas} onSucio={marcarSucio} />}
-                            </ActividadesErrorBoundary>
-                        </motion.div>
+                        <PantallaHoja key={clave} dir={paso.dir}>
+                            {vista.tipo === 'listas' && <ActividadesSugeridasList enHoja onSelect={id => navegar(() => nav.abrirLista(id))} onCreate={() => navegar(nav.abrirNueva)} />}
+                            {vista.tipo === 'nueva' && <ActividadSugeridaForm onCreated={nav.verCreada} onCancel={() => navegar(nav.volverAListas)} onSucio={marcarSucio} />}
+                            {vista.tipo === 'lista' && <ActividadSugeridaAsistencia enHoja actividadId={vista.id} onBack={nav.volverAListas} onSucio={marcarSucio} />}
+                        </PantallaHoja>
                     </AnimatePresence>
                 </div>
             </motion.div>
+            </div>
         </div>
     );
 };

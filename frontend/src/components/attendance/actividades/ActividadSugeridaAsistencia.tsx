@@ -160,7 +160,10 @@ const ActividadSugeridaAsistencia: React.FC<Props> = ({ actividadId, onBack, enH
         });
         setSaving(false);
 
-        if (ok) await fetchDetalle(actividadId);
+        if (ok) {
+            setTocada(false);
+            await fetchDetalle(actividadId);
+        }
     };
 
     const handleCancelar = async () => {
