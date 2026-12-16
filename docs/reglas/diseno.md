@@ -373,7 +373,7 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
     botones a media altura. Se fija el `body` y no la caja de la app para no crear una capa nueva: las ventanas cuelgan del
     `body` y conservan su orden. El login no la lleva.
     - **Pantallas de alto fijo** (la lista se mueve por dentro: Asistencia, Gestiones, Inventario, Vehículos, Obras
-      finalizadas, Configuración): raíz con `flex-1 min-h-0 hasta-abajo`. `hasta-abajo` se come el `pb-12` del panel de
+      finalizadas, Configuración, Historial): raíz con `flex-1 min-h-0 hasta-abajo`. `hasta-abajo` se come el `pb-12` del panel de
       `MainLayout` y deja 8 px, lo mismo que arriba. **Nunca** `h-[calc(100dvh-…)]` en la raíz: no cuenta las franjas de
       arriba. Las que se mueven enteras (Inicio, Soporte, Ideas…) no la llevan: ahí el `pb-12` es aire al final.
     - **Para probarlo en el PC** (no hay barra de direcciones que se esconda): alargar la página a la fuerza
