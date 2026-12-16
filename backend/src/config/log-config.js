@@ -71,6 +71,17 @@ const NOISY_ACCIONES = new Set(['LOGIN']);
 const ACCIONES_VISIBLES = ['CREATE', 'UPDATE', 'DELETE', 'UPLOAD', 'EMAIL'];
 
 /**
+ * Filas que el logger guardó por error y que el Historial (lista y CSV) no muestra. No se borran de
+ * `logs_actividad` (decisión del dueño, 2026-12-16: ocultar, no borrar): siguen en la base.
+ *
+ *  - `POST /api/inventario/stock-por-items` es una CONSULTA de stock (inventario.ver) que manda la lista
+ *    de ítems en el body; el logger global la guardaba como CREATE «N ítems» cada vez que alguien abría
+ *    Inventario (~1.500 filas falsas al 2026-12-16). Desde esta fecha `logger.js` ya no la registra.
+ *    Las otras filas CREATE de `inventario` (subir imagen de un ítem) no traen `item_ids` en el body.
+ */
+const FILAS_OCULTAS_SQL = `NOT (l.modulo = 'inventario' AND l.accion = 'CREATE' AND l.detalle LIKE '{"datos":{"item_ids":%')`;
+
+/**
  * Resolución de entidad desde el path de la API + body de la request.
  *
  * Cuando el middleware loguea una acción, intenta poblar `entidad_tipo` y
@@ -142,6 +153,20 @@ const ENTIDAD_RESOLVERS = {
         tabla: 'cargos',
         labelExpr: 'nombre',
         bodyKeys: ['cargo'],
+    },
+    // Documentos de la ficha (subidos y generados): el service de documentos laborales loguea emitir,
+    // descargar, imprimir y eliminar con modulo 'documentos' e item_id = id del documento. Sin esta
+    // entrada esas filas (la mayoría del historial reciente) quedaban sin nombre y el detalle mostraba
+    // «Trabajador: 640». El label dice DE QUIÉN y QUÉ documento: «JUAN PÉREZ · Finiquito (Bóveda)» (la persona
+    // primero: en la lista el texto largo se corta por la derecha). La mig 173 completa con la MISMA expresión las
+    // filas anteriores; si cambia una, cambiar la otra.
+    documentos: {
+        tipo: 'documento',
+        tabla: 'documentos',
+        labelExpr: "CONCAT_WS(' · ', "
+            + "(SELECT CONCAT(t.nombres, ' ', t.apellido_paterno) FROM trabajadores t WHERE t.id = documentos.trabajador_id), "
+            + '(SELECT td.nombre FROM tipos_documento td WHERE td.id = documentos.tipo_documento_id))',
+        bodyKeys: [],
     },
     // /api/documentos-laborales/:id — item_id es el documento (el log manual del service lo etiqueta).
     'documentos-laborales': {
@@ -229,4 +254,5 @@ module.exports = {
     NOISY_ACCIONES,
     ACCIONES_VISIBLES,
     ENTIDAD_RESOLVERS,
+    FILAS_OCULTAS_SQL,
 };

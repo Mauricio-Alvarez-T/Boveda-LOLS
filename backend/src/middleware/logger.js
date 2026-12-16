@@ -1,5 +1,7 @@
 const db = require('../config/db');
 const logger = require('../utils/logger-structured');
+// POST que solo leen (lista en auth.js): misma fuente que el «ver como» de solo lectura.
+const { POST_SOLO_LECTURA } = require('./auth');
 const {
     EXCLUDED_KEYS,
     LABEL_MAP,
@@ -128,6 +130,56 @@ const buildCreateResumen = (body) => {
     return 'Nuevo registro';
 };
 
+/** snake_case / kebab → «Texto legible» (etiqueta de campos sin entrada en LABEL_MAP). */
+const prettifyKey = (key) => {
+    const s = String(key).replace(/[_-]+/g, ' ').trim();
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) : String(key);
+};
+
+/**
+ * Sub-acción de la ruta (`/api/transferencias/318/recibir` → «Recepción»). Sin esto un PUT de
+ * aprobar, recibir o anular quedaba en el historial como «Nuevo registro». Sustantivos (no
+ * participios) para que calcen con cualquier módulo sin pelear con el género.
+ */
+const SUBACCIONES_RUTA = {
+    aprobar: 'Aprobación', rechazar: 'Rechazo', anular: 'Anulación', cancelar: 'Cancelación',
+    recibir: 'Recepción', recepcion: 'Recepción', 'rechazar-recepcion': 'Recepción rechazada',
+    'confirmar-retiro': 'Retiro confirmado', prorrogar: 'Prórroga', predeterminar: 'Marcado como predeterminado',
+    reactivar: 'Reactivación', desvincular: 'Desvinculación', resolver: 'Resolución',
+    lista: 'Lista actualizada', asistencia: 'Asistencia actualizada', incluir: 'Inclusión',
+};
+const subaccionDeRuta = (url) => {
+    const parts = String(url || '').split('?')[0].split('/');
+    // ['', 'api', '<modulo>', '<id>', '<subaccion>', ...] — solo cuando hay id numérico antes.
+    const sub = parts[4];
+    if (!sub || !/^\d+$/.test(parts[3] || '') || /^\d+$/.test(sub)) return null;
+    return SUBACCIONES_RUTA[sub] || prettifyKey(sub);
+};
+
+/**
+ * Resumen de un UPDATE sin estado previo (no hay diff): la sub-acción de la ruta + lo que trae el
+ * body, o qué campos llegaron. Nunca «Nuevo registro» (eso es de una creación).
+ */
+const buildUpdateResumen = (body, subaccion) => {
+    const base = buildCreateResumen(body || {});
+    let detalle = base;
+    if (base === 'Nuevo registro' && subaccion) {
+        detalle = '';   // la sub-acción ya dice qué pasó («Recepción»); listar campos del body sería ruido
+    } else if (base === 'Nuevo registro') {
+        const campos = Object.keys(body || {}).filter(k => !EXCLUDED_KEYS.has(k)).slice(0, 4);
+        // «Datos enviados», no «Cambió»: sin estado previo no se sabe si el valor era otro.
+        detalle = campos.length ? `Datos enviados: ${campos.map(k => LABEL_MAP[k] || prettifyKey(k)).join(', ')}` : '';
+    }
+    return [subaccion, detalle].filter(Boolean).join(' · ') || 'Actualización';
+};
+
+/** «Eliminado: JUAN PÉREZ (#7)» — antes «Eliminado recurso ID: 7», que no decía qué se borró. */
+const resumenBorrado = (label, item_id) => {
+    const ref = (item_id !== null && item_id !== undefined && item_id !== '') ? `#${item_id}` : '';
+    if (label) return ref ? `Eliminado: ${label} (${ref})` : `Eliminado: ${label}`;
+    return ref ? `Eliminado el registro ${ref}` : 'Eliminado';
+};
+
 /**
  * Resuelve `entidad_tipo` y `entidad_label` para un log.
  *
@@ -205,6 +257,15 @@ const activityLogger = async (req, res, next) => {
         }
     }
 
+    // DELETE: el nombre se resuelve ANTES de borrar. En `finish` la fila ya no existe si el borrado es
+    // físico, y el historial quedaba «Eliminado recurso ID: 7» sin decir qué se borró.
+    let entidadPrevia = null;
+    if (accion === 'DELETE' && extractedId) {
+        try {
+            entidadPrevia = await resolveEntidad(req.originalUrl.split('/')[2], extractedId, null);
+        } catch (err) { /* resolveEntidad ya es silencioso; el log sigue con el id */ }
+    }
+
     // Capturar estado anterior para UPDATEs
     if (accion === 'UPDATE' && extractedId) {
         try {
@@ -248,6 +309,13 @@ const activityLogger = async (req, res, next) => {
 
             // Excluir queries de solo lectura que usan POST (ej. KPIs con arreglos grandes)
             if (req.originalUrl.match(/\/(kpi|exportar|enviar|download)/i)) return;
+            // POST de solo lectura (POST_SOLO_LECTURA en auth.js, hoy la consulta de stock por ítems): son POST solo
+            // porque la lista de ids va en el body. Se guardaban como «Crear · Inventario · N ítems» cada vez que
+            // alguien abría Inventario. Las filas viejas las oculta FILAS_OCULTAS_SQL (log-config.js).
+            if (req.method === 'POST' && POST_SOLO_LECTURA.some(re => re.test(req.originalUrl.split('?')[0]))) return;
+            // Progreso del Centro de ayuda (qué tutorial vio cada uno): no cambia datos del negocio y llegaba
+            // como «Editar · Tutoriales progreso · Nuevo registro».
+            if (/^\/api\/tutoriales-progreso(\/|$)/.test(req.originalUrl.split('?')[0])) return;
 
             // Errores de Soporte (mig 141): los avisos los manda la app sola cuando a alguien le sale un error, y la
             // foto viaja en el body (≤ 200 KB en base64): loguearlos llenaría el historial con ruido y fotos.
@@ -294,8 +362,13 @@ const activityLogger = async (req, res, next) => {
 
                 let detalle = '';
 
+                // DELETE: la entidad capturada antes de borrar (si no se pudo, se intenta ahora).
+                let entidadBorrada = null;
                 if (req.method === 'DELETE') {
-                    detalle = JSON.stringify({ resumen: `Eliminado recurso ID: ${item_id}` });
+                    entidadBorrada = (entidadPrevia && entidadPrevia.label)
+                        ? entidadPrevia
+                        : await resolveEntidad(modulo, item_id, null);
+                    detalle = JSON.stringify({ resumen: resumenBorrado(entidadBorrada.label, item_id) });
                 } else if (req.body) {
                     const bodyClone = { ...req.body };
                     // Limpiar campos sensibles
@@ -319,19 +392,22 @@ const activityLogger = async (req, res, next) => {
                             resumen: buildResumen(cambios)
                         });
                     } else {
-                        // CREATE: resumen compacto y datos completos
+                        // CREATE (o UPDATE sin estado previo: sub-acciones como /:id/aprobar o módulos
+                        // fuera de validModulos): resumen compacto y datos completos.
                         const resolvedBody = await resolveNames(bodyClone);
                         detalle = JSON.stringify({
                             datos: resolvedBody,
-                            resumen: buildCreateResumen(resolvedBody)
+                            resumen: accion === 'UPDATE'
+                                ? buildUpdateResumen(resolvedBody, subaccionDeRuta(req.originalUrl))
+                                : buildCreateResumen(resolvedBody)
                         });
                     }
                 }
 
                 // Resolver entidad para que la UI muestre "Editó trabajador →
                 // Juan Pérez" sin abrir el detalle JSON.
-                const { tipo: entidad_tipo, label: entidad_label } =
-                    await resolveEntidad(modulo, item_id, req.body);
+                const { tipo: entidad_tipo, label: entidad_label } = entidadBorrada
+                    || await resolveEntidad(modulo, item_id, req.body);
 
                 await db.query(
                     'INSERT INTO logs_actividad (usuario_id, modulo, accion, item_id, entidad_tipo, entidad_label, detalle, ip, user_agent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -394,4 +470,8 @@ const logManualActivity = async (
     }
 };
 
-module.exports = { activityLogger, logManualActivity, resolveEntidad, atribuirVerComo };
+module.exports = {
+    activityLogger, logManualActivity, resolveEntidad, atribuirVerComo,
+    // Exportados para tests.
+    buildUpdateResumen, subaccionDeRuta, resumenBorrado,
+};

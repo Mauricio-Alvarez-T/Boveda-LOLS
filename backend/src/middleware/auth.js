@@ -12,7 +12,8 @@ const CODIGO_SOLO_LECTURA = 'VER_COMO_SOLO_LECTURA';
 const METODOS_LECTURA = new Set(['GET', 'HEAD', 'OPTIONS']);
 // POST que SOLO leen (mandan una lista de ids que no cabe en la URL) y que la app pide para mostrar una
 // pantalla: sin ellos, «ver como» no vería el stock del Maestro ni el del detalle de una solicitud.
-// Agregar uno = revisar antes que su handler no escriba NADA (ni logs a nombre del usuario).
+// Agregar uno = revisar antes que su handler no escriba NADA. El Historial (logger.js) tampoco los registra: usa
+// esta misma lista (antes stock-por-items quedaba como «Crear · Inventario · N ítems» al abrir Inventario).
 const POST_SOLO_LECTURA = [
     /^\/api\/inventario\/stock-por-items$/,
 ];
@@ -85,3 +86,4 @@ module.exports = auth;
 module.exports.MENSAJE_SOLO_LECTURA = MENSAJE_SOLO_LECTURA;
 module.exports.CODIGO_SOLO_LECTURA = CODIGO_SOLO_LECTURA;
 module.exports.esTokenSoloLectura = esTokenSoloLectura;
+module.exports.POST_SOLO_LECTURA = POST_SOLO_LECTURA;

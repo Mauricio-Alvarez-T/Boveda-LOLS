@@ -35,6 +35,19 @@ Audit profundo identificó 5 patologías principales:
 
 ---
 
+## 🟢 Sprint 5 — Identificación fácil (2026-12-16)
+
+Pedido: «lograr la fácil identificación y poder trabajar de forma ordenada con el historial». Detalle en `docs/RUNBOOK.md` § 14.
+
+- **Ruido:** `POST /inventario/stock-por-items` (consulta) ya no se registra; sus ~1.500 filas viejas se **ocultan** (no se borran).
+  Tampoco el progreso de tutoriales.
+- **Documentos con nombre:** resolver `documentos` («JUAN PÉREZ · Finiquito (Bóveda)») + mig 173 para las filas anteriores.
+- **Borrados:** `Eliminado: <nombre> (#id)` (entidad capturada antes de borrar). **Sub-acciones PUT:** «Recepción», «Aprobación»…
+- **Panel:** verbo real por `evento` (descargar ≠ editar), lista agrupada por día, clic en la entidad = buscar su nombre,
+  detalle con cabecera única (qué · sobre qué · quién · cuándo) y referencias técnicas al pie, filtros en español.
+
+---
+
 ## 🟢 Sprint 1 — Backend schema + middleware enriquecido — COMPLETADO
 
 **Commit:** `9915056` (push `develop` 2026-04-30).
