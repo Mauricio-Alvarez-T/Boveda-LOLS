@@ -1,5 +1,5 @@
 /**
- * Salir de una pantalla con cambios sin guardar desde el menú lateral (o su número): `BrowserRouter` no tiene
+ * Salir de una pantalla con cambios sin guardar desde el menú (lateral, o la barra y «Todo» del celular): `BrowserRouter` no tiene
  * `useBlocker` (es de los data routers), así que la pantalla se anota aquí mientras tiene algo sin guardar y el menú
  * le pregunta antes de navegar. Si hay alguien anotado, la pantalla decide (abre su «Salir sin guardar» y navega ella
  * misma a `destino`); si no, el menú navega como siempre. Lo usa la obra del Sitio web (`ObraSitio.tsx`).

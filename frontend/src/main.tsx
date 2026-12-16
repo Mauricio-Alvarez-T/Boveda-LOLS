@@ -24,6 +24,8 @@ const ThemedToaster: React.FC = () => {
       position="bottom-center"
       // Celular: los avisos salen sobre la barra de abajo (`--alto-barra`, index.css), no encima de ella.
       mobileOffset={{ bottom: 'calc(var(--alto-barra) + 1rem)' }}
+      // Sobre 600 px sonner usa este (24 px es lo suyo; en el computador `--alto-barra` es 0).
+      offset={{ bottom: 'calc(var(--alto-barra) + 24px)' }}
       closeButton
       duration={DURACION_AVISO}
       toastOptions={{ style: ESTILO_AVISO }}
