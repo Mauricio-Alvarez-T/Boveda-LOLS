@@ -43,6 +43,9 @@ export function useHistorial(filtros: FiltrosHistorial) {
     const [resumen, setResumen] = useState<ResumenHistorial | null>(null);
     const [opciones, setOpciones] = useState<OpcionesFiltroHistorial | null>(null);
     const [recarga, setRecarga] = useState(0);
+    // De qué consulta son los `logs` en pantalla: entre que cambian los filtros y llega la respuesta, `logs` todavía son
+    // los de antes (sirve para no abrir solo un registro de la lista vieja).
+    const [cargadoDe, setCargadoDe] = useState<string | null>(null);
     // Cada consulta lleva un número: la respuesta de una consulta vieja (filtros ya cambiados) se descarta.
     const pedido = useRef(0);
     // Lo ya cargado, para no duplicar al sumar una página (leerlo dentro de un setState no es confiable).
@@ -74,6 +77,7 @@ export function useHistorial(filtros: FiltrosHistorial) {
                 setTotal(p.total);
                 setTotalPaginas(p.total_pages);
                 setPagina(1);
+                setCargadoDe(qs);
             } else {
                 setLogs([]);
                 setTotal(0);
@@ -114,5 +118,5 @@ export function useHistorial(filtros: FiltrosHistorial) {
 
     const recargar = useCallback(() => setRecarga(n => n + 1), []);
 
-    return { logs, total, cargando, cargandoMas, hayMas, error, resumen, opciones, cargarMas, recargar, qs };
+    return { logs, total, cargando, cargandoMas, hayMas, error, resumen, opciones, cargarMas, recargar, qs, cargadoDe };
 }

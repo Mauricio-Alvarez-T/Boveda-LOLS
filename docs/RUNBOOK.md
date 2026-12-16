@@ -963,7 +963,11 @@ con test).
 **Pantalla con el lenguaje de Gestiones** (2026-12-16, pedido del dueño: «que se parezca a la Bóveda de ahora» y «pinchar
 cualquier parte de la card»):
 - **Toda la card abre el detalle** (botón estirado sobre la card; persona, módulo y lupa quedan encima y filtran).
-- **Panel lateral de detalle** (≥1280 px) o hoja de abajo (celular), con «3 de 120», ↑/↓ (o j/k) y Anterior/Siguiente;
+- **Maestro-detalle** (≥1280 px, ajuste del dueño el mismo día: «la lista cortita para mirar rápido, el detalle más
+  grande»): columna izquierda angosta (`clamp(440px, 34%, 560px)`) con la barra, las cifras y la lista; el detalle a la
+  derecha, a todo el alto y con el resto del ancho. Al llegar una lista nueva se abre solo su primer registro (una vez
+  por consulta: si lo cierras, no vuelve hasta cambiar los filtros; `cargadoDe` en `useHistorial` evita abrir uno de la
+  lista vieja). Debajo de 1280 px, hoja de abajo (celular) o ventana. «3 de 120», ↑/↓ (o j/k) y Anterior/Siguiente;
   al pasar el último cargado pide la página siguiente. Debajo del detalle: «Todo lo que hizo X», «Todo sobre Y»,
   «Todo en Módulo».
 - **Atajos de un clic:** Hoy, 7 días, 30 días, Borrados, Lo que hice yo. **Chips** de cada filtro activo con ×.
