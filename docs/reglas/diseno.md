@@ -413,6 +413,8 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
       encima, el Atrás cierra «Editar» y la ficha queda. Al cerrar con un botón se saca su entrada al terminar la tarea,
       y si en ese instante se abre otra (Editar desde la ficha en Asistencia), la nueva se queda con esa entrada:
       retroceder y avanzar el historial a la vez lo enreda.
+    - **El título y el subtítulo parten línea, nunca «…»** (como en el `Modal`, dueño 2026-10-21): si son largos, la
+      cabecera crece. Un título armado con `inline-flex` (Hormigón «(* obligatorio)») lleva `flex-wrap`, si no se recorta.
     - **Lo pegado abajo dentro del cuerpo** calza con el relleno de la página (`px-4`, y abajo la franja del iPhone con
       `env(safe-area-inset-bottom)`), no con el `p-6` del computador: ver el pie de `DocumentUploader`.
     - Va en z 1000, como los `Modal`, y en el `body`: lo que se abre encima después queda arriba por orden. Qué ventanas

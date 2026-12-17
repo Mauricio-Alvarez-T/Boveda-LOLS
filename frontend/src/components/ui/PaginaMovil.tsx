@@ -24,8 +24,9 @@ export const CabeceraPagina: React.FC<CabeceraPaginaProps> = ({ onVolver, titulo
             <Button variant="ghost" onClick={onVolver} leftIcon={<ArrowLeft className="h-4 w-4" />}>Volver</Button>
         </div>
         <div className="min-w-0 flex-1 text-center">
-            <h2 id={idTitulo} className="line-clamp-2 break-words text-base font-bold leading-tight text-brand-dark">{titulo}</h2>
-            {subtitulo && <p className="line-clamp-2 break-words text-caption text-muted-foreground">{subtitulo}</p>}
+            {/* Parten línea, nunca «…» (dueño 2026-10-21, como en el Modal): si es largo, la cabecera crece. */}
+            <h2 id={idTitulo} className="break-words text-base font-bold leading-tight text-brand-dark">{titulo}</h2>
+            {subtitulo && <p className="break-words text-caption leading-snug text-muted-foreground">{subtitulo}</p>}
         </div>
         <div className="flex min-w-[5.5rem] shrink-0 items-center justify-end gap-2">{derecha}</div>
     </div>

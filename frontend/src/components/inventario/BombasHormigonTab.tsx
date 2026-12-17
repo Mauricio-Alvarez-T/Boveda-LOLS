@@ -474,7 +474,9 @@ const BombasHormigonTab: React.FC<Props> = ({ canCreate, canEdit = false, canDel
                 isOpen={showModal}
                 onClose={closeModal}
                 title={
-                    <span className="inline-flex items-baseline gap-2">
+                    // flex-wrap: en la cabecera angosta de la página del celular «(* obligatorio)» baja a otra línea en
+                    // vez de cortarse.
+                    <span className="inline-flex flex-wrap items-baseline justify-center gap-x-2">
                         Hormigón
                         <span className="text-xs font-normal text-muted-foreground">
                             (<span className="text-red-500">*</span> obligatorio)
