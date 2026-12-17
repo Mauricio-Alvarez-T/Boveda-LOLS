@@ -4,6 +4,7 @@ import { cn } from '../../../utils/cn';
 import { QtyStepper } from '../../ui/QtyStepper';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
+import { useFormDirtyProtection } from '../../../hooks/useFormDirtyProtection';
 import {
     initCustomEdits, buildNuevosPayload, customFaltaOrigen, contarAprobados,
     type CustomItemSrc, type CustomEdit, type CustomNuevo,
@@ -24,6 +25,9 @@ const MaterialesAprobacionPanel: React.FC<{
 }> = ({ items, obras, loading, onConfirm, onCancel }) => {
     const [edits, setEdits] = useState<CustomEdit[]>(() => initCustomEdits(items));
     const [nuevos, setNuevos] = useState<CustomNuevo[]>([]);
+    // «Volver» o el Atrás con cantidades cambiadas o ítems agregados preguntan antes de perderlos.
+    const [inicial] = useState(() => JSON.stringify(initCustomEdits(items)));
+    useFormDirtyProtection(nuevos.length > 0 || JSON.stringify(edits) !== inicial);
     // Divulgación progresiva: qué ítems tienen abierta la zona "avanzada".
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
     const toggleExp = (key: string) =>
@@ -87,7 +91,8 @@ const MaterialesAprobacionPanel: React.FC<{
                 Para cada ítem revisa la cantidad y elige si se <strong>compra</strong> o se <strong>trae de otra obra</strong>. Después confirma.
             </p>
 
-            <ul className="space-y-3 max-h-[52vh] overflow-y-auto -mr-1 pr-1">
+            {/* Scroll propio solo en el computador: en el celular la ventana es página completa y lleva un solo scroll. */}
+            <ul className="space-y-3 md:max-h-[52vh] md:overflow-y-auto md:-mr-1 md:pr-1">
                 {edits.map((e, idx) => {
                     const key = `e${e.id}`;
                     const isExp = expanded.has(key);

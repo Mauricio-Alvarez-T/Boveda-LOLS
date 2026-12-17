@@ -692,7 +692,7 @@ const TransferenciaDetail: React.FC<Props> = ({
             </div>
 
             {/* ── MODALES (solo flujo materiales) ── */}
-            <Modal isOpen={activeForm === 'aprobar'} onClose={() => setActiveForm(null)} title="Revisar y aprobar materiales" size="lg">
+            <Modal isOpen={activeForm === 'aprobar'} onClose={() => setActiveForm(null)} title="Revisar y aprobar materiales" size="lg" movil="pagina">
                 <MaterialesAprobacionPanel
                     items={itemsCustom}
                     obras={obras}
@@ -705,7 +705,7 @@ const TransferenciaDetail: React.FC<Props> = ({
                 />
             </Modal>
 
-            <Modal isOpen={activeForm === 'recibir'} onClose={() => setActiveForm(null)} title={t.estado === 'recepcion_parcial' ? 'Registrar otro viaje' : 'Registrar entrega'} size="md">
+            <Modal isOpen={activeForm === 'recibir'} onClose={() => setActiveForm(null)} title={t.estado === 'recepcion_parcial' ? 'Registrar otro viaje' : 'Registrar entrega'} size="md" movil="pagina">
                 <MaterialesRecepcionPanel
                     loading={actionLoading}
                     yaIniciada={t.estado === 'recepcion_parcial'}

@@ -403,7 +403,11 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
     - **Ningún gesto la cierra:** ni arrastrar ni tocar fuera (no hay fuera). Sale con «Volver», sus botones o el Atrás
       del teléfono (botón o gesto de Android, borde en el iPhone). Si el formulario tiene cambios sin guardar
       (`useFormDirtyProtection` → `data-modal-dirty`), «Volver» y el Atrás preguntan antes de salir; si la persona dice
-      que no, se queda.
+      que no, se queda. Una ventana que se convierte y no lo tenía, lo suma (Hormigón, Revisar y aprobar, Registrar
+      entrega). Si su `onClose` ya decide solo (la factura guarda el borrador), basta con eso.
+    - **En el `Modal`, el Atrás no da la ventana por cerrada:** vuelve a poner la entrada y la saca cuando la ventana se
+      cierra de verdad. Hay `onClose` que tardan (la factura guarda el borrador antes de cerrar) o que preguntan; si no,
+      el segundo Atrás sacaba de la sección con la ventana todavía abierta.
     - **El Atrás es de la página de más arriba:** `hooks/useAtrasDelTelefono.ts` (lógica pura y con tests en
       `utils/pilaPaginas.ts`). Cada página deja su entrada en el historial; con la ficha del trabajador y «Editar»
       encima, el Atrás cierra «Editar» y la ficha queda. Al cerrar con un botón se saca su entrada al terminar la tarea,

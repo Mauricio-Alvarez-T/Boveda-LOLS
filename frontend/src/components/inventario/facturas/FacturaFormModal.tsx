@@ -426,6 +426,7 @@ export const FacturaFormModal: React.FC<Props> = ({ isOpen, facturaId, lecturaIA
                 description="Registro de lo comprado: no cambia el stock ni el costo del inventario."
                 icon={Receipt}
                 size="lg"
+                movil="pagina"
             >
                 {cargandoFactura ? (
                     <SkeletonFormulario campos={5} que="la factura" />
@@ -639,7 +640,7 @@ export const FacturaFormModal: React.FC<Props> = ({ isOpen, facturaId, lecturaIA
             </Modal>
 
             {/* ═══ Crear ítem nuevo (anidado) ═══ */}
-            <Modal isOpen={showNewItemModal} onClose={() => setShowNewItemModal(false)} title="Crear ítem nuevo" size="md">
+            <Modal isOpen={showNewItemModal} onClose={() => setShowNewItemModal(false)} title="Crear ítem nuevo" size="md" movil="pagina">
                 <form onSubmit={handleCreateItem} className="space-y-4" noValidate>
                     <p className="text-label text-muted-foreground">
                         El ítem se agrega al catálogo y se vincula automáticamente a esta línea de la factura.

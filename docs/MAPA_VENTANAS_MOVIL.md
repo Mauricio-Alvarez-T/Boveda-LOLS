@@ -49,8 +49,8 @@ Regla: `docs/reglas/diseno.md` §8.17.
 | 3 | Documentos del trabajador (subir) | Asistencia, ficha rápida | mismos L967 / L708 (`DocumentUploader`) | Archivo elegido y sus datos |
 | 4 | Nuevo ingreso · Ficha de solicitud | Gestiones | `consultas/ConsultasModales.tsx` L85 (`SolicitudIngresoForm`) | La ficha entera |
 | 5 | Revisar solicitud de ingreso | Gestiones | `consultas/RevisarSolicitudModal.tsx` L543 | Correcciones a la ficha |
-| 6 | Registrar entrega / otro viaje | Inventario → Transferencias | `inventario/TransferenciaDetail.tsx` L708 (`RecibirForm`) | El conteo ítem por ítem (ya tiene borrador, pero la hoja se sigue cerrando) |
-| 7 | Revisar y aprobar materiales | Inventario → Transferencias | `inventario/TransferenciaDetail.tsx` L695 | Cantidades aprobadas por ítem |
+| 6 | Registrar entrega / otro viaje (solicitud de materiales) | Inventario → Transferencias | `inventario/TransferenciaDetail.tsx` L708 (`MaterialesRecepcionPanel`) | La observación del viaje |
+| 7 | Revisar y aprobar materiales | Inventario → Transferencias | `inventario/TransferenciaDetail.tsx` L695 (`MaterialesAprobacionPanel`) | Cantidades aprobadas por ítem |
 | 8 | Calendario / asignar período | Asistencia | `attendance/WorkerCalendarModal.tsx` L245 | El período a medio marcar |
 | 9 | Agregar trabajadores (de otra obra / fuera de la lista) | Asistencia → Actividades | `attendance/actividades/AddFromOtherObraModal.tsx` L102 | La selección |
 | 10 | Hormigón: registrar uso | Inventario → Bombas | `inventario/BombasHormigonTab.tsx` L465 | ~16 campos |
@@ -58,8 +58,12 @@ Regla: `docs/reglas/diseno.md` §8.17.
 | 12 | Nuevo lote de documentos | Gestiones → Documentos físicos | `documentos-fisicos/NuevoLoteModal.tsx` L128 | Los documentos elegidos |
 | 13 | Detalle de lote (el portador confirma, RRHH registra) | Gestiones → Documentos físicos | `documentos-fisicos/LoteDetalleModal.tsx` L144 | Marcas por documento |
 
-Orden sugerido, en tres tandas: **trabajadores** (1–5) ✅ 2026-12-17, **inventario** (6, 7, 10, 11), **asistencia y
-lotes** (8, 9, 12, 13). En la ficha rápida, mientras llega la tanda de asistencia, el Atrás con el calendario (8) abierto
+Orden sugerido, en tres tandas: **trabajadores** (1–5) ✅ 2026-12-17, **inventario** (6, 7, 10, 11) ✅ 2026-12-17,
+**asistencia y lotes** (8, 9, 12, 13).
+
+> Corrección al levantar la tanda de inventario: en el flujo del catálogo, Aprobar (`AprobarForm`) y Registrar entrega
+> (`RecibirForm`, con borrador) **no son ventanas**: van dentro del detalle de la solicitud, que en el celular ya ocupa
+> la pantalla. Las ventanas 6 y 7 son las del flujo «Solicitud de materiales». En la ficha rápida, mientras llega la tanda de asistencia, el Atrás con el calendario (8) abierto
 encima cierra solo el calendario.
 
 ## Nivel 2 — pasar después (formularios medianos o largos, más de oficina)
@@ -111,6 +115,10 @@ Colores de las marcas (`inventario/FacturasTab.tsx` L462) · Acciones con confir
 ## Ya están en el formato nuevo
 
 - **Nueva solicitud / Mover** (Inventario): página completa, Atrás por pasos y borrador. Es el modelo.
+- **Tanda de inventario (2026-12-17):** Registrar entrega / otro viaje y Revisar y aprobar (materiales), Hormigón:
+  registrar uso, Factura nueva / editar y «Crear ítem nuevo» encima. Las tres primeras ahora preguntan antes de salir
+  con cambios (`useFormDirtyProtection`); la factura, al salir, guarda el borrador como ya hacía con la X. En el
+  celular, Revisar y aprobar lleva un solo scroll (la lista ya no tiene el suyo de 52 % del alto).
 - **Tanda de trabajadores (2026-12-17):** ficha rápida (página propia bajo 768 px; entre 768 y 1023 sigue la hoja),
   Editar / Registrar trabajador, Documentos, Nuevo ingreso · Ficha de solicitud y Revisar solicitud de ingreso
   (`movil="pagina"`).

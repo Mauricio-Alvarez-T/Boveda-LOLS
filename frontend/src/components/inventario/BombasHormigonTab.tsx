@@ -17,6 +17,7 @@ import { IconButton } from '../ui/IconButton';
 import { NumeroRodante } from '../ui/NumeroRodante';
 import { fmtMoneyExacto } from '../../utils/format';
 import { Cargando, Skeleton } from '../ui/Skeleton';
+import { useFormDirtyProtection } from '../../hooks/useFormDirtyProtection';
 
 interface Props {
     canCreate: boolean;
@@ -108,6 +109,9 @@ const BombasHormigonTab: React.FC<Props> = ({ canCreate, canEdit = false, canDel
     const [submitting, setSubmitting] = useState(false);
     // Errores inline por campo (los mostramos con <FieldError> bajo cada input).
     const [formErrors, setFormErrors] = useState<{ obra_id?: string; fecha?: string; tipo_bomba?: string }>({});
+    // Cómo estaba el formulario al abrirlo: con algo cambiado, «Volver» o el Atrás del teléfono preguntan antes de salir.
+    const [formAlAbrir, setFormAlAbrir] = useState('');
+    useFormDirtyProtection(showModal && JSON.stringify(form) !== formAlAbrir);
 
     const fetchData = async () => {
         setLoading(true);
@@ -132,7 +136,9 @@ const BombasHormigonTab: React.FC<Props> = ({ canCreate, canEdit = false, canDel
     // ── Abrir modal en modo crear ──
     const openCreate = () => {
         setEditingId(null);
-        setForm(emptyForm());
+        const vacio = emptyForm();
+        setForm(vacio);
+        setFormAlAbrir(JSON.stringify(vacio));
         setFormErrors({});
         setShowModal(true);
     };
@@ -140,7 +146,7 @@ const BombasHormigonTab: React.FC<Props> = ({ canCreate, canEdit = false, canDel
     // ── Abrir modal en modo editar ──
     const openEdit = (r: RegistroBombaHormigon) => {
         setEditingId(r.id);
-        setForm({
+        const deLaFila: BombaFormState = {
             obra_id: r.obra_id,
             fecha: r.fecha ? new Date(r.fecha).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10),
             tipo_trabajo: r.tipo_trabajo || '',
@@ -157,7 +163,9 @@ const BombasHormigonTab: React.FC<Props> = ({ canCreate, canEdit = false, canDel
             permiso_calzada: !!r.permiso_calzada,
             es_externa: !!r.es_externa,
             observaciones: r.observaciones || '',
-        });
+        };
+        setForm(deLaFila);
+        setFormAlAbrir(JSON.stringify(deLaFila));
         setFormErrors({});
         setShowModal(true);
     };
@@ -474,6 +482,7 @@ const BombasHormigonTab: React.FC<Props> = ({ canCreate, canEdit = false, canDel
                     </span>
                 }
                 size="md"
+                movil="pagina"
                 headerAction={
                     <>
                         <Button

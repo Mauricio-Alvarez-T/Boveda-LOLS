@@ -94,12 +94,14 @@ export const Modal: React.FC<ModalProps> = ({
         if (puedeSalir()) onClose();
     };
 
-    // Página completa en el celular: el Atrás del teléfono sale como «Volver» (si no quiso perder los cambios, se queda).
+    // Página completa en el celular: el Atrás del teléfono hace lo mismo que «Volver». Devuelve true siempre: la entrada
+    // del historial vuelve a ponerse y se saca recién cuando la ventana se cierra de verdad. Hay `onClose` que no cierran
+    // en el acto (la factura primero guarda el borrador) o que preguntan; si no, un segundo Atrás sacaba de la sección
+    // con la ventana todavía abierta.
     const comoPagina = !isDesktop && movil === 'pagina';
     useAtrasDelTelefono(isOpen && comoPagina, () => {
-        if (!puedeSalir()) return true;
-        onClose();
-        return false;
+        if (puedeSalir()) onClose();
+        return true;
     });
 
     // Cierre con tecla Escape (accesibilidad). Reusa handleClose para respetar

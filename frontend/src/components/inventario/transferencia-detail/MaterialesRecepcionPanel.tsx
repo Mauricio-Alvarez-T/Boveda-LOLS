@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Button } from '../../ui/Button';
+import { useFormDirtyProtection } from '../../../hooks/useFormDirtyProtection';
 
 /**
  * Panel de recepción del flujo "Solicitud de Materiales" (sin tabla de ítems:
@@ -13,6 +14,7 @@ const MaterialesRecepcionPanel: React.FC<{
     yaIniciada?: boolean;
 }> = ({ loading, onConfirm, onCancel, yaIniciada = false }) => {
     const [obs, setObs] = useState('');
+    useFormDirtyProtection(obs.trim() !== '');
     return (
         <div className="space-y-3">
             <p className="text-label text-muted-foreground">
