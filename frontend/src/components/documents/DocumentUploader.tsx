@@ -177,7 +177,9 @@ export const DocumentUploader: React.FC<DocumentUploaderProps> = ({ trabajadorId
                 </div>
             </div>
 
-            <div className="sticky -bottom-6 -mx-6 px-6 py-4 bg-background border-t border-border flex justify-end gap-3 mt-6 z-10">
+            {/* Pegado abajo: en el computador calza con el relleno del Modal (p-6); en el celular, con el de la página completa
+                (px-4, y abajo la franja del iPhone, `ui/PaginaMovil`). */}
+            <div className="sticky -bottom-6 -mx-6 px-6 py-4 max-md:-mx-4 max-md:px-4 max-md:-bottom-[max(1rem,env(safe-area-inset-bottom))] max-md:pb-[max(1rem,env(safe-area-inset-bottom))] bg-background border-t border-border flex justify-end gap-3 mt-6 z-10">
                 <Button
                     type="submit"
                     isLoading={loading}

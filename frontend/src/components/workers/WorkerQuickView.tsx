@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Pencil, FileText, Calendar, Building2, Briefcase, MapPin, Clock, Loader2, Phone, Mail, Download, ArrowLeft, FilePlus, Save, Eye, CalendarCheck, CalendarOff, AlertTriangle, IdCard, FolderOpen, BarChart3 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -27,6 +28,10 @@ import { esDocDePeriodoAnterior, inicioDocsPeriodoActual, type PeriodoLaboral } 
 import { useAuth } from '../../context/AuthContext';
 import { SeccionVacaciones } from '../vacaciones/SeccionVacaciones';
 import { useArrastreHoja } from '../../hooks/useArrastreHoja';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useAtrasDelTelefono } from '../../hooks/useAtrasDelTelefono';
+import { CabeceraPagina } from '../ui/PaginaMovil';
+import { ENTRADA_PAGINA } from '../../utils/movimiento';
 import type { Trabajador, EstadoAsistencia } from '../../types/entities';
 
 /** Color del aviso bajo la fecha de término: rojo vencido, ámbar en 30 días o menos, gris si falta. */
@@ -237,6 +242,24 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
 
     const isOpen = workerId !== null;
 
+    // En el teléfono (< 768 px) la ficha es página completa, como «Nueva solicitud»: era una hoja que en el iPhone se
+    // cerraba con un gesto y se llevaba lo abierto encima (dueño 2026-12-17, docs/MAPA_VENTANAS_MOVIL.md). Entre 768 y
+    // 1023 px sigue la hoja; desde 1024, el panel a la derecha.
+    const comoPagina = useMediaQuery('(max-width: 767px)');
+    const hoja = isMobile && !comoPagina;
+    // Atrás del teléfono: si el calendario está abierto encima, cierra solo el calendario.
+    useAtrasDelTelefono(isOpen && comoPagina, () => {
+        if (showCalendar) { setShowCalendar(false); return true; }
+        onClose();
+        return false;
+    });
+    const movimiento = comoPagina ? ENTRADA_PAGINA : {
+        initial: isMobile ? { y: '100%', x: 0 } : { x: '100%', y: 0 },
+        animate: { x: 0, y: 0 },
+        exit: isMobile ? { y: '100%', x: 0 } : { x: '100%', y: 0 },
+        transition: { type: 'spring' as const, damping: 25, stiffness: 200 },
+    };
+
     // Solo tipos OBLIGATORIOS distintos: el kit generado (obligatorio=0) no infla la completitud (B2).
     const completedDocs = contarObligatorios(docs);
     const subidos = docsSubidos(docs);
@@ -280,45 +303,49 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
         </div>
     );
 
-    return (
-        <>
+    const ficha = (
             <AnimatePresence>
                 {isOpen && (
                     <>
-                        {/* Backdrop */}
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className="fixed inset-0 bg-black/30 backdrop-blur-sm z-[60]"
-                            onClick={onClose}
-                        />
+                        {/* Backdrop (la página completa no lleva: tapa todo) */}
+                        {!comoPagina && (
+                            <motion.div
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                exit={{ opacity: 0 }}
+                                className="fixed inset-0 bg-black/30 backdrop-blur-sm z-[60]"
+                                onClick={onClose}
+                            />
+                        )}
 
                         {/* Panel */}
                         <motion.div
-                            drag={isMobile ? "y" : false}
+                            {...(comoPagina ? { role: 'dialog', 'aria-modal': true, 'aria-label': 'Ficha del trabajador' } : {})}
+                            drag={hoja ? "y" : false}
                             dragListener={false}
                             dragControls={arrastre.controls}
                             dragConstraints={{ top: 0 }}
                             dragElastic={0.1}
                             onDragEnd={(_, info) => {
-                                if (isMobile && (info.offset.y > 150 || info.velocity.y > 500)) {
+                                if (hoja && (info.offset.y > 150 || info.velocity.y > 500)) {
                                     onClose();
                                 }
                             }}
-                            initial={isMobile ? { y: '100%', x: 0 } : { x: '100%', y: 0 }}
-                            animate={{ x: 0, y: 0 }}
-                            exit={isMobile ? { y: '100%', x: 0 } : { x: '100%', y: 0 }}
-                            transition={{ type: 'spring', damping: 25, stiffness: 200 }}
+                            {...movimiento}
                             className={cn(
-                                "fixed z-[61] bg-card shadow-2xl flex flex-col",
-                                isMobile
-                                    ? "bottom-0 left-0 right-0 w-full max-h-[92dvh] rounded-t-[32px]"
-                                    : "inset-y-0 right-0 w-[440px] xl:w-[500px] rounded-l-3xl"
+                                "fixed bg-card flex flex-col",
+                                comoPagina
+                                    ? "inset-0 z-[1000]"
+                                    : isMobile
+                                        ? "z-[61] shadow-2xl bottom-0 left-0 right-0 w-full max-h-[92dvh] rounded-t-[32px]"
+                                        : "z-[61] shadow-2xl inset-y-0 right-0 w-[440px] xl:w-[500px] rounded-l-3xl"
                             )}
                         >
+                            {/* Página completa: «← Volver» arriba, como «Nueva solicitud». Ningún gesto la cierra. */}
+                            {comoPagina && <CabeceraPagina onVolver={onClose} titulo="Ficha del trabajador" />}
+
                             {/* Barrita + cabecera: lo único que arrastra la hoja en el celular (useArrastreHoja); tocarla no cierra. */}
-                            {isMobile && (
+                            {hoja && (
                                 <div className="pt-3 pb-1 flex justify-center shrink-0 touch-none" onPointerDown={arrastre.empezar} aria-hidden="true">
                                     <div className="w-12 h-1.5 rounded-full bg-muted mb-1" />
                                 </div>
@@ -328,20 +355,22 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                                 // Silueta de la ficha: misma cabecera (identidad, acciones, pestañas en «Resumen») y las
                                 // secciones del resumen con sus títulos de verdad. Cerrar sigue disponible.
                                 <div className="flex min-h-0 flex-1 flex-col">
-                                    <div className={cn('shrink-0 border-b border-border px-5 pt-4', isMobile && 'rounded-t-[32px] pt-2 touch-none')} onPointerDown={isMobile ? arrastre.empezar : undefined}>
+                                    <div className={cn('shrink-0 border-b border-border px-5 pt-4', hoja && 'rounded-t-[32px] pt-2 touch-none')} onPointerDown={hoja ? arrastre.empezar : undefined}>
                                         <div className="flex items-start gap-3">
                                             <Skeleton className="h-12 w-12 shrink-0 rounded-2xl" />
                                             <div className="min-w-0 flex-1 space-y-2 pt-0.5" aria-hidden="true">
                                                 <Skeleton className="h-6 w-56 max-w-full" />
                                                 <Skeleton className="h-3 w-24" />
                                             </div>
-                                            <IconButton
-                                                variant="ghost"
-                                                aria-label="Cerrar ficha"
-                                                onClick={onClose}
-                                                className="-mr-1 -mt-1 shrink-0"
-                                                icon={<X className="h-5 w-5" />}
-                                            />
+                                            {!comoPagina && (
+                                                <IconButton
+                                                    variant="ghost"
+                                                    aria-label="Cerrar ficha"
+                                                    onClick={onClose}
+                                                    className="-mr-1 -mt-1 shrink-0"
+                                                    icon={<X className="h-5 w-5" />}
+                                                />
+                                            )}
                                         </div>
                                         <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground" aria-hidden="true">
                                             {[Briefcase, MapPin, Building2].map((Icono, i) => (
@@ -389,7 +418,7 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                                 </div>
                             ) : worker ? (<>
                                 {/* ── Cabecera fija: identidad + acciones + pestañas ── */}
-                                <div className={cn('shrink-0 border-b border-border px-5 pt-4', isMobile && 'rounded-t-[32px] pt-2 touch-none')} onPointerDown={isMobile ? arrastre.empezar : undefined}>
+                                <div className={cn('shrink-0 border-b border-border px-5 pt-4', hoja && 'rounded-t-[32px] pt-2 touch-none')} onPointerDown={hoja ? arrastre.empezar : undefined}>
                                     <div className="flex items-start gap-3">
                                         <div className={cn('flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-lg font-bold',
                                             worker.activo ? 'bg-brand-primary text-white' : 'bg-muted text-muted-foreground')}>
@@ -401,13 +430,15 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                                             </h2>
                                             <p className="text-caption text-muted-foreground tabular-nums">{worker.rut}</p>
                                         </div>
-                                        <IconButton
-                                            variant="ghost"
-                                            aria-label="Cerrar ficha"
-                                            onClick={onClose}
-                                            className="-mr-1 -mt-1 shrink-0"
-                                            icon={<X className="h-5 w-5" />}
-                                        />
+                                        {!comoPagina && (
+                                            <IconButton
+                                                variant="ghost"
+                                                aria-label="Cerrar ficha"
+                                                onClick={onClose}
+                                                className="-mr-1 -mt-1 shrink-0"
+                                                icon={<X className="h-5 w-5" />}
+                                            />
+                                        )}
                                     </div>
 
                                     {!worker.activo && (
@@ -472,7 +503,7 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                                 </div>
 
                                 {/* ── Contenido ── */}
-                                <div className="flex-1 overflow-y-auto custom-scrollbar p-5 space-y-4">
+                                <div className={cn('flex-1 overflow-y-auto custom-scrollbar p-5 space-y-4', comoPagina && 'overscroll-contain pb-[max(1.25rem,env(safe-area-inset-bottom))]')}>
                                     {tab === 'resumen' && (<>
                                         <section className="rounded-2xl border border-border bg-background p-4">
                                             <p className="text-caption font-semibold uppercase tracking-wider text-muted-foreground">Contrato</p>
@@ -690,6 +721,12 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                     </>
                 )}
             </AnimatePresence>
+    );
+
+    return (
+        <>
+            {/* La página va al body, como los Modal: los que se abren encima después (Editar, Documentos) quedan arriba. */}
+            {comoPagina ? createPortal(ficha, document.body) : ficha}
 
             {/* Calendar Modal */}
             <WorkerCalendarModal
@@ -715,6 +752,7 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                 description={worker ? `${worker.apellido_paterno} ${worker.apellido_materno || ''} ${worker.nombres} · ${worker.rut}`.replace(/\s+/g, ' ') : undefined}
                 icon={modalType === 'form' ? Pencil : FolderOpen}
                 size={modalType === 'docs' ? 'dynamic' : 'md'}
+                movil="pagina"
                 headerAction={
                     modalType === 'form' ? (
                         <Button type="submit" form="worker-form" size="sm" leftIcon={<Save className="h-3.5 w-3.5" />}>

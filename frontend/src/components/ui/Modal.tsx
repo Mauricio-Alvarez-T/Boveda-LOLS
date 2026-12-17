@@ -7,6 +7,8 @@ import { Button } from './Button';
 import { getPointerOrigin } from '../../utils/pointerOrigin';
 import { modalesAbiertos } from '../../utils/pilaModales';
 import { useArrastreHoja } from '../../hooks/useArrastreHoja';
+import { useAtrasDelTelefono } from '../../hooks/useAtrasDelTelefono';
+import { MarcoPagina } from './PaginaMovil';
 
 interface ModalProps {
     isOpen: boolean;
@@ -31,6 +33,13 @@ interface ModalProps {
     description?: React.ReactNode;
     /** Icono del dominio en una baldosa verde suave a la izquierda del título. */
     icon?: React.ElementType;
+    /**
+     * Cómo se ve en el celular (< 768 px). `hoja` (por defecto): sube desde abajo y se cierra arrastrando la barrita, tocando
+     * lo oscuro o con la X. `pagina`: página completa como «Nueva solicitud», que ningún gesto cierra; «Volver» y el Atrás
+     * del teléfono salen (preguntando si hay cambios sin guardar). Para las ventanas de acción: en el iPhone la hoja se
+     * cerraba con un gesto y se perdía el trabajo (docs/MAPA_VENTANAS_MOVIL.md). En el computador no cambia nada.
+     */
+    movil?: 'hoja' | 'pagina';
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -44,6 +53,7 @@ export const Modal: React.FC<ModalProps> = ({
     headerAction,
     description,
     icon: Icon,
+    movil = 'hoja',
 }) => {
     // ⚠️ Render condicional móvil/desktop (NO ambos a la vez).
     // Antes se renderizaban los dos bloques y se ocultaba uno con `md:hidden` /
@@ -75,16 +85,22 @@ export const Modal: React.FC<ModalProps> = ({
         dynamic: 'md:max-w-4xl',
     };
 
-    const handleClose = () => {
-        // Anti-fugas de datos: Chequear si el formulario interno está sucio
+    // Anti-fugas de datos: si el formulario interno está sucio, pregunta antes de salir.
+    const puedeSalir = () => {
         const isDirty = document.body.getAttribute('data-modal-dirty') === 'true';
-        if (isDirty) {
-            if (!window.confirm('Tienes cambios sin guardar. ¿Estás seguro de que deseas salir y perderlos?')) {
-                return;
-            }
-        }
-        onClose();
+        return !isDirty || window.confirm('Tienes cambios sin guardar. ¿Estás seguro de que deseas salir y perderlos?');
     };
+    const handleClose = () => {
+        if (puedeSalir()) onClose();
+    };
+
+    // Página completa en el celular: el Atrás del teléfono sale como «Volver» (si no quiso perder los cambios, se queda).
+    const comoPagina = !isDesktop && movil === 'pagina';
+    useAtrasDelTelefono(isOpen && comoPagina, () => {
+        if (!puedeSalir()) return true;
+        onClose();
+        return false;
+    });
 
     // Cierre con tecla Escape (accesibilidad). Reusa handleClose para respetar
     // el confirm de cambios sin guardar. Solo responde el modal más alto de la pila.
@@ -190,6 +206,11 @@ export const Modal: React.FC<ModalProps> = ({
                         )}
                     </motion.div>
                 </div>
+            ) : comoPagina ? (
+                /* ─── MOBILE, ventana de acción: página completa (ui/PaginaMovil) ─── */
+                <MarcoPagina key="pagina" onVolver={handleClose} titulo={title} subtitulo={description} derecha={headerAction} pie={footer} sinPadding={noBodyPadding}>
+                    {children}
+                </MarcoPagina>
             ) : (
                 /* ─── MOBILE: Bottom Sheet ─── */
                 <div className="fixed inset-0 z-[1000] flex items-end">

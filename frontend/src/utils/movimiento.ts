@@ -129,3 +129,15 @@ export function indicePorTecla(tecla: string, actual: number, total: number): nu
         default: return null;
     }
 }
+
+/**
+ * Entrada y salida de una página completa del celular (`ui/PaginaMovil`): desde la derecha, como al avanzar de pantalla.
+ * Es navegación, no feedback: 300 ms con la curva de la barra de abajo (diseno.md §9.21). Con «reducir movimiento» no se
+ * desliza (MotionConfig de main.tsx).
+ */
+export const ENTRADA_PAGINA = {
+    initial: { x: '100%' },
+    animate: { x: 0 },
+    exit: { x: '100%' },
+    transition: { duration: 0.3, ease: [0.2, 0.8, 0.2, 1] as [number, number, number, number] },
+};

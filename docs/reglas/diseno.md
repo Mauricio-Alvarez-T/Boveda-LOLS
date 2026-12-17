@@ -390,6 +390,29 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
       hasta la caja que lo recorta (`useAltoDisponible`) y vuelve a medir si esa caja cambia de alto.
     - **Para probarlo en el PC** (no hay barra de direcciones que se esconda): alargar la página a la fuerza
       (`document.documentElement.style.minHeight = 'calc(100dvh + 57px)'`), `scrollTo(0, 57)` y ver que la app no se mueve.
+17. **En el celular, las ventanas de acción son página completa, no hoja (dueño 2026-12-17).** Una ventana donde se
+    escribe o se marca algo (editar un trabajador, subir un documento, una ficha de ingreso) se abre como «Nueva solicitud»
+    de Inventario: ocupa toda la pantalla, arriba «← Volver» con el título al centro y la acción a la derecha, un solo
+    scroll y los botones abajo, fuera del scroll. En el iPhone, con el sistema de gestos, la hoja se cerraba sin querer y
+    se perdía el trabajo en curso. Las confirmaciones, los avisos y lo que solo se lee siguen como hoja (§8.14). Bajo
+    768 px; en el computador no cambia nada.
+    - **Cómo:** al `Modal`, `movil="pagina"` (`title` → título, `description` → subtítulo, `headerAction` → derecha,
+      `footer` → pie). La cáscara es `ui/PaginaMovil.tsx` (`MarcoPagina`, `CabeceraPagina`); entra desde la derecha en
+      300 ms (`ENTRADA_PAGINA`, `utils/movimiento.ts`). Lo que no es `Modal` (la ficha rápida, el asistente de Inventario)
+      usa `CabeceraPagina` y el hook.
+    - **Ningún gesto la cierra:** ni arrastrar ni tocar fuera (no hay fuera). Sale con «Volver», sus botones o el Atrás
+      del teléfono (botón o gesto de Android, borde en el iPhone). Si el formulario tiene cambios sin guardar
+      (`useFormDirtyProtection` → `data-modal-dirty`), «Volver» y el Atrás preguntan antes de salir; si la persona dice
+      que no, se queda.
+    - **El Atrás es de la página de más arriba:** `hooks/useAtrasDelTelefono.ts` (lógica pura y con tests en
+      `utils/pilaPaginas.ts`). Cada página deja su entrada en el historial; con la ficha del trabajador y «Editar»
+      encima, el Atrás cierra «Editar» y la ficha queda. Al cerrar con un botón se saca su entrada al terminar la tarea,
+      y si en ese instante se abre otra (Editar desde la ficha en Asistencia), la nueva se queda con esa entrada:
+      retroceder y avanzar el historial a la vez lo enreda.
+    - **Lo pegado abajo dentro del cuerpo** calza con el relleno de la página (`px-4`, y abajo la franja del iPhone con
+      `env(safe-area-inset-bottom)`), no con el `p-6` del computador: ver el pie de `DocumentUploader`.
+    - Va en z 1000, como los `Modal`, y en el `body`: lo que se abre encima después queda arriba por orden. Qué ventanas
+      ya pasaron y cuáles faltan: `docs/MAPA_VENTANAS_MOVIL.md`.
 
 ---
 

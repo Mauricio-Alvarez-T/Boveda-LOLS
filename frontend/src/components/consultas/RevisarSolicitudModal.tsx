@@ -547,6 +547,7 @@ export const RevisarSolicitudModal: React.FC<Props> = ({ solicitud, onClose, pue
             icon={aprobada ? CheckCircle2 : UserPlus}
             description={solicitud ? [`${solicitud.apellido_paterno} ${solicitud.apellido_materno || ''} ${solicitud.nombres}`.replace(/\s+/g, ' ').trim(), solicitud.rut, solicitud.obra_nombre].filter(Boolean).join(' · ') : undefined}
             size="lg"
+            movil="pagina"
             headerAction={puedeDescargarDoc ? (
                 <IconButton
                     variant="ghost"

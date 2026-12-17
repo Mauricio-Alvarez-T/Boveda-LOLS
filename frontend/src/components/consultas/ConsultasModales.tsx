@@ -70,6 +70,7 @@ export const ConsultasModales: React.FC<Props> = ({
                 onClose={cerrar}
                 title={worker ? "Editar Trabajador" : "Registrar Nuevo Trabajador"}
                 size="md"
+                movil="pagina"
                 headerAction={modalType === 'form' ? botonEnviar('worker-form', 'Guardar') : undefined}
             >
                 {modalType === 'form' && (
@@ -82,7 +83,7 @@ export const ConsultasModales: React.FC<Props> = ({
             </Modal>
 
             {/* Solicitud de ingreso (ficha digital): terreno la envía, la oficina la revisa en la pestaña Solicitudes */}
-            <Modal isOpen={modalType === 'solicitud'} onClose={cerrar} title="Nuevo ingreso · Ficha de solicitud" size="lg">
+            <Modal isOpen={modalType === 'solicitud'} onClose={cerrar} title="Nuevo ingreso · Ficha de solicitud" size="lg" movil="pagina">
                 {modalType === 'solicitud' && (
                     // onEnviada: la solicitud ya existe → refrescar badge y lista aunque el usuario cierre
                     // el modal con la X en vez de "Cerrar".

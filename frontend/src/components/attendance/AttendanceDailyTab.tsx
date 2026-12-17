@@ -969,6 +969,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra
                 onClose={() => { setModalType(null); setIsUploading(false); }}
                 title={modalType === 'form' ? "Editar Trabajador" : `Documentos: ${selectedWorker?.apellido_paterno} ${selectedWorker?.apellido_materno || ''} ${selectedWorker?.nombres}`}
                 size={modalType === 'docs' ? 'dynamic' : 'md'}
+                movil="pagina"
                 headerAction={
                     modalType === 'form' ? (
                         <Button

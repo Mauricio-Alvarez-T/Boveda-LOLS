@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, Check, RotateCcw } from 'lucide-react';
+import { Check, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Modal } from '../../ui/Modal';
 import { Button } from '../../ui/Button';
+import { CabeceraPagina } from '../../ui/PaginaMovil';
+import { useAtrasDelTelefono } from '../../../hooks/useAtrasDelTelefono';
 import { useAuth } from '../../../context/AuthContext';
 import { useMediaQuery } from '../../../hooks/useMediaQuery';
 import { showConfirmToast } from '../../../utils/toastUtils';
@@ -20,32 +22,6 @@ const horaCorta = (iso: string): string => {
     const d = new Date(iso);
     return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 };
-
-/**
- * El Atrás del teléfono (botón o gesto de Android, deslizar desde el borde en iPhone con Safari) mientras la página
- * completa está abierta: deja una entrada propia en el historial y, al usarla, `alAtras` decide. Si devuelve true
- * (retrocedió un paso) se vuelve a poner la entrada; si devuelve false (cerró) no. Al cerrar por un botón se saca la
- * entrada que quedó, para que el Atrás siguiente no apunte a la misma pantalla.
- */
-function useAtrasDelTelefono(activo: boolean, alAtras: () => boolean) {
-    const ref = useRef(alAtras);
-    useEffect(() => { ref.current = alAtras; });
-    useEffect(() => {
-        if (!activo) return;
-        const poner = () => window.history.pushState({ ...(window.history.state ?? {}), solicitudAbierta: true }, '');
-        poner();
-        let puesta = true;
-        const onPop = () => {
-            if (ref.current()) poner();
-            else puesta = false;
-        };
-        window.addEventListener('popstate', onPop);
-        return () => {
-            window.removeEventListener('popstate', onPop);
-            if (puesta && window.history.state?.solicitudAbierta) window.history.back();
-        };
-    }, [activo]);
-}
 
 /**
  * Wizard adaptativo del alta (Fase 4 / 4.1). DOS modos, gated por permiso desde el
@@ -210,20 +186,17 @@ export const NuevoMovimientoWizard: React.FC<{
     return createPortal(
         // Debajo de los Modal (z-1000) por si el paso abre uno; sobre el menú y la cabecera de la app.
         <div role="dialog" aria-modal="true" aria-labelledby="titulo-nuevo-movimiento" className="fixed inset-0 z-[950] flex flex-col bg-card">
-            <div className="shrink-0 flex items-center justify-between gap-2 border-b border-border pl-1 pr-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
-                <Button variant="ghost" onClick={volver} leftIcon={<ArrowLeft className="h-4 w-4" />} className="shrink-0">Volver</Button>
-                <div className="min-w-0 text-center">
-                    <h2 id="titulo-nuevo-movimiento" className="text-base font-bold text-brand-dark leading-tight">{titulo}</h2>
-                    <p className="text-caption text-muted-foreground">Paso {paso + 1} de {pasos.length} · {pasos[paso]}</p>
-                </div>
-                <span className="w-[5.5rem] shrink-0 flex justify-end">
-                    {usuarioId && hayAlgo && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-brand-primary/10 px-2 py-1 text-caption font-semibold text-brand-dark">
-                            <Check className="h-3.5 w-3.5 text-brand-primary" />Guardado
-                        </span>
-                    )}
-                </span>
-            </div>
+            <CabeceraPagina
+                idTitulo="titulo-nuevo-movimiento"
+                onVolver={volver}
+                titulo={titulo}
+                subtitulo={`Paso ${paso + 1} de ${pasos.length} · ${pasos[paso]}`}
+                derecha={usuarioId && hayAlgo && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-primary/10 px-2 py-1 text-caption font-semibold text-brand-dark">
+                        <Check className="h-3.5 w-3.5 text-brand-primary" />Guardado
+                    </span>
+                )}
+            />
             {aviso && <div className="shrink-0 px-4 pt-3">{aviso}</div>}
             <div className="flex-1 min-h-0">{vista('pagina')}</div>
         </div>,
