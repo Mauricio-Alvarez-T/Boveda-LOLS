@@ -812,10 +812,10 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                                     onClick={() => setIsUploading(!isUploading)}
                                     leftIcon={isUploading ? <ArrowLeft className="h-4 w-4" /> : <FilePlus className="h-4 w-4" />}
                                     className="flex-1 sm:flex-initial"
-                                    title={(!hasPermission('documentos.subir') && !isUploading) ? "No tienes permisos" : (isUploading ? "Volver" : "Subir Documento")}
+                                    title={(!hasPermission('documentos.subir') && !isUploading) ? "No tienes permisos" : (isUploading ? "Volver a la lista" : "Subir Documento")}
                                 >
                                     <span className="hidden sm:inline">{isUploading ? 'Volver a la lista' : 'Subir documento'}</span>
-                                    <span className="sm:hidden">{isUploading ? 'Volver' : 'Subir'}</span>
+                                    <span className="sm:hidden">{isUploading ? 'Volver a la lista' : 'Subir'}</span>
                                 </Button>
                             </div>
                         </div>

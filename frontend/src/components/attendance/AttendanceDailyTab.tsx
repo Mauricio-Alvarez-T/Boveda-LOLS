@@ -967,7 +967,10 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra
             <Modal
                 isOpen={modalType !== null}
                 onClose={() => { setModalType(null); setIsUploading(false); }}
-                title={modalType === 'form' ? "Editar Trabajador" : `Documentos: ${selectedWorker?.apellido_paterno} ${selectedWorker?.apellido_materno || ''} ${selectedWorker?.nombres}`}
+                title={modalType === 'form' ? "Editar Trabajador" : "Documentos"}
+                // De quién es, en el subtítulo: en la cabecera de la página del celular el título va en 2 líneas y
+                // «Documentos: APELLIDO APELLIDO NOMBRES» cortaba el nombre.
+                description={selectedWorker ? `${selectedWorker.apellido_paterno} ${selectedWorker.apellido_materno || ''} ${selectedWorker.nombres} · ${selectedWorker.rut}`.replace(/\s+/g, ' ') : undefined}
                 size={modalType === 'docs' ? 'dynamic' : 'md'}
                 movil="pagina"
                 headerAction={

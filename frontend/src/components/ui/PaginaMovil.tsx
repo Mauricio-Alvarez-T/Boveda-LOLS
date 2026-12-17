@@ -25,7 +25,7 @@ export const CabeceraPagina: React.FC<CabeceraPaginaProps> = ({ onVolver, titulo
         </div>
         <div className="min-w-0 flex-1 text-center">
             <h2 id={idTitulo} className="line-clamp-2 break-words text-base font-bold leading-tight text-brand-dark">{titulo}</h2>
-            {subtitulo && <p className="truncate text-caption text-muted-foreground">{subtitulo}</p>}
+            {subtitulo && <p className="line-clamp-2 break-words text-caption text-muted-foreground">{subtitulo}</p>}
         </div>
         <div className="flex min-w-[5.5rem] shrink-0 items-center justify-end gap-2">{derecha}</div>
     </div>

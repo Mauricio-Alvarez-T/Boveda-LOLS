@@ -68,10 +68,10 @@ export const WorkerDocsContent: React.FC<WorkerDocsContentProps> = ({
                             "flex-1 sm:flex-initial font-bold shadow-sm",
                             (!hasPermission('documentos.subir') && !isUploading) && "opacity-50 grayscale cursor-not-allowed"
                         )}
-                        title={(!hasPermission('documentos.subir') && !isUploading) ? "No tienes permisos" : (isUploading ? "Volver" : "Subir Documento")}
+                        title={(!hasPermission('documentos.subir') && !isUploading) ? "No tienes permisos" : (isUploading ? "Volver a la lista" : "Subir Documento")}
                     >
                         <span className="hidden sm:inline">{isUploading ? 'Volver a la lista' : 'Subir Documento'}</span>
-                        <span className="sm:hidden">{isUploading ? 'Volver' : 'Subir'}</span>
+                        <span className="sm:hidden">{isUploading ? 'Volver a la lista' : 'Subir'}</span>
                     </Button>
                 </div>
             </div>
