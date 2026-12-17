@@ -247,9 +247,8 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
     // 1023 px sigue la hoja; desde 1024, el panel a la derecha.
     const comoPagina = useMediaQuery('(max-width: 767px)');
     const hoja = isMobile && !comoPagina;
-    // Atrás del teléfono: si el calendario está abierto encima, cierra solo el calendario.
+    // Atrás del teléfono. Con el calendario, Editar o Documentos encima, el Atrás es de esas (son páginas también).
     useAtrasDelTelefono(isOpen && comoPagina, () => {
-        if (showCalendar) { setShowCalendar(false); return true; }
         onClose();
         return false;
     });

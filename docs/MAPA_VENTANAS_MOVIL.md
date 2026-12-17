@@ -59,12 +59,11 @@ Regla: `docs/reglas/diseno.md` §8.17.
 | 13 | Detalle de lote (el portador confirma, RRHH registra) | Gestiones → Documentos físicos | `documentos-fisicos/LoteDetalleModal.tsx` L144 | Marcas por documento |
 
 Orden sugerido, en tres tandas: **trabajadores** (1–5) ✅ 2026-12-17, **inventario** (6, 7, 10, 11) ✅ 2026-12-17,
-**asistencia y lotes** (8, 9, 12, 13).
+**asistencia y lotes** (8, 9, 12, 13) ✅ 2026-12-17. **El nivel 1 está completo.**
 
 > Corrección al levantar la tanda de inventario: en el flujo del catálogo, Aprobar (`AprobarForm`) y Registrar entrega
 > (`RecibirForm`, con borrador) **no son ventanas**: van dentro del detalle de la solicitud, que en el celular ya ocupa
-> la pantalla. Las ventanas 6 y 7 son las del flujo «Solicitud de materiales». En la ficha rápida, mientras llega la tanda de asistencia, el Atrás con el calendario (8) abierto
-encima cierra solo el calendario.
+> la pantalla. Las ventanas 6 y 7 son las del flujo «Solicitud de materiales».
 
 ## Nivel 2 — pasar después (formularios medianos o largos, más de oficina)
 
@@ -115,6 +114,9 @@ Colores de las marcas (`inventario/FacturasTab.tsx` L462) · Acciones con confir
 ## Ya están en el formato nuevo
 
 - **Nueva solicitud / Mover** (Inventario): página completa, Atrás por pasos y borrador. Es el modelo.
+- **Tanda de asistencia y lotes (2026-12-17):** Calendario / asignar período (también desde la ficha rápida, donde
+  queda como página encima), Agregar trabajadores (de otra obra / fuera de la lista, desde Actividades), Nuevo lote y
+  Detalle de lote. Las cuatro preguntan antes de salir con algo marcado.
 - **Tanda de inventario (2026-12-17):** Registrar entrega / otro viaje y Revisar y aprobar (materiales), Hormigón:
   registrar uso, Factura nueva / editar y «Crear ítem nuevo» encima. Las tres primeras ahora preguntan antes de salir
   con cambios (`useFormDirtyProtection`); la factura, al salir, guarda el borrador como ya hacía con la X. En el
@@ -123,8 +125,9 @@ Colores de las marcas (`inventario/FacturasTab.tsx` L462) · Acciones con confir
   Editar / Registrar trabajador, Documentos, Nuevo ingreso · Ficha de solicitud y Revisar solicitud de ingreso
   (`movil="pagina"`).
 - **Pasar lista** (Asistencia): pantalla completa y borrador (`attendance/borradorLista.ts`).
-- **Actividades** (`attendance/actividades/HojaActividades.tsx`): casi pantalla entera con flecha, pero **todavía se
-  cierra arrastrando la cabecera (L130) y tocando lo oscuro**. Conviene alinearla en la tanda de asistencia.
+- **Actividades** (`attendance/actividades/HojaActividades.tsx`): casi pantalla entera con flecha (la lista de asistencia
+  se asoma arriba, opción de Marcos 2026-12-16). Desde el 2026-12-17 ya no se cierra arrastrando ni tocando lo oscuro, y
+  perdió la barrita: sale con la flecha, Escape o el Atrás.
 
 ## Decisiones pendientes del dueño
 

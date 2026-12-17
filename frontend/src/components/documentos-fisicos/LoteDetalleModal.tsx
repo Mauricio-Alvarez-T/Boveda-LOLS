@@ -8,6 +8,7 @@
  *  - Cerrado → solo lectura.
  */
 import React, { useEffect, useMemo, useState } from 'react';
+import { useFormDirtyProtection } from '../../hooks/useFormDirtyProtection';
 import { CheckCircle2, AlertTriangle, PackageCheck, Trash2, Truck, FileCheck2, Undo2 } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -50,6 +51,10 @@ export const LoteDetalleModal: React.FC<Props> = ({ loteId, onClose, onCambio })
     const [desenlaces, setDesenlaces] = useState<Record<number, Desenlace>>({});
     const [confirmarAnular, setConfirmarAnular] = useState(false);
     const [ocupado, setOcupado] = useState(false);
+    // Las marcas como llegaron (todo recibido / todo firmado). Si se cambia alguna, «Volver» o el Atrás preguntan.
+    const [marcasAlAbrir, setMarcasAlAbrir] = useState('');
+    const marcas = JSON.stringify({ r: [...recibidos].sort((a, b) => a - b), d: desenlaces });
+    useFormDirtyProtection(loteId != null && !!lote && marcas !== marcasAlAbrir);
 
     useEffect(() => {
         if (loteId == null) return;
@@ -62,10 +67,12 @@ export const LoteDetalleModal: React.FC<Props> = ({ loteId, onClose, onCambio })
                 const l = r.data.data;
                 setLote(l);
                 // Defaults "rápidos": el portador recibió todo; RRHH recibe todo firmado. Se desmarca la excepción.
-                setRecibidos(l.items.filter(i => i.estado === 'pendiente').map(i => i.documento_id));
+                const todosRecibidos = l.items.filter(i => i.estado === 'pendiente').map(i => i.documento_id);
+                setRecibidos(todosRecibidos);
                 const d: Record<number, Desenlace> = {};
                 l.items.filter(i => i.estado === 'retirado').forEach(i => { d[i.documento_id] = 'firmado'; });
                 setDesenlaces(d);
+                setMarcasAlAbrir(JSON.stringify({ r: [...todosRecibidos].sort((a, b) => a - b), d }));
             })
             .catch(err => { if (!cancelado) { showApiError(err, 'No se pudo abrir el lote'); onClose(); } })
             .finally(() => { if (!cancelado) setCargando(false); });
@@ -141,7 +148,7 @@ export const LoteDetalleModal: React.FC<Props> = ({ loteId, onClose, onCambio })
     const descripcion = lote ? `${lote.portador_nombre || '(usuario eliminado)'} · ${lote.total} documento${lote.total === 1 ? '' : 's'} · ${resumenLote(lote)}` : undefined;
 
     return (
-        <Modal isOpen={loteId != null} onClose={onClose} title={titulo} description={descripcion} icon={Truck} size="lg" footer={footer}>
+        <Modal isOpen={loteId != null} onClose={onClose} title={titulo} description={descripcion} icon={Truck} size="lg" footer={footer} movil="pagina">
             {cargando || !lote ? (
                 // Silueta del lote: el recuadro de resumen y una obra con sus trabajadores y documentos.
                 <Cargando que="el lote" className="space-y-4">

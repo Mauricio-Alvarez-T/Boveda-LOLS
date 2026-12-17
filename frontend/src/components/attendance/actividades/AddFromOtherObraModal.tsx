@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useFormDirtyProtection } from '../../../hooks/useFormDirtyProtection';
 import { Modal } from '../../ui/Modal';
 import { Button } from '../../ui/Button';
 import api from '../../../services/api';
@@ -40,6 +41,9 @@ const AddFromOtherObraModal: React.FC<Props> = ({
     const [workers, setWorkers] = useState<Trabajador[]>([]);
     const [loading, setLoading] = useState(false);
     const [selected, setSelected] = useState<Set<number>>(new Set());
+
+    // Con trabajadores marcados, «Volver» o el Atrás del teléfono preguntan antes de perder la selección.
+    useFormDirtyProtection(isOpen && selected.size > 0);
 
     // Reset al abrir
     useEffect(() => {
@@ -86,7 +90,8 @@ const AddFromOtherObraModal: React.FC<Props> = ({
     };
 
     const footer = (
-        <div className="flex justify-end gap-2 p-4 border-t border-border bg-card">
+        // El pie del Modal ya pone el relleno y la línea de arriba (antes iban dos).
+        <div className="flex justify-end gap-2">
             <Button variant="secondary" onClick={onClose}>Cancelar</Button>
             <Button
                 variant="primary"
@@ -104,6 +109,7 @@ const AddFromOtherObraModal: React.FC<Props> = ({
             onClose={onClose}
             title={incluirObraAnfitriona ? 'Agregar trabajadores fuera de la lista' : 'Agregar trabajadores de otra obra'}
             size="lg"
+            movil="pagina"
             footer={footer}
         >
             <div className="flex flex-col gap-4 p-4">

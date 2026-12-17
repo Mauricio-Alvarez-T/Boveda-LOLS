@@ -5,6 +5,7 @@
  * Un 409 DOCUMENTO_NO_DISPONIBLE (otro RRHH ya lo metió en un lote) recarga la lista y desmarca esos ids.
  */
 import React, { useEffect, useMemo, useState } from 'react';
+import { useFormDirtyProtection } from '../../hooks/useFormDirtyProtection';
 import { PackageCheck, PackageOpen, Search, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -47,6 +48,8 @@ export const NuevoLoteModal: React.FC<Props> = ({ isOpen, onClose, onCreado }) =
     const [seleccion, setSeleccion] = useState<number[]>([]);
     const [observacion, setObservacion] = useState('');
     const [creando, setCreando] = useState(false);
+    // Con documentos marcados o una observación, «Volver» o el Atrás del teléfono preguntan antes de perderlos.
+    useFormDirtyProtection(isOpen && (seleccion.length > 0 || observacion.trim() !== ''));
 
     const cargar = async () => {
         setCargando(true);
@@ -125,7 +128,7 @@ export const NuevoLoteModal: React.FC<Props> = ({ isOpen, onClose, onCreado }) =
     );
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose} title="Nuevo lote de documentos" icon={PackageOpen} size="lg" footer={footer}
+        <Modal isOpen={isOpen} onClose={onClose} title="Nuevo lote de documentos" icon={PackageOpen} size="lg" footer={footer} movil="pagina"
             description="Marca los documentos impresos que entregas y a quién. Quedan en oficina a su nombre hasta que confirme el retiro en Bóveda.">
             <div className="space-y-4">
 

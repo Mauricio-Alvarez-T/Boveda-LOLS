@@ -360,9 +360,10 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
     (se cierra con la X, el fondo o arrastrando la barrita/cabecera) y los botones de la cabecera se tocan,
     no arrastran. Una sola implementación: `hooks/useArrastreHoja.ts` (`dragListener={false}` +
     `dragControls`, y `onPointerDown` + `touch-none` en la barrita y la cabecera). La usan `ui/Modal.tsx`
-    (todas las ventanas en el celular), la ficha rápida del trabajador, la hoja de filtros de Gestiones y la de
-    Actividades (`HojaActividades`, 2026-12-16: pantalla entera con flecha; va en z 900, bajo las ventanas, que se abren
-    desde adentro). Con `dragConstraints` arriba **y** abajo en 0, la que se suelta a medio camino vuelve sola a su lugar.
+    (las ventanas que siguen como hoja en el celular), la ficha rápida entre 768 y 1023 px y la hoja de filtros de
+    Gestiones. Con `dragConstraints` arriba **y** abajo en 0, la que se suelta a medio camino vuelve sola a su lugar.
+    La de Actividades (`HojaActividades`, z 900, bajo las ventanas que se abren desde adentro) ya no se arrastra ni se
+    cierra tocando lo oscuro desde el 2026-12-17 (§8.17): sale con la flecha, Escape o el Atrás.
     Una hoja nueva usa el hook; nunca `drag="y"` a secas sobre la hoja entera.
 15. **El menú se adapta al alto de la pantalla; el pie (tema, nombre y salir) nunca se corta (Marcos 2026-12-16).**
     Con las 12 secciones del Super Admin el menú medía más que la pantalla y el nombre quedaba a la mitad (celular) o
@@ -404,7 +405,10 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
       del teléfono (botón o gesto de Android, borde en el iPhone). Si el formulario tiene cambios sin guardar
       (`useFormDirtyProtection` → `data-modal-dirty`), «Volver» y el Atrás preguntan antes de salir; si la persona dice
       que no, se queda. Una ventana que se convierte y no lo tenía, lo suma (Hormigón, Revisar y aprobar, Registrar
-      entrega). Si su `onClose` ya decide solo (la factura guarda el borrador), basta con eso.
+      entrega, calendario de asistencia, agregar trabajadores, lotes). Si su `onClose` ya decide solo (la factura guarda
+      el borrador), basta con eso. La condición va con «ventana abierta» si el formulario queda montado al cerrarse
+      (el calendario). `useFormDirtyProtection` solo saca la marca que puso él: antes, uno sin cambios la borraba al
+      montarse aunque otro la hubiera puesto.
     - **En el `Modal`, el Atrás no da la ventana por cerrada:** vuelve a poner la entrada y la saca cuando la ventana se
       cierra de verdad. Hay `onClose` que tardan (la factura guarda el borrador antes de cerrar) o que preguntan; si no,
       el segundo Atrás sacaba de la sección con la ventana todavía abierta.

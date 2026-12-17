@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Modal } from '../ui/Modal';
+import { useFormDirtyProtection } from '../../hooks/useFormDirtyProtection';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { VisorAdjunto } from '../ui/VisorAdjunto';
@@ -114,6 +115,10 @@ export const WorkerCalendarModal: React.FC<Props> = ({
             .then(res => setExistingPeriods(res.data.data || []))
             .catch(() => setExistingPeriods([]));
     }, [isOpen, worker, obraId]);
+
+    // Con un período a medio marcar, «Volver» o el Atrás del teléfono preguntan antes de perderlo. Solo con la ventana
+    // abierta: el formulario queda montado (y se limpia) al cerrarse.
+    useFormDirtyProtection(isOpen && !!(estadoId || fechaInicio || fechaFin || observacion.trim() || justificativo));
 
     // Reset del formulario al cerrar
     useEffect(() => {
@@ -247,6 +252,7 @@ export const WorkerCalendarModal: React.FC<Props> = ({
             onClose={onClose}
             title={modalTitle}
             size="2xl"
+            movil="pagina"
             headerAction={
                 obraId ? (
                     <div className="hidden md:flex items-center gap-3">

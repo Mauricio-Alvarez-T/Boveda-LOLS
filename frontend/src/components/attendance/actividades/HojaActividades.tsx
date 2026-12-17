@@ -4,7 +4,6 @@ import { ArrowLeft, Plus } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { IconButton } from '../../ui/IconButton';
 import { useAuth } from '../../../context/AuthContext';
-import { useArrastreHoja } from '../../../hooks/useArrastreHoja';
 import { modalesAbiertos } from '../../../utils/pilaModales';
 import ActividadesSugeridasList from './ActividadesSugeridasList';
 import ActividadSugeridaForm from './ActividadSugeridaForm';
@@ -14,9 +13,6 @@ import { claveVista, type VistaHoja } from './pasosHoja';
 import type { NavegacionHoja } from './useHojaActividades';
 
 const CURVA: [number, number, number, number] = [0.32, 0.72, 0, 1];
-/** Cuánto hay que bajar la hoja (o qué tan rápido) para que se cierre. */
-const BAJAR_PX = 110;
-const BAJAR_VELOCIDAD = 500;
 /** Un segundo toque antes de esto es el mismo toque: retrocedería dos veces y sacaría a la persona de Asistencia. */
 const DOBLE_TOQUE_MS = 400;
 
@@ -59,8 +55,9 @@ interface Props {
 /**
  * Actividades sugeridas en el CELULAR: una hoja que sube sobre la lista de asistencia, que queda asomada detrás
  * (opción 4 del lienzo «cómo volver a la lista», Marcos 2026-12-16; antes no había flecha para volver). Se sale con la
- * flecha, tirando la hoja hacia abajo desde su barrita o su cabecera, tocando lo oscuro o con el «Atrás» del teléfono.
- * Una sola flecha: de una lista vuelve a las listas del mes, y de ahí a pasar lista.
+ * flecha, con Escape o con el «Atrás» del teléfono. Una sola flecha: de una lista vuelve a las listas del mes, y de ahí a
+ * pasar lista. Ningún gesto la cierra (dueño 2026-12-17, docs/reglas/diseno.md §8.17): ya no se baja arrastrando ni se
+ * cierra tocando lo oscuro, que en el iPhone se llevaban la lista a medio marcar.
  *
  * Si hay algo sin guardar (una lista a medio armar, asistencia marcada), pregunta antes de salir.
  * Va dentro de un `<AnimatePresence>` en un portal. En el computador Actividades sigue en la página.
@@ -71,7 +68,6 @@ export const HojaActividades: React.FC<Props> = ({ nav, obraNombre }) => {
     const puedeCrear = hasPermission('asistencia.actividades_sugeridas.crear');
     const idTitulo = useId();
     const hojaRef = useRef<HTMLDivElement>(null);
-    const arrastre = useArrastreHoja();
     const presente = useIsPresent();
 
     const clave = claveVista(vista);
@@ -118,23 +114,18 @@ export const HojaActividades: React.FC<Props> = ({ nav, obraNombre }) => {
             <div className="contents" inert={!presente}>
             <motion.div
                 aria-hidden
-                onClick={cerrar}
                 initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}
                 className="absolute inset-0 touch-none bg-black/50"
             />
             <motion.div
                 ref={hojaRef}
                 role="dialog" aria-modal="true" aria-labelledby={idTitulo} tabIndex={-1}
-                drag="y" dragListener={false} dragControls={arrastre.controls}
-                dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 1 }} dragMomentum={false}
-                onDragEnd={(_, info) => { if (info.offset.y > BAJAR_PX || info.velocity.y > BAJAR_VELOCIDAD) cerrar(); }}
                 initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ duration: 0.42, ease: CURVA }}
                 // En oscuro la página es negra: la hoja va un punto más clara para que se note encima, y las tarjetas sobre ella.
                 className="absolute inset-x-0 bottom-0 top-[calc(env(safe-area-inset-top)+3.25rem)] flex flex-col overflow-hidden rounded-t-[1.75rem] border-t border-border bg-background shadow-2xl outline-none dark:bg-[color-mix(in_srgb,var(--card)_78%,var(--background))]"
             >
-                {/* Barrita y cabecera: lo único que arrastra la hoja (useArrastreHoja); los botones se tocan. */}
-                <div className="shrink-0 touch-none" onPointerDown={arrastre.empezar}>
-                    <div className="flex justify-center pb-2 pt-2.5" aria-hidden><div className="h-1.5 w-12 rounded-full bg-muted-foreground/50" /></div>
+                {/* Cabecera. Sin barrita: la hoja ya no se arrastra y la barrita lo prometía. */}
+                <div className="shrink-0 pt-3">
                     <div className="flex min-h-11 items-center gap-2.5 px-2 pb-3">
                         <IconButton
                             size="lg"
