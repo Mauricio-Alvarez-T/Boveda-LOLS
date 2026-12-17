@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Bell, Building2, Calendar, ChevronLeft, ChevronRight, ClipboardList, FileDown, HardHat } from 'lucide-react';
 import { Button } from '../../ui/Button';
@@ -112,6 +112,37 @@ const CabeceraVista: React.FC<{ titulo: string; onVolver: () => void; children?:
     </div>
 );
 
+/** Aire entre el borde de arriba de la hoja y lo que la recorta (px). */
+const AIRE_ARRIBA = 8;
+
+/**
+ * Alto que le cabe a la hoja: desde la isla hasta el borde de arriba de la primera caja que la recorta (`overflow`
+ * distinto de `visible`). Con la franja de pruebas o el aviso «Los avisos de Bóveda están desactivados» arriba, esa caja
+ * empieza más abajo y `100dvh` ya no sirve (diseno.md §8.16): la cabecera de «Importante» (con su «Volver») y el primer
+ * aviso quedaban cortados y no se alcanzaban ni deslizando (2026-12-17). Se vuelve a medir si esa caja cambia de alto
+ * (se cierra el aviso, se gira el teléfono).
+ */
+const useAltoDisponible = (ref: React.RefObject<HTMLElement | null>): number | null => {
+    const [alto, setAlto] = useState<number | null>(null);
+    useLayoutEffect(() => {
+        const ancla = ref.current?.parentElement;
+        if (!ancla) return;
+        let recorte = ancla.parentElement;
+        while (recorte && recorte !== document.body && getComputedStyle(recorte).overflowY === 'visible') recorte = recorte.parentElement;
+        const caja = recorte && recorte !== document.body ? recorte : null;
+        const medir = () => {
+            const arriba = Math.max(0, caja?.getBoundingClientRect().top ?? 0);
+            setAlto(Math.max(0, Math.floor(ancla.getBoundingClientRect().bottom - arriba - AIRE_ARRIBA)));
+        };
+        medir();
+        const ro = typeof ResizeObserver === 'undefined' || !caja ? null : new ResizeObserver(medir);
+        if (ro && caja) ro.observe(caja);
+        window.addEventListener('resize', medir);
+        return () => { ro?.disconnect(); window.removeEventListener('resize', medir); };
+    }, [ref]);
+    return alto;
+};
+
 /**
  * Panel que sube desde la isla de «Pasar lista» en el celular: la fecha, los contadores (que filtran), y los azulejos
  * Obra, Actividades, Avisos, Empresa y Reporte (las secciones de Bóveda están en la barra de abajo). Reemplaza la barra de arriba y la cabecera de la lista. Va detrás
@@ -130,11 +161,15 @@ export const MenuIslaMovil: React.FC<MenuIslaMovilProps> = ({ id, datos: d, avis
     // Con un número impar de azulejos (según los permisos), la obra ocupa la fila entera: no queda un hueco.
     const azulejos = 2 + [d.onActividades, avisos.n > 0, d.reporte].filter(Boolean).length;
     const empresa = d.empresas.find(e => e.id === d.empresaId)?.nombre;
+    const refHoja = useRef<HTMLElement>(null);
+    const altoDisponible = useAltoDisponible(refHoja);
 
     return (
         <motion.section
+            ref={refHoja}
             id={id}
             aria-label="Fecha, obra y más opciones"
+            style={altoDisponible === null ? undefined : { maxHeight: `min(calc(100dvh - 2rem), ${altoDisponible}px)` }}
             initial={{ opacity: 0, scale: 0.9, y: 24 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.94, y: 16, transition: { duration: 0.14 } }}

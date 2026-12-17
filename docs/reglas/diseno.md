@@ -81,6 +81,12 @@ Tokens en `index.css` (`@theme inline` + `:root`/`.dark`): `brand-primary`,
 **Regla:** no hardcodear hex en JSX; usar tokens (`bg-card`, `text-muted-foreground`,
 `border-border`, …). La paleta de pills de estado vive en `statusConfig.ts` (§4).
 
+**Texto sobre el color de un estado de asistencia (2026-12-17).** Los A/F/JI/TO encendidos y las píldoras de período
+van rellenos con el color que el estado tiene en la base; el texto lo elige `claseTextoSobreEstado(color)`
+(`attendance/chipEstado.ts`, con test): blanco si da 4.5:1, si no casi negro. Con blanco fijo, «A» (#34C759) daba
+2.2:1 y «F» (#FF3B30) 3.5:1. Apagados van en `text-muted-foreground` entero (con `/60` daba 2.7:1). Los botones llevan
+`aria-pressed` y el nombre del estado con su sigla (`nombreEstado`): el lector de pantalla decía solo «A», «F»….
+
 ## 3. Catálogo de primitivas — `frontend/src/components/ui/`
 
 | Componente | Cuándo usar | Props clave |
@@ -377,6 +383,11 @@ dividida) — úsalo como ancla al migrar otras pantallas en F5.
       `MainLayout` (`--fondo-panel`: 3 rem en el computador; en el celular, la barra de secciones + 1 rem, §9.22) y deja 8 px,
       lo mismo que arriba. En el celular la lista de adentro lleva además `aire-barra`. **Nunca** `h-[calc(100dvh-…)]` en la raíz: no cuenta las franjas de
       arriba. Las que se mueven enteras (Inicio, Soporte, Ideas…) no la llevan: ahí ese aire queda al final.
+    - **Lo que sube desde algo que flota tampoco se topa con `100dvh`** (2026-12-17): el menú de la isla de Asistencia
+      (`MenuIslaMovil`) vive dentro del panel, que lo recorta, y con la franja de pruebas o el aviso «Los avisos de Bóveda
+      están desactivados» arriba ese panel empieza más abajo. Con `max-h-[calc(100dvh-2rem)]` la cabecera de «Importante»
+      (con su «Volver») y el primer aviso quedaban cortados y no se alcanzaban ni deslizando. Ahora mide lo que le cabe
+      hasta la caja que lo recorta (`useAltoDisponible`) y vuelve a medir si esa caja cambia de alto.
     - **Para probarlo en el PC** (no hay barra de direcciones que se esconda): alargar la página a la fuerza
       (`document.documentElement.style.minHeight = 'calc(100dvh + 57px)'`), `scrollTo(0, 57)` y ver que la app no se mueve.
 

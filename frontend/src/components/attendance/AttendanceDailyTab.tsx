@@ -20,6 +20,8 @@ import { EmpresaBadge } from './ui/EmpresaBadge';
 import WorkerQuickView from '../workers/WorkerQuickView';
 
 import { cn } from '../../utils/cn';
+import { nombrePropio } from '../../utils/nombrePropio';
+import { claseTextoSobreEstado, nombreEstado } from './chipEstado';
 import { useObra } from '../../context/ObraContext';
 import { flagOff } from '../../utils/flags';
 import { useSetPageHeader } from '../../context/PageHeaderContext';
@@ -674,7 +676,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra
                                                 <div className="flex-1 min-w-0">
                                                     <WorkerLink workerId={worker.id} onClick={setQuickViewId} className="w-full text-left truncate block leading-tight">
                                                         <span className="text-xs font-black text-brand-dark uppercase tracking-tight">{worker.apellido_paterno} {worker.apellido_materno || ''}</span>
-                                                        <span className="text-label font-semibold text-brand-dark/65 ml-1.5 lowercase first-letter:uppercase">{worker.nombres}</span>
+                                                        <span className="text-label font-semibold text-brand-dark/65 ml-1.5">{nombrePropio(worker.nombres)}</span>
                                                     </WorkerLink>
                                                     <p className="text-caption text-muted-foreground font-medium mt-0.5"><EmpresaBadge empresaNombre={worker.empresa_nombre} className="mr-1 align-middle" />{worker.rut}{worker.cargo_nombre && <> · <span className="text-green-700 dark:text-green-300 font-bold">{worker.cargo_nombre}</span></>}</p>
                                                     {/* Se lee entero (antes `truncate max-w-[180px]` cortaba las fechas: «(12/10/2026 y 13/…»). */}
@@ -692,16 +694,19 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra
                                                     if (activeSecondary) {
                                                         // Período del calendario: pill SOLO-LECTURA con rango (reemplaza los botones).
                                                         return (
-                                                            <div className="flex-1 rounded-xl text-caption font-black uppercase text-white text-center leading-tight px-2 py-1.5 flex items-center justify-center shadow-md" style={{ backgroundColor: activeSecondary.color }} title={activeSecondary.nombre}>{periodoLabel(worker.id, activeSecondary)}</div>
+                                                            <div className={cn("flex-1 rounded-xl text-caption font-black uppercase text-center leading-tight px-2 py-1.5 flex items-center justify-center shadow-md", claseTextoSobreEstado(activeSecondary.color))} style={{ backgroundColor: activeSecondary.color }} title={activeSecondary.nombre}>{periodoLabel(worker.id, activeSecondary)}</div>
                                                         );
                                                     }
                                                     return ['A', 'F', 'JI', 'TO'].map(code => {
                                                         const est = estados.find(e => e.codigo === code);
                                                         if (!est) return null;
                                                         const isActive = state.estado_id === est.id;
+                                                        // Encendido: el texto se elige para que se lea sobre el color de la base (claseTextoSobreEstado).
+                                                        // Apagado: `text-muted-foreground` entero (con `/60` daba 2.7:1). aria-pressed + el nombre del
+                                                        // estado: el lector de pantalla decía solo «A», «F»… sin saber cuál estaba marcado (2026-12-17).
                                                         return (
                                                             // eslint-disable-next-line no-restricted-syntax -- toggle de estado A/F/JI/TO con color de BD inline (estado.color) y tamaño de grid; el primitivo Button no soporta este patrón
-                                                            <button key={est.id} onClick={() => applyStatusChange(worker, est)} disabled={isOutOfRange || !puedeGuardar || noEditable} className={cn("flex-1 rounded-xl text-xs font-black uppercase transition-all border shrink-0 active:scale-95", isActive ? "text-white border-transparent shadow-md" : "bg-card border-border text-muted-foreground/60", bloqueada && "opacity-50")} style={isActive ? { backgroundColor: est.color } : undefined}>{est.codigo}</button>
+                                                            <button key={est.id} onClick={() => applyStatusChange(worker, est)} disabled={isOutOfRange || !puedeGuardar || noEditable} aria-pressed={isActive} aria-label={nombreEstado(est)} title={est.nombre} className={cn("flex-1 rounded-xl text-xs font-black uppercase transition-all border shrink-0 active:scale-95", isActive ? cn(claseTextoSobreEstado(est.color), "border-transparent shadow-md") : "bg-card border-border text-muted-foreground", bloqueada && "opacity-50")} style={isActive ? { backgroundColor: est.color } : undefined}>{est.codigo}</button>
                                                         );
                                                     });
                                                 })()}
@@ -731,7 +736,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra
                                                         if (activeSecondary) {
                                                             // Período del calendario: pill SOLO-LECTURA con rango (reemplaza los botones).
                                                             return (
-                                                                <div className="h-8 px-3.5 rounded-xl text-caption font-black uppercase flex items-center justify-center text-white shadow-md whitespace-nowrap" style={{ backgroundColor: activeSecondary.color }} title={activeSecondary.nombre}>{periodoLabel(worker.id, activeSecondary)}</div>
+                                                                <div className={cn("h-8 px-3.5 rounded-xl text-caption font-black uppercase flex items-center justify-center shadow-md whitespace-nowrap", claseTextoSobreEstado(activeSecondary.color))} style={{ backgroundColor: activeSecondary.color }} title={activeSecondary.nombre}>{periodoLabel(worker.id, activeSecondary)}</div>
                                                             );
                                                         }
                                                         return (
@@ -741,7 +746,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra
                                                                     if (!est) return null;
                                                                     const isActive2 = state.estado_id === est.id;
                                                                     // eslint-disable-next-line no-restricted-syntax -- toggle de estado A/F/JI/TO con color de BD inline (estado.color) y tamaño de grid; Button no soporta este patrón
-                                                                    return (<button key={est.id} onClick={() => applyStatusChange(worker, est)} disabled={isOutOfRange || !puedeGuardar || noEditable} className={cn("h-8 px-3 rounded-xl text-base font-black uppercase transition-all whitespace-nowrap border shrink-0 flex items-center justify-center min-w-[36px]", isActive2 ? "text-white border-transparent shadow-md scale-105" : "bg-card border-slate-200 dark:border-border text-slate-400 dark:text-muted-foreground hover:border-slate-300 dark:hover:border-[var(--border-hover)] hover:text-slate-600 dark:hover:text-foreground active:scale-95")} style={isActive2 ? { backgroundColor: est.color, borderColor: est.color } : undefined}>{est.codigo}</button>);
+                                                                    return (<button key={est.id} onClick={() => applyStatusChange(worker, est)} disabled={isOutOfRange || !puedeGuardar || noEditable} aria-pressed={isActive2} aria-label={nombreEstado(est)} title={est.nombre} className={cn("h-8 px-3 rounded-xl text-base font-black uppercase transition-all whitespace-nowrap border shrink-0 flex items-center justify-center min-w-[36px]", isActive2 ? cn(claseTextoSobreEstado(est.color), "border-transparent shadow-md scale-105") : "bg-card border-slate-200 dark:border-border text-muted-foreground hover:border-slate-300 dark:hover:border-[var(--border-hover)] hover:text-foreground active:scale-95")} style={isActive2 ? { backgroundColor: est.color, borderColor: est.color } : undefined}>{est.codigo}</button>);
                                                                 })}
                                                             </div>
                                                         );
@@ -785,7 +790,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra
                                                         if (activeSecondary) {
                                                             // Período del calendario: pill SOLO-LECTURA con rango (reemplaza los botones).
                                                             return (
-                                                                <div className="flex-1 min-w-0 rounded-lg text-micro font-black uppercase text-white text-center leading-tight px-2 py-1 flex items-center justify-center shadow-md" style={{ backgroundColor: activeSecondary.color }} title={activeSecondary.nombre}>{periodoLabel(worker.id, activeSecondary)}</div>
+                                                                <div className={cn("flex-1 min-w-0 rounded-lg text-micro font-black uppercase text-center leading-tight px-2 py-1 flex items-center justify-center shadow-md", claseTextoSobreEstado(activeSecondary.color))} style={{ backgroundColor: activeSecondary.color }} title={activeSecondary.nombre}>{periodoLabel(worker.id, activeSecondary)}</div>
                                                             );
                                                         }
                                                         return (
@@ -795,7 +800,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra
                                                                     if (!est) return null;
                                                                     const isActive2 = state.estado_id === est.id;
                                                                     // eslint-disable-next-line no-restricted-syntax -- toggle de estado A/F/JI/TO con color de BD inline (estado.color) y tamaño de grid; Button no soporta este patrón
-                                                                    return (<button key={est.id} onClick={() => applyStatusChange(worker, est)} disabled={isOutOfRange || !puedeGuardar || noEditable} className={cn("h-7 px-2 rounded-lg text-base font-black uppercase transition-all whitespace-nowrap border shrink-0 flex items-center justify-center min-w-[28px]", isActive2 ? "text-white border-transparent shadow-md" : "bg-card border-slate-200 dark:border-border text-slate-400 dark:text-muted-foreground hover:border-slate-300 dark:hover:border-[var(--border-hover)] hover:text-slate-600 dark:hover:text-foreground active:scale-95")} style={isActive2 ? { backgroundColor: est.color, borderColor: est.color } : undefined}>{est.codigo}</button>);
+                                                                    return (<button key={est.id} onClick={() => applyStatusChange(worker, est)} disabled={isOutOfRange || !puedeGuardar || noEditable} aria-pressed={isActive2} aria-label={nombreEstado(est)} title={est.nombre} className={cn("h-7 px-2 rounded-lg text-base font-black uppercase transition-all whitespace-nowrap border shrink-0 flex items-center justify-center min-w-[28px]", isActive2 ? cn(claseTextoSobreEstado(est.color), "border-transparent shadow-md") : "bg-card border-slate-200 dark:border-border text-muted-foreground hover:border-slate-300 dark:hover:border-[var(--border-hover)] hover:text-foreground active:scale-95")} style={isActive2 ? { backgroundColor: est.color, borderColor: est.color } : undefined}>{est.codigo}</button>);
                                                                 })}
                                                             </div>
                                                         );
