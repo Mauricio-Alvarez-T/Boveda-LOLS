@@ -222,12 +222,13 @@ export const WorkerCalendarModal: React.FC<Props> = ({
     const isValid = !!(estadoId && fechaInicio && fechaFin && diasAfectados > 0);
 
     const modalTitle = (
-        <div className="flex flex-col min-w-0 pr-8">
+        // En el celular va en la cabecera de la página: el nombre parte línea, nunca «…» (dueño 2026-10-21).
+        <div className="flex flex-col min-w-0 md:pr-8 max-md:items-center">
             <span className="text-caption uppercase font-black text-brand-dark/40 tracking-widest leading-none mb-1">
                 Calendario de Asistencia
             </span>
-            <div className="flex items-center gap-2">
-                <h3 className="text-sm md:text-base font-bold text-brand-dark truncate">
+            <div className="flex items-center gap-2 max-md:flex-wrap max-md:justify-center">
+                <h3 className="min-w-0 text-sm md:text-base font-bold text-brand-dark break-words md:truncate">
                     {worker.apellido_paterno} {worker.apellido_materno || ''} {worker.nombres}
                 </h3>
                 <span className="hidden md:inline px-1.5 py-0.5 rounded-md bg-muted text-brand-dark text-caption font-bold">

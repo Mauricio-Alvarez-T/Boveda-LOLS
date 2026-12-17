@@ -112,7 +112,8 @@ const AddFromOtherObraModal: React.FC<Props> = ({
             movil="pagina"
             footer={footer}
         >
-            <div className="flex flex-col gap-4 p-4">
+            {/* En el celular la página ya pone el relleno; antes quedaba doble (32 px por lado). */}
+            <div className="flex flex-col gap-4 md:p-4">
                 <div>
                     <label className="text-label font-black uppercase tracking-wider text-brand-dark mb-1.5 block">
                         {incluirObraAnfitriona ? 'Obra del trabajador' : 'Obra de origen'}
