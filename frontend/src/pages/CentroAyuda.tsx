@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Search, Clock, ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
+import { BookOpen, Search, Clock, ArrowRight, CheckCircle2, RotateCcw, PlayCircle } from 'lucide-react';
 import { cn } from '../utils/cn';
 import { useSetPageHeader } from '../context/PageHeaderContext';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -10,6 +10,10 @@ import { AsistenciaJourneyRunner } from '../components/ayuda/asistencia/Asistenc
 import { VehiculosJourneyRunner } from '../components/ayuda/vehiculos/VehiculosJourneyRunner';
 import { ConsultasJourneyRunner } from '../components/ayuda/consultas/ConsultasJourneyRunner';
 import { JOURNEYS, type JourneyDef } from '../components/ayuda/journey/journeys';
+import { journeysVisibles } from '../components/ayuda/journey/journeysVisibles';
+import { TutorialVideo } from '../components/ayuda/journey/TutorialVideo';
+import { subirAlComienzo } from '../components/ayuda/journey/subirAlComienzo';
+import { useAuth } from '../context/AuthContext';
 import { textoBusqueda } from '../components/ayuda/journey/buscarJourneys';
 import { useTutorialProgreso } from '../hooks/ayuda/useTutorialProgreso';
 import { PestanasElasticas } from '../components/ui/PestanasElasticas';
@@ -21,8 +25,9 @@ const TODAS = '__todas';
 /**
  * Centro de ayuda. Tutoriales organizados por FLUJO DE TRABAJO (end-to-end): cada
  * recorrido (`JourneyRunner`) usa las PANTALLAS REALES de la app con datos de
- * ejemplo, guiando crear → aprobar → recibir con texto entre pasos. Visible para
- * todos los usuarios. Muestra el progreso del usuario (cross-device).
+ * ejemplo, guiando crear → aprobar → recibir con texto entre pasos. Muestra el progreso del usuario (cross-device).
+ * Desde 18-12-2026: el que tiene `video` abre primero su video corto (el recorrido queda como «Practicar paso a paso»),
+ * y cada persona ve solo los tutoriales de su cargo (`journeysVisibles`, por permisos). Ver docs/reglas/ayuda.md.
  */
 
 const headerTitle = (
@@ -35,7 +40,7 @@ const headerTitle = (
     </div>
 );
 
-const JourneyCard: React.FC<{ journey: JourneyDef; completado: boolean; onOpen: () => void }> = ({ journey, completado, onOpen }) => {
+const JourneyCard: React.FC<{ journey: JourneyDef; completado: boolean; onOpen: (e: React.MouseEvent<HTMLElement>) => void }> = ({ journey, completado, onOpen }) => {
     const Icon = journey.icon;
     const disponible = journey.estado === 'disponible';
     return (
@@ -72,14 +77,18 @@ const JourneyCard: React.FC<{ journey: JourneyDef; completado: boolean; onOpen: 
             <p className="text-caption text-muted-foreground mt-1.5 flex-1">{journey.descripcion}</p>
 
             <div className="flex items-center justify-between mt-4 pt-3 border-t border-border">
-                {journey.duracion ? (
+                {journey.video ? (
+                    <span className="inline-flex items-center gap-1.5 text-caption text-muted-foreground">
+                        <PlayCircle className="h-3.5 w-3.5" /> Video · {journey.video.duracion}
+                    </span>
+                ) : journey.duracion ? (
                     <span className="inline-flex items-center gap-1.5 text-caption text-muted-foreground">
                         <Clock className="h-3.5 w-3.5" /> {journey.duracion}
                     </span>
                 ) : <span />}
                 {disponible && (
                     <span className="inline-flex items-center gap-1 text-caption font-bold text-brand-primary">
-                        {completado ? 'Repetir' : 'Empezar'} <ArrowRight className="h-3.5 w-3.5" />
+                        {journey.video ? (completado ? 'Ver otra vez' : 'Ver video') : completado ? 'Repetir' : 'Empezar'} <ArrowRight className="h-3.5 w-3.5" />
                     </span>
                 )}
             </div>
@@ -91,35 +100,41 @@ const CentroAyuda: React.FC = () => {
     useSetPageHeader(headerTitle);
 
     const { completados, marcar, reiniciar, isCompleto } = useTutorialProgreso();
+    const { hasPermission, user } = useAuth();
+    // Solo los tutoriales de su cargo (por permisos); el Super Administrador ve todos.
+    const visibles = useMemo(() => journeysVisibles(JOURNEYS, hasPermission, user), [hasPermission, user]);
     const [selectedId, setSelectedId] = useState<string | null>(null);
+    /** Con video, el tutorial abre el video; «Practicar paso a paso» pasa al recorrido interactivo. */
+    const [practicando, setPracticando] = useState(false);
     const [query, setQuery] = useState('');
     const [cat, setCat] = useState<string | null>(null);
 
-    const categorias = useMemo(() => Array.from(new Set(JOURNEYS.map(j => j.modulo))), []);
+    const categorias = useMemo(() => Array.from(new Set(visibles.map(j => j.modulo))), [visibles]);
     const opcionesCat = useMemo(() => [{ key: TODAS }, ...categorias.map(c => ({ key: c }))], [categorias]);
 
     // Avance global (solo disponibles) + por categoría.
-    const disponibles = useMemo(() => JOURNEYS.filter(j => j.estado === 'disponible'), []);
+    const disponibles = useMemo(() => visibles.filter(j => j.estado === 'disponible'), [visibles]);
     const completadosDisp = disponibles.filter(j => isCompleto(j.id)).length;
     const catProg = useMemo(() => {
         const m: Record<string, { disp: number; comp: number }> = {};
-        JOURNEYS.forEach(j => {
+        visibles.forEach(j => {
             if (!m[j.modulo]) m[j.modulo] = { disp: 0, comp: 0 };
             if (j.estado === 'disponible') { m[j.modulo].disp++; if (completados[j.id]) m[j.modulo].comp++; }
         });
         return m;
-    }, [completados]);
+    }, [completados, visibles]);
 
     const filtradas = useMemo(() => {
         const q = query.trim().toLowerCase();
-        return JOURNEYS.filter(j => {
+        return visibles.filter(j => {
             if (cat && j.modulo !== cat) return false;
             if (q && !textoBusqueda(j).includes(q)) return false;
             return true;
         });
-    }, [query, cat]);
+    }, [query, cat, visibles]);
 
-    const selected = selectedId ? JOURNEYS.find(j => j.id === selectedId) || null : null;
+    const selected = selectedId ? visibles.find(j => j.id === selectedId) || null : null;
+    const abrir = (id: string, desde?: Element) => { subirAlComienzo(desde); setPracticando(false); setSelectedId(id); };
 
     if (selected && selected.estado === 'disponible') {
         const props = {
@@ -128,6 +143,9 @@ const CentroAyuda: React.FC = () => {
             onCompletar: marcar,
             onExit: () => setSelectedId(null),
         };
+        if (selected.video && (selected.soloVideo || !practicando)) {
+            return <TutorialVideo {...props} onPracticar={selected.soloVideo ? undefined : (desde) => { subirAlComienzo(desde); setPracticando(true); }} />;
+        }
         if (selected.runner === 'asistencia') return <AsistenciaJourneyRunner {...props} />;
         if (selected.runner === 'vehiculos') return <VehiculosJourneyRunner {...props} />;
         if (selected.runner === 'consultas') return <ConsultasJourneyRunner {...props} />;
@@ -147,7 +165,7 @@ const CentroAyuda: React.FC = () => {
             <div>
                 <h2 className="text-headline font-bold text-brand-dark">¿Con qué te ayudamos hoy?</h2>
                 <p className="text-body text-muted-foreground mt-1">
-                    Elige un flujo de trabajo y recórrelo paso a paso sobre la app real. Iremos sumando más recorridos de a poco.
+                    Mira el video corto de cada tarea o recórrela paso a paso sobre la app real. Aquí ves los de tu cargo.
                 </p>
             </div>
 
@@ -210,13 +228,13 @@ const CentroAyuda: React.FC = () => {
             {filtradas.length === 0 ? (
                 <EmptyState
                     icon={BookOpen}
-                    title="No encontramos tutoriales"
-                    description="Prueba con otra palabra o quita el filtro de categoría."
+                    title={visibles.length === 0 ? 'Todavía no hay tutoriales para tu cargo' : 'No encontramos tutoriales'}
+                    description={visibles.length === 0 ? 'Los iremos sumando de a poco.' : 'Prueba con otra palabra o quita el filtro de categoría.'}
                 />
             ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {filtradas.map(j => (
-                        <JourneyCard key={j.id} journey={j} completado={isCompleto(j.id)} onOpen={() => setSelectedId(j.id)} />
+                        <JourneyCard key={j.id} journey={j} completado={isCompleto(j.id)} onOpen={e => abrir(j.id, e.currentTarget)} />
                     ))}
                 </div>
             )}

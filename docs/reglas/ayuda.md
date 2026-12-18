@@ -1,0 +1,31 @@
+# Ayuda (Centro de ayuda) — Reglas
+
+Pantalla `/ayuda` (`frontend/src/pages/CentroAyuda.tsx`). Catálogo de tutoriales en
+`frontend/src/components/ayuda/journey/journeys.tsx` (`JOURNEYS`), uno por tarea, agrupados por módulo.
+
+## 1. Quién ve cada tutorial (18-12-2026)
+
+- Cada tutorial declara `permisos`: lo ve quien tenga **uno** de ellos (igual que el menú). Así cada cargo ve solo lo
+  que usa: por ejemplo, un Supervisor de Obra ve los de la lista diaria pero no los de feriados ni vehículos.
+- El **Super Administrador (rol 1) ve todos**. Para revisar lo que ve otra persona: Soporte → «Ver como».
+- Sin `permisos` lo verían todos; el test exige que todo tutorial los declare y que cada permiso exista en
+  `backend/src/config/permisos.config.js` (un permiso mal escrito lo escondería a todos menos al Super Administrador).
+- Regla pura con test: `journeysVisibles.ts` / `journeysVisibles.test.ts`. Aplica en celular y computador.
+- El menú «Ayuda» sigue visible para todos (`menuLateral.ts`); si una persona no tiene ningún tutorial, ve
+  «Todavía no hay tutoriales para tu cargo».
+
+## 2. Videos cortos
+
+- Un tutorial con `video` abre primero su video (vertical, del celular, con voz chilena y datos inventados). Si además
+  tiene recorrido interactivo, debajo aparece «Practicar paso a paso». `soloVideo` = no tiene recorrido.
+- Archivos en `frontend/public/tutoriales/<archivo>.mp4` + póster `<archivo>.jpg` (720×1280, ~1,5 MB). El test revisa
+  que existan. El reproductor usa `preload="none"`: el video se baja solo cuando la persona lo toca (datos móviles).
+- Visto hasta el final = tutorial completado (cuenta en «Tu progreso»).
+- Cómo se hacen (molde de recetas, voz, compresión): fuera del repo, en `Downloads\tutoriales-boveda\fuente\molde`
+  (LEEME.md). Cada video muestra también cómo se corrige un error (regla de Marcos, 17-12-2026).
+- El repo es público: los videos solo pueden llevar datos inventados.
+
+## 3. Traslado de obra
+
+- En la app real, trasladar (TO) con marcas SIN guardar las borra; por eso el video y el recorrido dicen «guarda
+  primero». No hay botón para deshacer un traslado.

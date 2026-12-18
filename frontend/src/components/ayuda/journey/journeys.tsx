@@ -3,7 +3,7 @@ import {
     FileText, ShoppingBag, Send, Undo2, ArrowLeftRight, Warehouse, ShieldCheck, AlertTriangle,
     CheckSquare, SearchCheck, Truck, Archive, Settings,
     CalendarOff, CopyPlus, FileSpreadsheet, Share2, CalendarClock, CalendarPlus,
-    Pencil, ClipboardCheck, Wrench, UserPlus, UserPen,
+    Pencil, ClipboardCheck, Wrench, UserPlus, UserPen, Clock3, Eraser,
 } from 'lucide-react';
 import type { Origen, Destino } from '../../../utils/inferMovimiento';
 
@@ -44,13 +44,29 @@ export interface JourneyDef {
     textos?: { crear: string; aprobar: string; recibir: string; fin: string };
     /** Resumen de pasos al completar (si se omite, uno por defecto). */
     recap?: string[];
+    /**
+     * Video corto del tutorial, grabado en el celular con la app real y datos inventados (18-12-2026):
+     * `public/tutoriales/<archivo>.mp4` + su póster `<archivo>.jpg`. Ver `docs/reglas/ayuda.md`.
+     */
+    video?: { archivo: string; duracion: string };
+    /** true = solo video, sin recorrido interactivo: queda completado al verlo hasta el final. */
+    soloVideo?: boolean;
+    /**
+     * Quién ve el tutorial: basta UNO de estos permisos (como el menú). El Super Administrador ve todos. Sin `permisos`,
+     * lo ven todos. Así cada cargo ve solo lo que usa (`journeysVisibles.ts`).
+     */
+    permisos?: readonly string[];
 }
+
+/** Ruta del video (o de su póster) servido desde `public/tutoriales/`. */
+export const rutaVideo = (j: Pick<JourneyDef, 'video'>, ext: 'mp4' | 'jpg' = 'mp4'): string | null =>
+    j.video ? `/tutoriales/${j.video.archivo}.${ext}` : null;
 
 const FIN = '¡Recorriste el flujo completo! Así se ve de principio a fin en la app real.';
 
 export const JOURNEYS: JourneyDef[] = [
     {
-        id: 'catalogo',
+        id: 'catalogo', permisos: ['inventario.transferencias.solicitar', 'inventario.transferencias.aprobar', 'inventario.transferencias.recibir'],
         modulo: 'Solicitudes',
         icon: FileText,
         titulo: 'Solicitar un producto del catálogo',
@@ -66,7 +82,7 @@ export const JOURNEYS: JourneyDef[] = [
         },
     },
     {
-        id: 'catalogo-materiales',
+        id: 'catalogo-materiales', permisos: ['inventario.transferencias.solicitud_materiales', 'inventario.transferencias.aprobar'],
         modulo: 'Solicitudes',
         icon: ShoppingBag,
         titulo: 'Solicitar dentro y fuera del catálogo',
@@ -89,7 +105,7 @@ export const JOURNEYS: JourneyDef[] = [
 
     // ── MOVER (flujos físicos; la ruta se presetea para guiar cada uno) ──
     {
-        id: 'envio-directo', modulo: 'Solicitudes', icon: Send,
+        id: 'envio-directo', permisos: ['inventario.transferencias.push_directo'], modulo: 'Solicitudes', icon: Send,
         titulo: 'Envío directo a una obra',
         descripcion: 'Enviar material de una bodega a una obra sin pasar por aprobación.',
         estado: 'disponible', duracion: 'Interactivo · 3 min', modo: 'mover', sinAprobacion: true,
@@ -103,7 +119,7 @@ export const JOURNEYS: JourneyDef[] = [
         recap: ['Creaste un envío directo de bodega a obra (sin aprobación).', 'Nació En Tránsito, listo para recibir.', 'Se recibió y quedó Recibida.'],
     },
     {
-        id: 'devolucion', modulo: 'Solicitudes', icon: Undo2,
+        id: 'devolucion', permisos: ['inventario.transferencias.devolucion'], modulo: 'Solicitudes', icon: Undo2,
         titulo: 'Devolver material a bodega',
         descripcion: 'Devolver material sobrante de una obra a una bodega.',
         estado: 'disponible', duracion: 'Interactivo · 4 min', modo: 'mover',
@@ -117,7 +133,7 @@ export const JOURNEYS: JourneyDef[] = [
         recap: ['Creaste una devolución de obra a bodega.', 'Se aprobó.', 'Se recibió en bodega y quedó Recibida.'],
     },
     {
-        id: 'traslado-obras', modulo: 'Solicitudes', icon: ArrowLeftRight,
+        id: 'traslado-obras', permisos: ['inventario.transferencias.intra_obra'], modulo: 'Solicitudes', icon: ArrowLeftRight,
         titulo: 'Trasladar entre obras',
         descripcion: 'Mover material de una obra a otra.',
         estado: 'disponible', duracion: 'Interactivo · 4 min', modo: 'mover',
@@ -131,7 +147,7 @@ export const JOURNEYS: JourneyDef[] = [
         recap: ['Creaste un traslado entre obras.', 'Se aprobó.', 'Se recibió y quedó Recibida.'],
     },
     {
-        id: 'movimiento-bodegas', modulo: 'Solicitudes', icon: Warehouse,
+        id: 'movimiento-bodegas', permisos: ['inventario.transferencias.intra_bodega'], modulo: 'Solicitudes', icon: Warehouse,
         titulo: 'Mover entre bodegas',
         descripcion: 'Mover material de una bodega a otra.',
         estado: 'disponible', duracion: 'Interactivo · 4 min', modo: 'mover',
@@ -145,7 +161,7 @@ export const JOURNEYS: JourneyDef[] = [
         recap: ['Creaste un movimiento entre bodegas.', 'Se aprobó.', 'Se recibió y quedó Recibida.'],
     },
     {
-        id: 'orden-gerencia', modulo: 'Solicitudes', icon: ShieldCheck,
+        id: 'orden-gerencia', permisos: ['inventario.transferencias.orden_gerencia'], modulo: 'Solicitudes', icon: ShieldCheck,
         titulo: 'Orden de gerencia',
         descripcion: 'Movimiento ejecutivo que omite la aprobación (requiere motivo).',
         estado: 'disponible', duracion: 'Interactivo · 3 min', modo: 'mover', sinAprobacion: true,
@@ -160,7 +176,7 @@ export const JOURNEYS: JourneyDef[] = [
     },
 
     {
-        id: 'discrepancias', modulo: 'Solicitudes', icon: AlertTriangle,
+        id: 'discrepancias', permisos: ['inventario.transferencias.diferencias_ver'], modulo: 'Solicitudes', icon: AlertTriangle,
         titulo: 'Resolver una discrepancia',
         descripcion: 'Cuando quien recibe declara otra cantidad: al stock entra lo enviado y la diferencia queda pendiente para aprobarla o rechazarla.',
         estado: 'disponible', duracion: 'Interactivo · 5 min', modo: 'pedir', conDiscrepancia: true,
@@ -179,107 +195,121 @@ export const JOURNEYS: JourneyDef[] = [
 
     // ── Otros módulos ──
     {
-        id: 'asistencia', modulo: 'Asistencia', icon: CheckSquare,
+        id: 'asistencia', permisos: ['asistencia.guardar'], modulo: 'Asistencia', icon: CheckSquare,
         titulo: 'Registrar asistencia diaria',
+        video: { archivo: 'asistencia-pasar-la-lista', duracion: '38 s' },
         descripcion: 'Marcar el estado de cada trabajador del día y guardar.',
         estado: 'disponible', duracion: 'Interactivo · 3 min', runner: 'asistencia', asistenciaFlujo: 'diaria',
     },
     {
-        id: 'asistencia-traslado', modulo: 'Asistencia', icon: ArrowLeftRight,
+        id: 'asistencia-ji', permisos: ['asistencia.guardar'], modulo: 'Asistencia', icon: Clock3,
+        titulo: 'Jornada incompleta (JI)',
+        descripcion: 'Cuando alguien trabajó menos horas: JI trae el horario de la obra y solo se baja la hora de salida.',
+        estado: 'disponible', soloVideo: true, video: { archivo: 'asistencia-jornada-incompleta', duracion: '29 s' },
+    },
+    {
+        id: 'asistencia-corregir', permisos: ['asistencia.guardar'], modulo: 'Asistencia', icon: Eraser,
+        titulo: 'Corregir una lista ya guardada',
+        descripcion: 'Si la guardaste con un error: Corregir, cambiar la letra, guardar otra vez y mandarla de nuevo.',
+        estado: 'disponible', soloVideo: true, video: { archivo: 'asistencia-corregir', duracion: '32 s' },
+    },
+    {
+        id: 'asistencia-traslado', permisos: ['asistencia.guardar'], modulo: 'Asistencia', icon: ArrowLeftRight,
         titulo: 'Trasladar un trabajador de obra',
+        video: { archivo: 'asistencia-traslado', duracion: '35 s' },
         descripcion: 'Marcar a alguien con estado TO y enviarlo a otra obra desde la asistencia del día.',
         estado: 'disponible', duracion: 'Interactivo · 3 min', runner: 'asistencia', asistenciaFlujo: 'traslado',
     },
     {
-        id: 'asistencia-periodo', modulo: 'Asistencia', icon: CalendarClock,
+        id: 'asistencia-periodo', permisos: ['asistencia.periodo.crear'], modulo: 'Asistencia', icon: CalendarClock,
         titulo: 'Justificar una ausencia por período',
         descripcion: 'Asignar Vacaciones, Licencia u otra ausencia a un rango de días desde el calendario del trabajador.',
         estado: 'disponible', duracion: 'Interactivo · 4 min', runner: 'asistencia', asistenciaFlujo: 'periodo',
     },
     {
-        id: 'asistencia-feriado', modulo: 'Asistencia', icon: CalendarOff,
+        id: 'asistencia-feriado', permisos: ['asistencia.feriado.gestionar'], modulo: 'Asistencia', icon: CalendarOff,
         titulo: 'Marcar un día como feriado',
         descripcion: 'Declarar un feriado para la obra (y cómo quitarlo) desde la pantalla diaria.',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'asistencia', asistenciaFlujo: 'feriado',
     },
     {
-        id: 'asistencia-repetir', modulo: 'Asistencia', icon: CopyPlus,
+        id: 'asistencia-repetir', permisos: ['asistencia.guardar'], modulo: 'Asistencia', icon: CopyPlus,
         titulo: 'Repetir el día anterior',
         descripcion: 'Copiar la asistencia del último día laboral para no marcar todo de nuevo; luego revisas y guardas.',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'asistencia', asistenciaFlujo: 'repetir',
     },
     {
-        id: 'asistencia-actividades', modulo: 'Asistencia', icon: CalendarPlus,
+        id: 'asistencia-actividades', permisos: ['asistencia.actividades_sugeridas.crear'], modulo: 'Asistencia', icon: CalendarPlus,
         titulo: 'Armar una lista de actividades sugeridas y registrar asistencia',
         descripcion: 'Crear la lista de trabajadores en actividades sugeridas de una semana y luego marcar quién asistió.',
         estado: 'disponible', duracion: 'Interactivo · 4 min', runner: 'asistencia', asistenciaFlujo: 'actividades',
     },
     {
-        id: 'asistencia-excel', modulo: 'Asistencia', icon: FileSpreadsheet,
+        id: 'asistencia-excel', permisos: ['asistencia.exportar_excel'], modulo: 'Asistencia', icon: FileSpreadsheet,
         titulo: 'Exportar el reporte a Excel',
         descripcion: 'Descargar el reporte mensual de asistencia en una planilla Excel.',
         estado: 'disponible', duracion: 'Interactivo · 1 min', runner: 'asistencia', asistenciaFlujo: 'export-excel',
     },
     {
-        id: 'asistencia-whatsapp', modulo: 'Asistencia', icon: Share2,
+        id: 'asistencia-whatsapp', permisos: ['asistencia.enviar_whatsapp'], modulo: 'Asistencia', icon: Share2,
         titulo: 'Compartir la asistencia por WhatsApp',
         descripcion: 'Generar el resumen del día y compartirlo por WhatsApp con un toque.',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'asistencia', asistenciaFlujo: 'whatsapp',
     },
     {
-        id: 'consulta-trabajador', modulo: 'Gestiones', alias: ['consultas'], icon: SearchCheck,
+        id: 'consulta-trabajador', permisos: ['trabajadores.ver'], modulo: 'Gestiones', alias: ['consultas'], icon: SearchCheck,
         titulo: 'Consultar un trabajador',
         descripcion: 'Buscar un trabajador y abrir su ficha (datos, contacto y documentación).',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'consultas', consultaFlujo: 'ver-trabajador',
     },
     {
-        id: 'consulta-documento', modulo: 'Gestiones', alias: ['consultas'], icon: FileText,
+        id: 'consulta-documento', permisos: ['documentos.ver'], modulo: 'Gestiones', alias: ['consultas'], icon: FileText,
         titulo: 'Ver los documentos de un trabajador',
         descripcion: 'Abrir la ficha de un trabajador y ver uno de sus documentos.',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'consultas', consultaFlujo: 'ver-doc',
     },
     {
-        id: 'consulta-registrar', modulo: 'Gestiones', alias: ['consultas'], icon: UserPlus,
+        id: 'consulta-registrar', permisos: ['trabajadores.crear', 'trabajadores.solicitud.crear'], modulo: 'Gestiones', alias: ['consultas'], icon: UserPlus,
         titulo: 'Registrar un trabajador',
         descripcion: 'Dar de alta un trabajador nuevo con sus datos, empresa, obra y cargo.',
         estado: 'disponible', duracion: 'Interactivo · 3 min', runner: 'consultas', consultaFlujo: 'registrar',
     },
     {
-        id: 'consulta-editar', modulo: 'Gestiones', alias: ['consultas'], icon: UserPen,
+        id: 'consulta-editar', permisos: ['trabajadores.editar'], modulo: 'Gestiones', alias: ['consultas'], icon: UserPen,
         titulo: 'Editar un trabajador',
         descripcion: 'Actualizar los datos de un trabajador existente.',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'consultas', consultaFlujo: 'editar',
     },
     {
-        id: 'vehiculo-registrar', modulo: 'Vehículos', icon: Truck,
+        id: 'vehiculo-registrar', permisos: ['vehiculos.crear'], modulo: 'Vehículos', icon: Truck,
         titulo: 'Registrar un vehículo',
         descripcion: 'Dar de alta un vehículo en una empresa de flota: patente, marca, modelo y datos.',
         estado: 'disponible', duracion: 'Interactivo · 3 min', runner: 'vehiculos', vehiculoFlujo: 'registrar',
     },
     {
-        id: 'vehiculo-editar', modulo: 'Vehículos', icon: Pencil,
+        id: 'vehiculo-editar', permisos: ['vehiculos.editar'], modulo: 'Vehículos', icon: Pencil,
         titulo: 'Editar un vehículo',
         descripcion: 'Actualizar los datos de un vehículo existente (conductor, kilómetros, etc.).',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'vehiculos', vehiculoFlujo: 'editar',
     },
     {
-        id: 'vehiculo-documento', modulo: 'Vehículos', icon: FileText,
+        id: 'vehiculo-documento', permisos: ['vehiculos.crear', 'vehiculos.editar'], modulo: 'Vehículos', icon: FileText,
         titulo: 'Subir un documento del vehículo',
         descripcion: 'Adjuntar el permiso de circulación, seguro u otro documento a un vehículo.',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'vehiculos', vehiculoFlujo: 'documento',
     },
     {
-        id: 'vehiculo-revision', modulo: 'Vehículos', icon: ClipboardCheck,
+        id: 'vehiculo-revision', permisos: ['vehiculos.crear'], modulo: 'Vehículos', icon: ClipboardCheck,
         titulo: 'Registrar una revisión técnica',
         descripcion: 'Anotar la revisión técnica (o de gases) de un vehículo y su vencimiento, con aviso por correo.',
         estado: 'disponible', duracion: 'Interactivo · 3 min', runner: 'vehiculos', vehiculoFlujo: 'revision',
     },
     {
-        id: 'vehiculo-mantencion', modulo: 'Vehículos', icon: Wrench,
+        id: 'vehiculo-mantencion', permisos: ['vehiculos.crear'], modulo: 'Vehículos', icon: Wrench,
         titulo: 'Registrar una mantención',
         descripcion: 'Dejar registro de una mantención del vehículo y agendar la próxima con aviso por correo.',
         estado: 'disponible', duracion: 'Interactivo · 3 min', runner: 'vehiculos', vehiculoFlujo: 'mantencion',
     },
-    { id: 'obras', modulo: 'Obras', icon: Archive, titulo: 'Obras finalizadas', descripcion: 'Consultar el historial de obras ya terminadas.', estado: 'proximamente' },
-    { id: 'configuracion', modulo: 'Configuración', icon: Settings, titulo: 'Configuración del sistema', descripcion: 'Usuarios, roles, empresas, obras y catálogos.', estado: 'proximamente' },
+    { id: 'obras', permisos: ['obras.ver'], modulo: 'Obras', icon: Archive, titulo: 'Obras finalizadas', descripcion: 'Consultar el historial de obras ya terminadas.', estado: 'proximamente' },
+    { id: 'configuracion', permisos: ['usuarios.ver'], modulo: 'Configuración', icon: Settings, titulo: 'Configuración del sistema', descripcion: 'Usuarios, roles, empresas, obras y catálogos.', estado: 'proximamente' },
 ];

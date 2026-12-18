@@ -42,7 +42,8 @@ const CONFIG: Record<Flujo, FlujoConfig> = {
     traslado: {
         pantalla: 'diaria',
         labels: ['Completar Traslado'],
-        instruccion: 'En la fila de un trabajador abre el selector de estado y elige "TO" (Traslado de Obra). Se abre una ventana: elige la obra de destino y pulsa "Completar Traslado".',
+        // Como el video (18-12-2026): en la app real, trasladar con marcas SIN guardar las borra; por eso «guarda primero».
+        instruccion: 'Si ya marcaste faltas u horas, guarda la lista antes de trasladar. En la fila del trabajador toca "TO" (Traslado de Obra): se abre una ventana, elige la obra de destino y pulsa "Completar Traslado".',
         accion: 'traslado',
         finTitulo: '¡Traslado realizado!',
         recap: [
