@@ -24,6 +24,9 @@ Pantalla `/ayuda` (`frontend/src/pages/CentroAyuda.tsx`). Catálogo de tutoriale
 - Cómo se hacen (molde de recetas, voz, compresión): fuera del repo, en `Downloads\tutoriales-boveda\fuente\molde`
   (LEEME.md). Cada video muestra también cómo se corrige un error (regla de Marcos, 17-12-2026).
 - El repo es público: los videos solo pueden llevar datos inventados.
+- **Solo tareas del celular** (Marcos 18-12-2026: «Solo los de celular»). Las de oficina (feriado, repetir día, registrar
+  y editar trabajador, vehículos, envío directo, entre bodegas, orden de gerencia, discrepancias) quedan sin video, con su
+  recorrido paso a paso. Los de Solicitudes esperan el modelo de Inventario para el celular.
 
 ## 3. Traslado de obra
 

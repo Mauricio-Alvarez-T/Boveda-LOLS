@@ -241,6 +241,7 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'asistencia-actividades', permisos: ['asistencia.actividades_sugeridas.crear'], modulo: 'Asistencia', icon: CalendarPlus,
         titulo: 'Armar una lista de actividades sugeridas y registrar asistencia',
+        video: { archivo: 'asistencia-actividades', duracion: '51 s' },
         descripcion: 'Crear la lista de trabajadores en actividades sugeridas de una semana y luego marcar quién asistió.',
         estado: 'disponible', duracion: 'Interactivo · 4 min', runner: 'asistencia', asistenciaFlujo: 'actividades',
     },
@@ -261,6 +262,7 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'consulta-trabajador', permisos: ['trabajadores.ver'], modulo: 'Gestiones', alias: ['consultas'], icon: SearchCheck,
         titulo: 'Consultar un trabajador',
+        video: { archivo: 'gestiones-consultar-trabajador', duracion: '36 s' },
         descripcion: 'Buscar un trabajador y abrir su ficha (datos, contacto y documentación).',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'consultas', consultaFlujo: 'ver-trabajador',
     },
