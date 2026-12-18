@@ -247,12 +247,14 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'asistencia-excel', permisos: ['asistencia.exportar_excel'], modulo: 'Asistencia', icon: FileSpreadsheet,
         titulo: 'Exportar el reporte a Excel',
+        video: { archivo: 'asistencia-reporte-excel', duracion: '38 s' },
         descripcion: 'Descargar el reporte mensual de asistencia en una planilla Excel.',
         estado: 'disponible', duracion: 'Interactivo · 1 min', runner: 'asistencia', asistenciaFlujo: 'export-excel',
     },
     {
         id: 'asistencia-whatsapp', permisos: ['asistencia.enviar_whatsapp'], modulo: 'Asistencia', icon: Share2,
         titulo: 'Compartir la asistencia por WhatsApp',
+        video: { archivo: 'asistencia-whatsapp', duracion: '25 s' },
         descripcion: 'Generar el resumen del día y compartirlo por WhatsApp con un toque.',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'asistencia', asistenciaFlujo: 'whatsapp',
     },
