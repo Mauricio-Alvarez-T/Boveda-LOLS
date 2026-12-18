@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from 'fs';
 import { join } from 'path';
-import { journeysVisibles } from './journeysVisibles';
+import { journeysVisibles, conVideo, practicables } from './journeysVisibles';
 
 const con = (...permisos: string[]) => (p: string) => permisos.includes(p);
 type J = { id: string; permisos?: readonly string[] };
@@ -42,6 +42,22 @@ describe('journeysVisibles (Ayuda por cargo)', () => {
  * escrito esconde el tutorial a todos menos al Super Administrador, que no lo notaría; un video que falta deja un
  * reproductor vacío.
  */
+describe('Videos cortos arriba y recorridos abajo', () => {
+    const V = { archivo: 'x', duracion: '30 s' };
+    const T = [
+        { id: 'lista', estado: 'disponible', video: V },
+        { id: 'ji', estado: 'disponible', video: V, soloVideo: true },
+        { id: 'catalogo', estado: 'disponible' },
+        { id: 'pronto', estado: 'proximamente', video: V },
+    ];
+    test('arriba: solo los que tienen video y están disponibles, en el orden del catálogo', () => {
+        expect(conVideo(T).map(j => j.id)).toEqual(['lista', 'ji']);
+    });
+    test('abajo: los que se pueden practicar (sin los que son solo video)', () => {
+        expect(practicables(T).map(j => j.id)).toEqual(['lista', 'catalogo', 'pronto']);
+    });
+});
+
 describe('catálogo de tutoriales (journeys.tsx)', () => {
     const fuente = readFileSync(join(__dirname, 'journeys.tsx'), 'utf8');
     const permisosConfig = readFileSync(join(__dirname, '../../../../../backend/src/config/permisos.config.js'), 'utf8');

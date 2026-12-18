@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Search, Clock, ArrowRight, CheckCircle2, RotateCcw, PlayCircle } from 'lucide-react';
+import { BookOpen, Search, Clock, ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
 import { cn } from '../utils/cn';
 import { useSetPageHeader } from '../context/PageHeaderContext';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -10,7 +10,8 @@ import { AsistenciaJourneyRunner } from '../components/ayuda/asistencia/Asistenc
 import { VehiculosJourneyRunner } from '../components/ayuda/vehiculos/VehiculosJourneyRunner';
 import { ConsultasJourneyRunner } from '../components/ayuda/consultas/ConsultasJourneyRunner';
 import { JOURNEYS, type JourneyDef } from '../components/ayuda/journey/journeys';
-import { journeysVisibles } from '../components/ayuda/journey/journeysVisibles';
+import { journeysVisibles, conVideo, practicables } from '../components/ayuda/journey/journeysVisibles';
+import { VideosCortos } from '../components/ayuda/journey/VideosCortos';
 import { TutorialVideo } from '../components/ayuda/journey/TutorialVideo';
 import { subirAlComienzo } from '../components/ayuda/journey/subirAlComienzo';
 import { useAuth } from '../context/AuthContext';
@@ -26,8 +27,9 @@ const TODAS = '__todas';
  * Centro de ayuda. Tutoriales organizados por FLUJO DE TRABAJO (end-to-end): cada
  * recorrido (`JourneyRunner`) usa las PANTALLAS REALES de la app con datos de
  * ejemplo, guiando crear → aprobar → recibir con texto entre pasos. Muestra el progreso del usuario (cross-device).
- * Desde 18-12-2026: el que tiene `video` abre primero su video corto (el recorrido queda como «Practicar paso a paso»),
- * y cada persona ve solo los tutoriales de su cargo (`journeysVisibles`, por permisos). Ver docs/reglas/ayuda.md.
+ * Desde 18-12-2026: arriba van los «Videos cortos» (una portada por video; tocarla lo reproduce) y abajo los recorridos
+ * para practicar paso a paso, que abren directo el recorrido. Cada persona ve solo los de su cargo (`journeysVisibles`,
+ * por permisos). Ver docs/reglas/ayuda.md.
  */
 
 const headerTitle = (
@@ -77,18 +79,14 @@ const JourneyCard: React.FC<{ journey: JourneyDef; completado: boolean; onOpen: 
             <p className="text-caption text-muted-foreground mt-1.5 flex-1">{journey.descripcion}</p>
 
             <div className="flex items-center justify-between mt-4 pt-3 border-t border-border">
-                {journey.video ? (
-                    <span className="inline-flex items-center gap-1.5 text-caption text-muted-foreground">
-                        <PlayCircle className="h-3.5 w-3.5" /> Video · {journey.video.duracion}
-                    </span>
-                ) : journey.duracion ? (
+                {journey.duracion ? (
                     <span className="inline-flex items-center gap-1.5 text-caption text-muted-foreground">
                         <Clock className="h-3.5 w-3.5" /> {journey.duracion}
                     </span>
                 ) : <span />}
                 {disponible && (
                     <span className="inline-flex items-center gap-1 text-caption font-bold text-brand-primary">
-                        {journey.video ? (completado ? 'Ver otra vez' : 'Ver video') : completado ? 'Repetir' : 'Empezar'} <ArrowRight className="h-3.5 w-3.5" />
+                        {completado ? 'Repetir' : 'Empezar'} <ArrowRight className="h-3.5 w-3.5" />
                     </span>
                 )}
             </div>
@@ -108,8 +106,13 @@ const CentroAyuda: React.FC = () => {
     const [practicando, setPracticando] = useState(false);
     const [query, setQuery] = useState('');
     const [cat, setCat] = useState<string | null>(null);
+    /** El video se abrió desde su portada: parte solo. */
+    const [reproducir, setReproducir] = useState(false);
 
-    const categorias = useMemo(() => Array.from(new Set(visibles.map(j => j.modulo))), [visibles]);
+    const videos = useMemo(() => conVideo(visibles), [visibles]);
+    // La grilla de abajo (buscador, categorías y tarjetas) es para practicar: sin los que son solo video.
+    const paraPracticar = useMemo(() => practicables(visibles), [visibles]);
+    const categorias = useMemo(() => Array.from(new Set(paraPracticar.map(j => j.modulo))), [paraPracticar]);
     const opcionesCat = useMemo(() => [{ key: TODAS }, ...categorias.map(c => ({ key: c }))], [categorias]);
 
     // Avance global (solo disponibles) + por categoría.
@@ -117,24 +120,27 @@ const CentroAyuda: React.FC = () => {
     const completadosDisp = disponibles.filter(j => isCompleto(j.id)).length;
     const catProg = useMemo(() => {
         const m: Record<string, { disp: number; comp: number }> = {};
-        visibles.forEach(j => {
+        paraPracticar.forEach(j => {
             if (!m[j.modulo]) m[j.modulo] = { disp: 0, comp: 0 };
             if (j.estado === 'disponible') { m[j.modulo].disp++; if (completados[j.id]) m[j.modulo].comp++; }
         });
         return m;
-    }, [completados, visibles]);
+    }, [completados, paraPracticar]);
 
     const filtradas = useMemo(() => {
         const q = query.trim().toLowerCase();
-        return visibles.filter(j => {
+        return paraPracticar.filter(j => {
             if (cat && j.modulo !== cat) return false;
             if (q && !textoBusqueda(j).includes(q)) return false;
             return true;
         });
-    }, [query, cat, visibles]);
+    }, [query, cat, paraPracticar]);
 
     const selected = selectedId ? visibles.find(j => j.id === selectedId) || null : null;
-    const abrir = (id: string, desde?: Element) => { subirAlComienzo(desde); setPracticando(false); setSelectedId(id); };
+    /** Desde su portada abre el video (y parte solo); desde la tarjeta de abajo, el recorrido para practicar. */
+    const abrir = (id: string, desde: Element | undefined, comoVideo: boolean) => {
+        subirAlComienzo(desde); setPracticando(!comoVideo); setReproducir(comoVideo); setSelectedId(id);
+    };
 
     if (selected && selected.estado === 'disponible') {
         const props = {
@@ -144,7 +150,7 @@ const CentroAyuda: React.FC = () => {
             onExit: () => setSelectedId(null),
         };
         if (selected.video && (selected.soloVideo || !practicando)) {
-            return <TutorialVideo {...props} onPracticar={selected.soloVideo ? undefined : (desde) => { subirAlComienzo(desde); setPracticando(true); }} />;
+            return <TutorialVideo {...props} reproducir={reproducir} onPracticar={selected.soloVideo ? undefined : (desde) => { subirAlComienzo(desde); setPracticando(true); }} />;
         }
         if (selected.runner === 'asistencia') return <AsistenciaJourneyRunner {...props} />;
         if (selected.runner === 'vehiculos') return <VehiculosJourneyRunner {...props} />;
@@ -165,9 +171,11 @@ const CentroAyuda: React.FC = () => {
             <div>
                 <h2 className="text-headline font-bold text-brand-dark">¿Con qué te ayudamos hoy?</h2>
                 <p className="text-body text-muted-foreground mt-1">
-                    Mira el video corto de cada tarea o recórrela paso a paso sobre la app real. Aquí ves los de tu cargo.
+                    Mira el video corto de cada tarea o practícala paso a paso sobre la app real. Aquí ves los de tu cargo.
                 </p>
             </div>
+
+            {videos.length > 0 && <VideosCortos videos={videos} esVisto={isCompleto} onVer={(id, desde) => abrir(id, desde, true)} />}
 
             {/* Resumen de avance */}
             {disponibles.length > 0 && (
@@ -193,6 +201,12 @@ const CentroAyuda: React.FC = () => {
 
             {/* Buscador + filtros */}
             <div className="space-y-3">
+                {videos.length > 0 && paraPracticar.length > 0 && (
+                    <div className="pt-2">
+                        <h2 className="text-title-sm font-bold text-brand-dark">Practica paso a paso</h2>
+                        <p className="text-sm text-muted-foreground">Haz la tarea sobre la pantalla real, con datos de ejemplo. No cambia nada de verdad.</p>
+                    </div>
+                )}
                 <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/50" />
                     <input
@@ -234,7 +248,7 @@ const CentroAyuda: React.FC = () => {
             ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                     {filtradas.map(j => (
-                        <JourneyCard key={j.id} journey={j} completado={isCompleto(j.id)} onOpen={e => abrir(j.id, e.currentTarget)} />
+                        <JourneyCard key={j.id} journey={j} completado={isCompleto(j.id)} onOpen={e => abrir(j.id, e.currentTarget, false)} />
                     ))}
                 </div>
             )}

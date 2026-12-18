@@ -15,7 +15,9 @@ export const TutorialVideo: React.FC<{
     onExit: () => void;
     /** Abre el recorrido interactivo (solo si el tutorial lo tiene). */
     onPracticar?: (desde: Element) => void;
-}> = ({ journey, completadoAt, onCompletar, onExit, onPracticar }) => (
+    /** Se abrió desde su portada en «Videos cortos»: parte solo (fue un toque de la persona). */
+    reproducir?: boolean;
+}> = ({ journey, completadoAt, onCompletar, onExit, onPracticar, reproducir = false }) => (
     <div className="w-full max-w-4xl mx-auto space-y-4">
         <div>
             <Button variant="ghost" size="sm" onClick={onExit} leftIcon={<ArrowLeft className="h-4 w-4" />}>Volver</Button>
@@ -39,6 +41,7 @@ export const TutorialVideo: React.FC<{
                 poster={rutaVideo(journey, 'jpg') ?? undefined}
                 controls
                 playsInline
+                autoPlay={reproducir}
                 preload="none"
                 onEnded={() => onCompletar(journey.id)}
                 aria-label={`Video: ${journey.titulo}`}

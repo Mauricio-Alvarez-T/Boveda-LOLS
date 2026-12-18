@@ -12,3 +12,13 @@ export function journeysVisibles<J extends { permisos?: readonly string[] }>(jou
     if (esSuperAdmin(user)) return [...journeys];
     return journeys.filter(j => !j.permisos || j.permisos.length === 0 || j.permisos.some(p => tiene(p)));
 }
+
+/** Los tutoriales con video listo, en el orden del catálogo: van arriba en Ayuda, en «Videos cortos» (18-12-2026). */
+export function conVideo<J extends { video?: unknown; estado: string }>(journeys: readonly J[]): J[] {
+    return journeys.filter(j => !!j.video && j.estado === 'disponible');
+}
+
+/** Los que tienen recorrido para practicar sobre la app (los `soloVideo` no tienen): la grilla de abajo. */
+export function practicables<J extends { soloVideo?: boolean }>(journeys: readonly J[]): J[] {
+    return journeys.filter(j => !j.soloVideo);
+}
