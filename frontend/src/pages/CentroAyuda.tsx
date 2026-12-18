@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, Search, Clock, ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
+import { BookOpen, Search, Clock, ArrowRight, CheckCircle2, RotateCcw, Play, ListChecks } from 'lucide-react';
 import { cn } from '../utils/cn';
 import { useSetPageHeader } from '../context/PageHeaderContext';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -23,12 +23,16 @@ import { BarraPaginada } from '../components/ui/BarraPaginada';
 /** Clave de «Todas» en la fila de categorías (ningún módulo se llama así). */
 const TODAS = '__todas';
 
+/** Las dos partes de Ayuda, separadas para que no se mezclen (Marcos 18-12-2026). */
+type Parte = 'videos' | 'pasos';
+
 /**
  * Centro de ayuda. Tutoriales organizados por FLUJO DE TRABAJO (end-to-end): cada
  * recorrido (`JourneyRunner`) usa las PANTALLAS REALES de la app con datos de
  * ejemplo, guiando crear → aprobar → recibir con texto entre pasos. Muestra el progreso del usuario (cross-device).
- * Desde 18-12-2026: arriba van los «Videos cortos» (una portada por video; tocarla lo reproduce) y abajo los recorridos
- * para practicar paso a paso, que abren directo el recorrido. Cada persona ve solo los de su cargo (`journeysVisibles`,
+ * Desde 18-12-2026, dos partes con un selector arriba (Marcos: «hace dos partes… para que no se mezclen»): «Videos»
+ * (una portada por video; tocarla lo reproduce; es la que se ve al entrar) y «Paso a paso» (buscador, categorías y
+ * tarjetas escritas, que abren directo el recorrido). Cada persona ve solo los de su cargo (`journeysVisibles`,
  * por permisos). Ver docs/reglas/ayuda.md.
  */
 
@@ -108,15 +112,18 @@ const CentroAyuda: React.FC = () => {
     const [cat, setCat] = useState<string | null>(null);
     /** El video se abrió desde su portada: parte solo. */
     const [reproducir, setReproducir] = useState(false);
+    const [parteElegida, setParte] = useState<Parte>('videos');
 
     const videos = useMemo(() => conVideo(visibles), [visibles]);
+    // Sin videos para su cargo no hay selector: solo las tarjetas.
+    const parte: Parte = videos.length === 0 ? 'pasos' : parteElegida;
     // La grilla de abajo (buscador, categorías y tarjetas) es para practicar: sin los que son solo video.
     const paraPracticar = useMemo(() => practicables(visibles), [visibles]);
     const categorias = useMemo(() => Array.from(new Set(paraPracticar.map(j => j.modulo))), [paraPracticar]);
     const opcionesCat = useMemo(() => [{ key: TODAS }, ...categorias.map(c => ({ key: c }))], [categorias]);
 
-    // Avance global (solo disponibles) + por categoría.
-    const disponibles = useMemo(() => visibles.filter(j => j.estado === 'disponible'), [visibles]);
+    // Avance de la parte «Paso a paso» (solo disponibles) + por categoría.
+    const disponibles = useMemo(() => paraPracticar.filter(j => j.estado === 'disponible'), [paraPracticar]);
     const completadosDisp = disponibles.filter(j => isCompleto(j.id)).length;
     const catProg = useMemo(() => {
         const m: Record<string, { disp: number; comp: number }> = {};
@@ -175,7 +182,26 @@ const CentroAyuda: React.FC = () => {
                 </p>
             </div>
 
-            {videos.length > 0 && <VideosCortos videos={videos} esVisto={isCompleto} onVer={(id, desde) => abrir(id, desde, true)} />}
+            {videos.length > 0 && (
+                <div className="flex w-full sm:w-fit rounded-2xl border border-border bg-card p-1">
+                    <PestanasElasticas
+                        opciones={[{ key: 'videos' as const }, { key: 'pasos' as const }]}
+                        activa={parte}
+                        onCambiar={setParte}
+                        aria-label="Qué quieres ver: videos o paso a paso"
+                        claseFila="gap-1 w-full"
+                        claseOpcion="flex h-11 flex-1 sm:flex-none items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold whitespace-nowrap"
+                        claseInactiva="text-muted-foreground hover:bg-background hover:text-brand-dark"
+                        render={o => o.key === 'videos'
+                            ? <><Play className="h-4 w-4 fill-current" /> Videos · {videos.length}</>
+                            : <><ListChecks className="h-4 w-4" /> Paso a paso · {disponibles.length}</>}
+                    />
+                </div>
+            )}
+
+            {parte === 'videos' ? (
+                <VideosCortos videos={videos} esVisto={isCompleto} onVer={(id, desde) => abrir(id, desde, true)} />
+            ) : (<>
 
             {/* Resumen de avance */}
             {disponibles.length > 0 && (
@@ -201,12 +227,7 @@ const CentroAyuda: React.FC = () => {
 
             {/* Buscador + filtros */}
             <div className="space-y-3">
-                {videos.length > 0 && paraPracticar.length > 0 && (
-                    <div className="pt-2">
-                        <h2 className="text-title-sm font-bold text-brand-dark">Practica paso a paso</h2>
-                        <p className="text-sm text-muted-foreground">Haz la tarea sobre la pantalla real, con datos de ejemplo. No cambia nada de verdad.</p>
-                    </div>
-                )}
+                <p className="text-sm text-muted-foreground">Haz la tarea sobre la pantalla real, con datos de ejemplo. No cambia nada de verdad.</p>
                 <div className="relative">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/50" />
                     <input
@@ -252,6 +273,7 @@ const CentroAyuda: React.FC = () => {
                     ))}
                 </div>
             )}
+            </>)}
         </div>
     );
 };

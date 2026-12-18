@@ -4,7 +4,7 @@ import { rutaVideo, type JourneyDef } from './journeys';
 
 /**
  * «Videos cortos» de Ayuda (Marcos 18-12-2026: «quiero que ingresen al módulo de ayuda y le aparezcan como pequeños
- * instructivos»): lo primero de la página, una portada por video, en 2 columnas en el celular. Tocar una abre el video,
+ * instructivos»; y luego «hace dos partes… para que no se mezclen»): la parte «Videos» de la página, una portada por video, en 2 columnas en el celular. Tocar una abre el video,
  * que parte solo. La portada es el mismo póster del video (540×960, ~50 KB) y se baja recién cuando se ve en pantalla.
  * Sin texto debajo: la portada ya trae el nombre del video, y el título largo del tutorial era otro nombre para lo mismo.
  */
@@ -13,11 +13,8 @@ export const VideosCortos: React.FC<{
     esVisto: (id: string) => boolean;
     onVer: (id: string, desde: Element) => void;
 }> = ({ videos, esVisto, onVer }) => (
-    <section aria-labelledby="videos-cortos" className="space-y-3">
-        <div>
-            <h2 id="videos-cortos" className="text-title-sm font-bold text-brand-dark">Videos cortos</h2>
-            <p className="text-sm text-muted-foreground">Cómo se hace cada tarea, en menos de un minuto. Con voz: súbele el volumen.</p>
-        </div>
+    <section aria-label="Videos cortos" className="space-y-3">
+        <p className="text-sm text-muted-foreground">Cómo se hace cada tarea, en menos de un minuto. Con voz: súbele el volumen.</p>
         <ul className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
             {videos.map(j => {
                 const visto = esVisto(j.id);

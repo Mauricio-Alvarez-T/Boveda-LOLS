@@ -16,12 +16,14 @@ Pantalla `/ayuda` (`frontend/src/pages/CentroAyuda.tsx`). Catálogo de tutoriale
 
 ## 2. Videos cortos
 
-- **Los videos van primero** (Marcos 18-12-2026: «quiero que ingresen al módulo de ayuda y le aparezcan como pequeños
-  instructivos»): sección «Videos cortos» arriba, una portada por video (2 columnas en el celular, 6 en el computador),
-  sin texto debajo (la portada trae el nombre). Tocarla abre el video y parte solo; debajo del video, si el tutorial
-  tiene recorrido, «Practicar paso a paso». `soloVideo` = no tiene recorrido.
-- Abajo, «Practica paso a paso»: buscador, categorías y tarjetas de los que tienen recorrido; la tarjeta abre el
-  recorrido directo (el video ya está arriba).
+- **Dos partes que no se mezclan** (Marcos 18-12-2026: «quiero que ingresen al módulo de ayuda y le aparezcan como
+  pequeños instructivos» y luego «hace dos partes… para que no se mezclen»). Un selector arriba: **Videos** (la que se
+  ve al entrar) y **Paso a paso**. Sin videos para su cargo, no hay selector.
+- **Videos:** una portada por video (2 columnas en el celular, 6 en el computador), sin texto debajo (la portada trae el
+  nombre). Tocarla abre el video y parte solo; debajo del video, si el tutorial tiene recorrido, «Practicar paso a
+  paso». `soloVideo` = no tiene recorrido. Lo visto lleva «✓ Visto».
+- **Paso a paso:** el avance, el buscador, las categorías y las tarjetas escritas de los que tienen recorrido; la
+  tarjeta abre el recorrido directo.
 - Archivos en `frontend/public/tutoriales/<archivo>.mp4` + póster `<archivo>.jpg` (720×1280, ~1,5 MB). El test revisa
   que existan. El reproductor usa `preload="none"`: el video se baja solo cuando la persona lo toca (datos móviles).
 - Visto hasta el final = tutorial completado (cuenta en «Tu progreso»).
