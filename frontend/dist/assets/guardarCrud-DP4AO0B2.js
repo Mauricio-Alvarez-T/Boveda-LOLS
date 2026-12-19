@@ -1,0 +1,1 @@
+import{t as o}from"./vendor-base-CvDOtkpz.js";import{i as u}from"./index-e85hlCSB.js";async function p(a,r,s,t,c){try{return r?await u.put(`${a}/${r.id}`,s):await u.post(a,s),o.success(t[r?0:1]),c?.(),!0}catch(i){return o.error(i.response?.data?.error||t[2]),!1}}export{p as g};
