@@ -269,6 +269,7 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'consulta-documento', permisos: ['documentos.ver'], modulo: 'Gestiones', alias: ['consultas'], icon: FileText,
         titulo: 'Ver los documentos de un trabajador',
+        video: { archivo: 'gestiones-ver-documentos', duracion: '30 s' },
         descripcion: 'Abrir la ficha de un trabajador y ver uno de sus documentos.',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'consultas', consultaFlujo: 'ver-doc',
     },
