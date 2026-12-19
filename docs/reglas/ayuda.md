@@ -33,7 +33,10 @@ Pantalla `/ayuda` (`frontend/src/pages/CentroAyuda.tsx`). Catálogo de tutoriale
 - **Solo tareas que se hacen en el celular** (Marcos 18-12-2026: «Solo los de celular»). Cuáles quedan fuera es una
   propuesta, por confirmar con él: sin video, con su recorrido paso a paso, feriado y repetir día (no existen en el
   celular), registrar y editar trabajador, vehículos, envío directo, entre bodegas, orden de gerencia y discrepancias.
-  Período sí existe en el celular: sin decidir. Los de Solicitudes esperan el modelo de Inventario para el celular.
+  Período sí existe en el celular: sin decidir. Solicitudes (19-12-2026): hechos con la pantalla de Inventario de hoy
+  pedir del catálogo, pedir fuera del catálogo, devolver a bodega y trasladar a otra obra (solo lo que hace la persona
+  de obra en el celular; la aprobación se nombra, no se muestra). Si cambia el diseño de Inventario en el celular, se
+  vuelven a grabar con las mismas recetas (`recetas/11` a `14` del molde).
 
 ## 3. Traslado de obra
 

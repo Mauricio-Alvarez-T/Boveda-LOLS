@@ -70,6 +70,7 @@ export const JOURNEYS: JourneyDef[] = [
         modulo: 'Solicitudes',
         icon: FileText,
         titulo: 'Solicitar un producto del catálogo',
+        video: { archivo: 'solicitudes-catalogo', duracion: '39 s' },
         descripcion: 'De principio a fin: pedir un material del catálogo, aprobarlo y recibirlo en la obra.',
         estado: 'disponible',
         duracion: 'Interactivo · 4 min',
@@ -86,6 +87,7 @@ export const JOURNEYS: JourneyDef[] = [
         modulo: 'Solicitudes',
         icon: ShoppingBag,
         titulo: 'Solicitar dentro y fuera del catálogo',
+        video: { archivo: 'solicitudes-catalogo-materiales', duracion: '49 s' },
         descripcion: 'Una solicitud que mezcla ítems del catálogo con materiales que hay que comprar o traer de otra obra.',
         estado: 'disponible',
         duracion: 'Interactivo · 5 min',
@@ -121,6 +123,7 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'devolucion', permisos: ['inventario.transferencias.devolucion'], modulo: 'Solicitudes', icon: Undo2,
         titulo: 'Devolver material a bodega',
+        video: { archivo: 'solicitudes-devolucion', duracion: '47 s' },
         descripcion: 'Devolver material sobrante de una obra a una bodega.',
         estado: 'disponible', duracion: 'Interactivo · 4 min', modo: 'mover',
         escenario: { origen: { tipo: 'obra', id: 1 }, destino: { tipo: 'bodega', id: 101 } },
@@ -135,6 +138,7 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'traslado-obras', permisos: ['inventario.transferencias.intra_obra'], modulo: 'Solicitudes', icon: ArrowLeftRight,
         titulo: 'Trasladar entre obras',
+        video: { archivo: 'solicitudes-traslado-obras', duracion: '54 s' },
         descripcion: 'Mover material de una obra a otra.',
         estado: 'disponible', duracion: 'Interactivo · 4 min', modo: 'mover',
         escenario: { origen: { tipo: 'obra', id: 1 }, destino: { tipo: 'obra', id: 2 } },
