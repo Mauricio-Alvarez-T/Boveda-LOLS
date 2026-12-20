@@ -38,6 +38,9 @@ Pantalla `/ayuda` (`frontend/src/pages/CentroAyuda.tsx`). Catálogo de tutoriale
   pedir del catálogo, pedir fuera del catálogo, devolver a bodega y trasladar a otra obra (solo lo que hace la persona
   de obra en el celular; la aprobación se nombra, no se muestra). Si cambia el diseño de Inventario en el celular, se
   vuelven a grabar con las mismas recetas (`recetas/11` a `14` del molde).
+  «Registrar un trabajador» (20-12-2026): video de lo que hace la obra en el celular, pedir el ingreso con la Ficha de
+  solicitud (`recetas/15-pedir-ingreso.mjs`; el error real: el calendario del Android deja el año de hoy en la fecha de
+  nacimiento → rojo, no deja enviar → se corrige el año). Dar de alta en la oficina sigue sin video.
 
 ## 3. Traslado de obra
 

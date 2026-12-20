@@ -281,6 +281,7 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'consulta-registrar', permisos: ['trabajadores.crear', 'trabajadores.solicitud.crear'], modulo: 'Gestiones', alias: ['consultas'], icon: UserPlus,
         titulo: 'Registrar un trabajador',
+        video: { archivo: 'gestiones-pedir-ingreso', duracion: '50 s' },
         descripcion: 'Dar de alta un trabajador nuevo con sus datos, empresa, obra y cargo.',
         estado: 'disponible', duracion: 'Interactivo · 3 min', runner: 'consultas', consultaFlujo: 'registrar',
     },
