@@ -227,6 +227,7 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'asistencia-periodo', permisos: ['asistencia.periodo.crear'], modulo: 'Asistencia', icon: CalendarClock,
         titulo: 'Justificar una ausencia por período',
+        video: { archivo: 'asistencia-periodo', duracion: '46 s' },
         descripcion: 'Asignar Vacaciones, Licencia u otra ausencia a un rango de días desde el calendario del trabajador.',
         estado: 'disponible', duracion: 'Interactivo · 4 min', runner: 'asistencia', asistenciaFlujo: 'periodo',
     },
