@@ -266,7 +266,7 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'consulta-trabajador', permisos: ['trabajadores.ver'], modulo: 'Gestiones', alias: ['consultas'], icon: SearchCheck,
         titulo: 'Consultar un trabajador',
-        video: { archivo: 'gestiones-consultar-trabajador', duracion: '36 s' },
+        video: { archivo: 'gestiones-consultar-trabajador-v2', duracion: '37 s' },
         descripcion: 'Buscar un trabajador y abrir su ficha (datos, contacto y documentación).',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'consultas', consultaFlujo: 'ver-trabajador',
     },
