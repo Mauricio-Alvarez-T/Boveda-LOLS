@@ -49,6 +49,11 @@ Pantalla `/ayuda` (`frontend/src/pages/CentroAyuda.tsx`). Catálogo de tutoriale
   `recetas/16-recibir-material.mjs`; el error real: anota 3 en vez de 30, la app avisa «Declaras menos de lo enviado»,
   Cancelar, corregir y cerrar. En la app el formulario de recibir NO se abre como ventana: sale al final del detalle y
   la pantalla no baja sola (el video lo dice: «baja hasta el final»).
+  «Pedir hormigón» (21-12-2026, la jefa le dijo a Marcos que faltaba): solo video, en la carpeta Inventario,
+  `recetas/17-pedir-hormigon.mjs`; Inventario → Hormigón → «+» → obra, día, trabajo, hormigón y m³; el error real:
+  Guardar sin tipo de bomba → «Indica el tipo de bomba» en rojo; luego bomba y origen, WhatsApp al grupo y Guardar (el
+  botón de WhatsApp solo está dentro del formulario, por eso va antes de Guardar). Lo ve quien tiene
+  `inventario.bombas.crear`.
   «Registrar un trabajador» (20-12-2026): video de lo que hace la obra en el celular, pedir el ingreso con la Ficha de
   solicitud (`recetas/15-pedir-ingreso.mjs`; el error real: el calendario del Android deja el año de hoy en la fecha de
   nacimiento → rojo, no deja enviar → se corrige el año). Dar de alta en la oficina sigue sin video.

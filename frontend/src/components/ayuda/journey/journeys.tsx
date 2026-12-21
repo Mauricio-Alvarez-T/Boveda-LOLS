@@ -113,6 +113,16 @@ export const JOURNEYS: JourneyDef[] = [
         estado: 'disponible', soloVideo: true, video: { archivo: 'solicitudes-recibir', duracion: '44 s', nombre: 'Recibir material' },
     },
 
+    // Solo video (21-12-2026, la jefa le dijo a Marcos que faltaba): programar el hormigón en Inventario → Hormigón.
+    // Lo ve quien puede programarlo (`inventario.bombas.crear`: supervisores, prevencionistas, coordinación, gerencia).
+    {
+        id: 'pedir-hormigon', permisos: ['inventario.bombas.crear'], modulo: 'Inventario', icon: Truck,
+        titulo: 'Pedir hormigón',
+        descripcion: 'Programar el hormigonado: obra, día, tipo de bomba y de dónde viene; mandarlo al grupo por WhatsApp y guardarlo.',
+        alias: ['bomba', 'hormigonado', 'programar hormigón'],
+        estado: 'disponible', soloVideo: true, video: { archivo: 'inventario-hormigon', duracion: '58 s', nombre: 'Pedir hormigón' },
+    },
+
     // ── MOVER (flujos físicos; la ruta se presetea para guiar cada uno) ──
     {
         id: 'envio-directo', permisos: ['inventario.transferencias.push_directo'], modulo: 'Solicitudes', icon: Send,
