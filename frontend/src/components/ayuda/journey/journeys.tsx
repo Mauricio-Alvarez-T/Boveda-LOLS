@@ -3,7 +3,7 @@ import {
     FileText, ShoppingBag, Send, Undo2, ArrowLeftRight, Warehouse, ShieldCheck, AlertTriangle,
     CheckSquare, SearchCheck, Truck, Archive, Settings,
     CalendarOff, CopyPlus, FileSpreadsheet, Share2, CalendarClock, CalendarPlus,
-    Pencil, ClipboardCheck, Wrench, UserPlus, UserPen, Clock3, Eraser,
+    Pencil, ClipboardCheck, Wrench, UserPlus, UserPen, Clock3, Eraser, PackageCheck,
 } from 'lucide-react';
 import type { Origen, Destino } from '../../../utils/inferMovimiento';
 
@@ -103,6 +103,14 @@ export const JOURNEYS: JourneyDef[] = [
             'Se aprobó: origen de los de catálogo + comprar/traer los materiales.',
             'Se registró la recepción y quedó Recibida.',
         ],
+    },
+
+    // Solo video (21-12-2026): lo que hace la obra cuando llega el camión. No tiene recorrido propio.
+    {
+        id: 'recibir-material', permisos: ['inventario.transferencias.recibir'], modulo: 'Solicitudes', icon: PackageCheck,
+        titulo: 'Recibir el material en la obra',
+        descripcion: 'Cuando llega el camión: contar lo que bajó, anotarlo y cerrar la entrega, o dejarla abierta si faltan viajes.',
+        estado: 'disponible', soloVideo: true, video: { archivo: 'solicitudes-recibir', duracion: '44 s' },
     },
 
     // ── MOVER (flujos físicos; la ruta se presetea para guiar cada uno) ──

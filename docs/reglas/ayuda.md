@@ -38,6 +38,10 @@ Pantalla `/ayuda` (`frontend/src/pages/CentroAyuda.tsx`). Catálogo de tutoriale
   pedir del catálogo, pedir fuera del catálogo, devolver a bodega y trasladar a otra obra (solo lo que hace la persona
   de obra en el celular; la aprobación se nombra, no se muestra). Si cambia el diseño de Inventario en el celular, se
   vuelven a grabar con las mismas recetas (`recetas/11` a `14` del molde).
+  «Recibir el material en la obra» (21-12-2026, Marcos: «Sí, hazlo hoy»): solo video (`soloVideo`, no hay recorrido),
+  `recetas/16-recibir-material.mjs`; el error real: anota 3 en vez de 30, la app avisa «Declaras menos de lo enviado»,
+  Cancelar, corregir y cerrar. En la app el formulario de recibir NO se abre como ventana: sale al final del detalle y
+  la pantalla no baja sola (el video lo dice: «baja hasta el final»).
   «Registrar un trabajador» (20-12-2026): video de lo que hace la obra en el celular, pedir el ingreso con la Ficha de
   solicitud (`recetas/15-pedir-ingreso.mjs`; el error real: el calendario del Android deja el año de hoy en la fecha de
   nacimiento → rojo, no deja enviar → se corrige el año). Dar de alta en la oficina sigue sin video.
