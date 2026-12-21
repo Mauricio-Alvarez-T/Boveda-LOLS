@@ -19,7 +19,14 @@ Pantalla `/ayuda` (`frontend/src/pages/CentroAyuda.tsx`). Catálogo de tutoriale
 - **Dos partes que no se mezclan** (Marcos 18-12-2026: «quiero que ingresen al módulo de ayuda y le aparezcan como
   pequeños instructivos» y luego «hace dos partes… para que no se mezclen»). Un selector arriba: **Videos** (la que se
   ve al entrar) y **Paso a paso**. Sin videos para su cargo, no hay selector.
-- **Videos:** una portada por video (2 columnas en el celular, 6 en el computador), sin texto debajo (la portada trae el
+- **Videos en carpetas por sección** (Marcos 21-12-2026, eligió la «C · Carpetas» de la maqueta: «carpetas por
+  sección me gustó esa vista»): una carpeta por sección con tres portadas en abanico, cuántos videos y cuánto duran,
+  y los nombres cortos (`video.nombre` = el título grande de la portada). Orden de la barra: Asistencia, Gestiones,
+  Inventario; los de Solicitudes van en **Inventario** (así dicen sus portadas). Al tocarla, solo sus videos y «Todas
+  las secciones» para volver; el Atrás del teléfono también vuelve, sin salir de Ayuda; al terminar un video se sigue
+  en la misma carpeta. Quien tiene videos de UNA sola sección los ve directo, sin carpeta. En el computador las
+  carpetas van lado a lado (3). Lógica y tests: `journey/carpetasVideos.ts`.
+- **Cada video:** una portada (2 columnas en el celular, 6 en el computador), sin texto debajo (la portada trae el
   nombre). Tocarla abre el video y parte solo; debajo del video, si el tutorial tiene recorrido, «Practicar paso a
   paso». `soloVideo` = no tiene recorrido. Lo visto lleva «✓ Visto».
 - **Paso a paso:** el avance, el buscador, las categorías y las tarjetas escritas de los que tienen recorrido; la

@@ -12,6 +12,8 @@ import { ConsultasJourneyRunner } from '../components/ayuda/consultas/ConsultasJ
 import { JOURNEYS, type JourneyDef } from '../components/ayuda/journey/journeys';
 import { journeysVisibles, conVideo, practicables } from '../components/ayuda/journey/journeysVisibles';
 import { VideosCortos } from '../components/ayuda/journey/VideosCortos';
+import { carpetasDeVideos } from '../components/ayuda/journey/carpetasVideos';
+import { useAtrasDelTelefono } from '../hooks/useAtrasDelTelefono';
 import { TutorialVideo } from '../components/ayuda/journey/TutorialVideo';
 import { subirAlComienzo } from '../components/ayuda/journey/subirAlComienzo';
 import { useAuth } from '../context/AuthContext';
@@ -33,7 +35,7 @@ type Parte = 'videos' | 'pasos';
  * Desde 18-12-2026, dos partes con un selector arriba (Marcos: «hace dos partes… para que no se mezclen»): «Videos»
  * (una portada por video; tocarla lo reproduce; es la que se ve al entrar) y «Paso a paso» (buscador, categorías y
  * tarjetas escritas, que abren directo el recorrido). Cada persona ve solo los de su cargo (`journeysVisibles`,
- * por permisos). Ver docs/reglas/ayuda.md.
+ * por permisos). Desde 21-12-2026 los videos van en carpetas por sección (`carpetasVideos.ts`). Ver docs/reglas/ayuda.md.
  */
 
 const headerTitle = (
@@ -115,6 +117,10 @@ const CentroAyuda: React.FC = () => {
     const [parteElegida, setParte] = useState<Parte>('videos');
 
     const videos = useMemo(() => conVideo(visibles), [visibles]);
+    // Los videos en carpetas por sección (Marcos 21-12-2026). La abierta vive aquí: al volver de un video se sigue en ella.
+    const carpetas = useMemo(() => carpetasDeVideos(videos), [videos]);
+    const [claveCarpeta, setClaveCarpeta] = useState<string | null>(null);
+    const carpeta = carpetas.length > 1 ? carpetas.find(c => c.clave === claveCarpeta) ?? null : null;
     // Sin videos para su cargo no hay selector: solo las tarjetas.
     const parte: Parte = videos.length === 0 ? 'pasos' : parteElegida;
     // La grilla de abajo (buscador, categorías y tarjetas) es para practicar: sin los que son solo video.
@@ -144,6 +150,8 @@ const CentroAyuda: React.FC = () => {
     }, [query, cat, paraPracticar]);
 
     const selected = selectedId ? visibles.find(j => j.id === selectedId) || null : null;
+    // Con una carpeta abierta, el Atrás del teléfono vuelve a las carpetas (no sale de Ayuda).
+    useAtrasDelTelefono(!!carpeta && parte === 'videos' && !selected, () => { setClaveCarpeta(null); return false; });
     /** Desde su portada abre el video (y parte solo); desde la tarjeta de abajo, el recorrido para practicar. */
     const abrir = (id: string, desde: Element | undefined, comoVideo: boolean) => {
         subirAlComienzo(desde); setPracticando(!comoVideo); setReproducir(comoVideo); setSelectedId(id);
@@ -200,7 +208,7 @@ const CentroAyuda: React.FC = () => {
             )}
 
             {parte === 'videos' ? (
-                <VideosCortos videos={videos} esVisto={isCompleto} onVer={(id, desde) => abrir(id, desde, true)} />
+                <VideosCortos carpetas={carpetas} abierta={carpeta} onAbrir={setClaveCarpeta} esVisto={isCompleto} onVer={(id, desde) => abrir(id, desde, true)} />
             ) : (<>
 
             {/* Resumen de avance */}

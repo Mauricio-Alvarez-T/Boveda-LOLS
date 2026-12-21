@@ -48,7 +48,7 @@ export interface JourneyDef {
      * Video corto del tutorial, grabado en el celular con la app real y datos inventados (18-12-2026):
      * `public/tutoriales/<archivo>.mp4` + su póster `<archivo>.jpg`. Ver `docs/reglas/ayuda.md`.
      */
-    video?: { archivo: string; duracion: string };
+    video?: { archivo: string; duracion: string; /** El título grande de su portada: se lista en la carpeta de su sección. */ nombre: string };
     /** true = solo video, sin recorrido interactivo: queda completado al verlo hasta el final. */
     soloVideo?: boolean;
     /**
@@ -70,7 +70,7 @@ export const JOURNEYS: JourneyDef[] = [
         modulo: 'Solicitudes',
         icon: FileText,
         titulo: 'Solicitar un producto del catálogo',
-        video: { archivo: 'solicitudes-catalogo', duracion: '39 s' },
+        video: { archivo: 'solicitudes-catalogo', duracion: '39 s', nombre: 'Pedir del catálogo' },
         descripcion: 'De principio a fin: pedir un material del catálogo, aprobarlo y recibirlo en la obra.',
         estado: 'disponible',
         duracion: 'Interactivo · 4 min',
@@ -87,7 +87,7 @@ export const JOURNEYS: JourneyDef[] = [
         modulo: 'Solicitudes',
         icon: ShoppingBag,
         titulo: 'Solicitar dentro y fuera del catálogo',
-        video: { archivo: 'solicitudes-catalogo-materiales', duracion: '49 s' },
+        video: { archivo: 'solicitudes-catalogo-materiales', duracion: '49 s', nombre: 'Pedir fuera del catálogo' },
         descripcion: 'Una solicitud que mezcla ítems del catálogo con materiales que hay que comprar o traer de otra obra.',
         estado: 'disponible',
         duracion: 'Interactivo · 5 min',
@@ -110,7 +110,7 @@ export const JOURNEYS: JourneyDef[] = [
         id: 'recibir-material', permisos: ['inventario.transferencias.recibir'], modulo: 'Solicitudes', icon: PackageCheck,
         titulo: 'Recibir el material en la obra',
         descripcion: 'Cuando llega el camión: contar lo que bajó, anotarlo y cerrar la entrega, o dejarla abierta si faltan viajes.',
-        estado: 'disponible', soloVideo: true, video: { archivo: 'solicitudes-recibir', duracion: '44 s' },
+        estado: 'disponible', soloVideo: true, video: { archivo: 'solicitudes-recibir', duracion: '44 s', nombre: 'Recibir material' },
     },
 
     // ── MOVER (flujos físicos; la ruta se presetea para guiar cada uno) ──
@@ -131,7 +131,7 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'devolucion', permisos: ['inventario.transferencias.devolucion'], modulo: 'Solicitudes', icon: Undo2,
         titulo: 'Devolver material a bodega',
-        video: { archivo: 'solicitudes-devolucion', duracion: '47 s' },
+        video: { archivo: 'solicitudes-devolucion', duracion: '47 s', nombre: 'Devolver a bodega' },
         descripcion: 'Devolver material sobrante de una obra a una bodega.',
         estado: 'disponible', duracion: 'Interactivo · 4 min', modo: 'mover',
         escenario: { origen: { tipo: 'obra', id: 1 }, destino: { tipo: 'bodega', id: 101 } },
@@ -146,7 +146,7 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'traslado-obras', permisos: ['inventario.transferencias.intra_obra'], modulo: 'Solicitudes', icon: ArrowLeftRight,
         titulo: 'Trasladar entre obras',
-        video: { archivo: 'solicitudes-traslado-obras', duracion: '54 s' },
+        video: { archivo: 'solicitudes-traslado-obras', duracion: '54 s', nombre: 'Trasladar a otra obra' },
         descripcion: 'Mover material de una obra a otra.',
         estado: 'disponible', duracion: 'Interactivo · 4 min', modo: 'mover',
         escenario: { origen: { tipo: 'obra', id: 1 }, destino: { tipo: 'obra', id: 2 } },
@@ -209,7 +209,7 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'asistencia', permisos: ['asistencia.guardar'], modulo: 'Asistencia', icon: CheckSquare,
         titulo: 'Registrar asistencia diaria',
-        video: { archivo: 'asistencia-pasar-la-lista', duracion: '38 s' },
+        video: { archivo: 'asistencia-pasar-la-lista', duracion: '38 s', nombre: 'Pasar la lista' },
         descripcion: 'Marcar el estado de cada trabajador del día y guardar.',
         estado: 'disponible', duracion: 'Interactivo · 3 min', runner: 'asistencia', asistenciaFlujo: 'diaria',
     },
@@ -217,25 +217,25 @@ export const JOURNEYS: JourneyDef[] = [
         id: 'asistencia-ji', permisos: ['asistencia.guardar'], modulo: 'Asistencia', icon: Clock3,
         titulo: 'Jornada incompleta (JI)',
         descripcion: 'Cuando alguien trabajó menos horas: JI trae el horario de la obra y solo se baja la hora de salida.',
-        estado: 'disponible', soloVideo: true, video: { archivo: 'asistencia-jornada-incompleta', duracion: '29 s' },
+        estado: 'disponible', soloVideo: true, video: { archivo: 'asistencia-jornada-incompleta', duracion: '29 s', nombre: 'Jornada incompleta' },
     },
     {
         id: 'asistencia-corregir', permisos: ['asistencia.guardar'], modulo: 'Asistencia', icon: Eraser,
         titulo: 'Corregir una lista ya guardada',
         descripcion: 'Si la guardaste con un error: Corregir, cambiar la letra, guardar otra vez y mandarla de nuevo.',
-        estado: 'disponible', soloVideo: true, video: { archivo: 'asistencia-corregir', duracion: '32 s' },
+        estado: 'disponible', soloVideo: true, video: { archivo: 'asistencia-corregir', duracion: '32 s', nombre: 'Corregir la lista' },
     },
     {
         id: 'asistencia-traslado', permisos: ['asistencia.guardar'], modulo: 'Asistencia', icon: ArrowLeftRight,
         titulo: 'Trasladar un trabajador de obra',
-        video: { archivo: 'asistencia-traslado', duracion: '35 s' },
+        video: { archivo: 'asistencia-traslado', duracion: '35 s', nombre: 'Traslado de obra' },
         descripcion: 'Marcar a alguien con estado TO y enviarlo a otra obra desde la asistencia del día.',
         estado: 'disponible', duracion: 'Interactivo · 3 min', runner: 'asistencia', asistenciaFlujo: 'traslado',
     },
     {
         id: 'asistencia-periodo', permisos: ['asistencia.periodo.crear'], modulo: 'Asistencia', icon: CalendarClock,
         titulo: 'Justificar una ausencia por período',
-        video: { archivo: 'asistencia-periodo', duracion: '46 s' },
+        video: { archivo: 'asistencia-periodo', duracion: '46 s', nombre: 'Justificar por período' },
         descripcion: 'Asignar Vacaciones, Licencia u otra ausencia a un rango de días desde el calendario del trabajador.',
         estado: 'disponible', duracion: 'Interactivo · 4 min', runner: 'asistencia', asistenciaFlujo: 'periodo',
     },
@@ -254,42 +254,42 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'asistencia-actividades', permisos: ['asistencia.actividades_sugeridas.crear'], modulo: 'Asistencia', icon: CalendarPlus,
         titulo: 'Armar una lista de actividades sugeridas y registrar asistencia',
-        video: { archivo: 'asistencia-actividades', duracion: '51 s' },
+        video: { archivo: 'asistencia-actividades', duracion: '51 s', nombre: 'Actividades sugeridas' },
         descripcion: 'Crear la lista de trabajadores en actividades sugeridas de una semana y luego marcar quién asistió.',
         estado: 'disponible', duracion: 'Interactivo · 4 min', runner: 'asistencia', asistenciaFlujo: 'actividades',
     },
     {
         id: 'asistencia-excel', permisos: ['asistencia.exportar_excel'], modulo: 'Asistencia', icon: FileSpreadsheet,
         titulo: 'Exportar el reporte a Excel',
-        video: { archivo: 'asistencia-reporte-excel', duracion: '38 s' },
+        video: { archivo: 'asistencia-reporte-excel', duracion: '38 s', nombre: 'Reporte del mes' },
         descripcion: 'Descargar el reporte mensual de asistencia en una planilla Excel.',
         estado: 'disponible', duracion: 'Interactivo · 1 min', runner: 'asistencia', asistenciaFlujo: 'export-excel',
     },
     {
         id: 'asistencia-whatsapp', permisos: ['asistencia.enviar_whatsapp'], modulo: 'Asistencia', icon: Share2,
         titulo: 'Compartir la asistencia por WhatsApp',
-        video: { archivo: 'asistencia-whatsapp', duracion: '25 s' },
+        video: { archivo: 'asistencia-whatsapp', duracion: '25 s', nombre: 'La lista por WhatsApp' },
         descripcion: 'Generar el resumen del día y compartirlo por WhatsApp con un toque.',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'asistencia', asistenciaFlujo: 'whatsapp',
     },
     {
         id: 'consulta-trabajador', permisos: ['trabajadores.ver'], modulo: 'Gestiones', alias: ['consultas'], icon: SearchCheck,
         titulo: 'Consultar un trabajador',
-        video: { archivo: 'gestiones-consultar-trabajador-v2', duracion: '37 s' },
+        video: { archivo: 'gestiones-consultar-trabajador-v2', duracion: '37 s', nombre: 'Buscar un trabajador' },
         descripcion: 'Buscar un trabajador y abrir su ficha (datos, contacto y documentación).',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'consultas', consultaFlujo: 'ver-trabajador',
     },
     {
         id: 'consulta-documento', permisos: ['documentos.ver'], modulo: 'Gestiones', alias: ['consultas'], icon: FileText,
         titulo: 'Ver los documentos de un trabajador',
-        video: { archivo: 'gestiones-ver-documentos', duracion: '30 s' },
+        video: { archivo: 'gestiones-ver-documentos', duracion: '30 s', nombre: 'Ver sus documentos' },
         descripcion: 'Abrir la ficha de un trabajador y ver uno de sus documentos.',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'consultas', consultaFlujo: 'ver-doc',
     },
     {
         id: 'consulta-registrar', permisos: ['trabajadores.crear', 'trabajadores.solicitud.crear'], modulo: 'Gestiones', alias: ['consultas'], icon: UserPlus,
         titulo: 'Registrar un trabajador',
-        video: { archivo: 'gestiones-pedir-ingreso', duracion: '50 s' },
+        video: { archivo: 'gestiones-pedir-ingreso', duracion: '50 s', nombre: 'Pedir un ingreso' },
         descripcion: 'Dar de alta un trabajador nuevo con sus datos, empresa, obra y cargo.',
         estado: 'disponible', duracion: 'Interactivo · 3 min', runner: 'consultas', consultaFlujo: 'registrar',
     },
