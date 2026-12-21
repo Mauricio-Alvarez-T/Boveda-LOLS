@@ -256,6 +256,7 @@ export const PERMISO_HIERARCHY: Record<string, HierarchyEntry> = {
     'sistema.avisos.gestionar':                { seccion: 'configuracion', subseccion: 'Sistema', verbo: 'editar' },
     'sistema.alertas_documentos.gestionar':    { seccion: 'configuracion', subseccion: 'Sistema', verbo: 'editar' },
     'ideas.revisar':                           { seccion: 'configuracion', subseccion: 'Sistema', verbo: 'editar' },
+    'ayuda.ver_todos':                         { seccion: 'configuracion', subseccion: 'Sistema', verbo: 'ver' },
     'costos.gestionar':                        { seccion: 'configuracion', subseccion: 'Sistema', verbo: 'editar', sensible: 'financiero' },
 
     // Sitio web (mig 147): publicar en lols.cl es crítico (queda en el historial público del sitio).

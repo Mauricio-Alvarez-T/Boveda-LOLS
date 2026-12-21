@@ -276,6 +276,9 @@ const DEFS: PantallaDef[] = [
         i('sitio_web.editar', 'Editar las obras y subir sus fotos', 2),
         x('sitio_web.publicar', 'Aprobar fotos y publicar en lols.cl'),
         x('sitio_web.administrar', 'Cambiar datos legales y de contacto del sitio')] },
+    // Ayuda (mig 174): fila propia para no cambiar lo que significa «Mira» en Sistema. Sin ella, cada uno ve los de su cargo.
+    { id: 'ayuda', nombre: 'Ayuda', grupo: 'configuracion', libre: true, etiquetas: ['Ve'], items: [
+        i('ayuda.ver_todos', 'Ver todos los tutoriales de Ayuda', 1)] },
     { id: 'sistema', nombre: 'Sistema', grupo: 'configuracion', libre: true, sinVer: true, items: [
         i('sistema.logs.ver', 'Ver historial de actividad', 1),
         i('sistema.plantillas.gestionar', 'Plantillas de correo', 3),

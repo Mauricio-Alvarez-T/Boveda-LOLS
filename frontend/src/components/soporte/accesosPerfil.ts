@@ -139,6 +139,8 @@ export const MENU_DE_CLAVE: Readonly<Record<string, readonly ClaveMenu[]>> = {
     'conductores.ver': ['configuracion', 'vehiculos'],
     // Módulo «Sistema» en el catálogo, pero cada una es su propia sección del menú.
     'ideas.revisar': ['revisar_ideas'],
+    // Ayuda la ven todos; con este permiso, todos sus tutoriales (mig 174).
+    'ayuda.ver_todos': ['ayuda'],
     'costos.gestionar': ['presupuestos'],
     // El Historial de actividad tiene su sección propia desde 2026-12-16 (antes, Configuración → Sistema & Correo).
     'sistema.logs.ver': ['historial'],
@@ -162,6 +164,7 @@ export const MODULO_DE_PREFIJO: Readonly<Record<string, string>> = {
     sistema: 'Sistema',
     ideas: 'Sistema',
     costos: 'Sistema',
+    ayuda: 'Sistema',
     sitio_web: 'Sitio web',
 };
 

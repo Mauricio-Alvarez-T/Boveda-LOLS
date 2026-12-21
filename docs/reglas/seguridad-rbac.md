@@ -302,6 +302,10 @@
   «grant» de quien no es rol 1; re-login de los roles afectados (se sube `roles.version` antes de borrar, así repetirla
   no saca a nadie). El módulo no se borra (ver [costos.md](costos.md)). Test:
   `backend/tests/presupuestos_solo_super_admin_171.test.js`.
+- **Mig 174 (2026-12-21): RR.HH. ve todos los tutoriales de Ayuda.** Permiso nuevo `ayuda.ver_todos` (Sistema; fila
+  propia «Ayuda» en la matriz de roles) para el rol «RR.HH.» (Paula, Matías y Daphne), para responder las dudas de la
+  gente: sin él cada uno ve solo los de su cargo (ver [ayuda.md](ayuda.md) §1). Re-login de RR.HH. solo si aún no lo
+  tenía. A otra persona se le da a mano en Configuración. Test: `backend/tests/ayuda_ver_todos_174.test.js`.
 - **Mig 142 (2026-10-26, «vuelta por los perfiles»)**, decisiones de Marcos sobre permisos heredados al separar roles:
   **Supervisor de Obra y Prevencionista** pierden `usuarios.ver` (venía de «En Terreno»: veían Configuración y la lista
   de usuarios con correos); **Presupuestos** (`costos.gestionar`) queda solo para **Supervisor (Rodrigo) y Gerente (don

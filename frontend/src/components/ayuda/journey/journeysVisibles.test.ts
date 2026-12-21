@@ -28,6 +28,10 @@ describe('journeysVisibles (Ayuda por cargo)', () => {
         expect(ids(['asistencia.ver', 'asistencia.guardar'], { rol_id: 7 })).toEqual(['asistencia', 'para-todos']);
     });
 
+    test('con «Ver todos los tutoriales» (RR.HH.) ve todos, aunque no tenga sus permisos', () => {
+        expect(ids(['ayuda.ver_todos', 'trabajadores.ver'], { rol_id: 9 })).toEqual(LISTA.map(j => j.id));
+    });
+
     test('basta uno de los permisos del tutorial', () => {
         expect(ids(['inventario.transferencias.recibir'])).toContain('catalogo');
     });

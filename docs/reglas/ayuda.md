@@ -8,6 +8,10 @@ Pantalla `/ayuda` (`frontend/src/pages/CentroAyuda.tsx`). Catálogo de tutoriale
 - Cada tutorial declara `permisos`: lo ve quien tenga **uno** de ellos (igual que el menú). Así cada cargo ve solo lo
   que usa: por ejemplo, un Supervisor de Obra ve los de la lista diaria pero no los de feriados ni vehículos.
 - El **Super Administrador (rol 1) ve todos**. Para revisar lo que ve otra persona: Soporte → «Ver como».
+- **RR.HH. también ve todos** (Marcos 21-12-2026, mig 174): Daphne no veía los de Inventario, y Paula, Matías y Daphne
+  son quienes responden las dudas de la gente. Es el permiso `ayuda.ver_todos` («Ver todos los tutoriales de Ayuda»,
+  del rol RR.HH.; a otra persona se le da en Configuración): videos y paso a paso (los recorridos usan datos de
+  ejemplo, no cambian nada). Arriba dice «Aquí ves todos, para ayudar a quien tenga dudas» en vez de «los de tu cargo».
 - Sin `permisos` lo verían todos; el test exige que todo tutorial los declare y que cada permiso exista en
   `backend/src/config/permisos.config.js` (un permiso mal escrito lo escondería a todos menos al Super Administrador).
 - Regla pura con test: `journeysVisibles.ts` / `journeysVisibles.test.ts`. Aplica en celular y computador.

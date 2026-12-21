@@ -186,7 +186,8 @@ const CentroAyuda: React.FC = () => {
             <div>
                 <h2 className="text-headline font-bold text-brand-dark">¿Con qué te ayudamos hoy?</h2>
                 <p className="text-body text-muted-foreground mt-1">
-                    Mira el video corto de cada tarea o practícala paso a paso sobre la app real. Aquí ves los de tu cargo.
+                    Mira el video corto de cada tarea o practícala paso a paso sobre la app real.{' '}
+                    {hasPermission('ayuda.ver_todos') ? 'Aquí ves todos, para ayudar a quien tenga dudas.' : 'Aquí ves los de tu cargo.'}
                 </p>
             </div>
 
