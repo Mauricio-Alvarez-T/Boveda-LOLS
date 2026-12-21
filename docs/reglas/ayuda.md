@@ -58,6 +58,19 @@ Pantalla `/ayuda` (`frontend/src/pages/CentroAyuda.tsx`). Catálogo de tutoriale
   Guardar sin tipo de bomba → «Indica el tipo de bomba» en rojo; luego bomba y origen, WhatsApp al grupo y Guardar (el
   botón de WhatsApp solo está dentro del formulario, por eso va antes de Guardar). Lo ve quien tiene
   `inventario.bombas.crear`.
+  Pedidos de Marcos del 21-12-2026 («un video sobre las pendientes explicando y como recibir segun lo que llego si
+  esta completo o incompleto» y «otro sobre si tienen una idea como escribir o detallar la idea»), cada uno de menos de un
+  minuto, solo video:
+  · «Tus pedidos» (`recetas/18-tus-pedidos.mjs`): Pendientes = esperan aprobación, tocar uno muestra su paso; el error:
+    buscarlo en Pendientes cuando ya lo aprobaron → Aprobadas (vienen en camino) → Recibidas. Ojo: el filtro del servidor
+    es por estado exacto, así que un pedido «Entrega en curso» (llegó una parte) solo sale en «Todas».
+  · «Llegó una parte» (`recetas/19-llego-una-parte.mjs`): el completo ya lo enseña «Recibir material»; aquí llegan 20 de
+    30 puntales; el error: «Esta es toda la entrega» → «Declaras menos de lo enviado» → Cancelar → «Faltan más viajes»;
+    el segundo viaje trae lo que faltaba y se cierra.
+  · «Compartir una idea» (`recetas/20-compartir-idea.mjs`, carpeta **Ideas**, para todos): desde la pantalla de la que se
+    habla, Todo → Su idea (la app manda sola la pantalla y la obra); el error: escribir solo «No me gusta la
+    asistencia» → contar dónde, qué pasa y qué le gustaría; Dictar y pantallazo; Mis ideas. Una carpeta de un solo
+    video muestra una sola portada.
   «Registrar un trabajador» (20-12-2026): video de lo que hace la obra en el celular, pedir el ingreso con la Ficha de
   solicitud (`recetas/15-pedir-ingreso.mjs`; el error real: el calendario del Android deja el año de hoy en la fecha de
   nacimiento → rojo, no deja enviar → se corrige el año). Dar de alta en la oficina sigue sin video.

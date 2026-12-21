@@ -3,7 +3,7 @@ import {
     FileText, ShoppingBag, Send, Undo2, ArrowLeftRight, Warehouse, ShieldCheck, AlertTriangle,
     CheckSquare, SearchCheck, Truck, Archive, Settings,
     CalendarOff, CopyPlus, FileSpreadsheet, Share2, CalendarClock, CalendarPlus,
-    Pencil, ClipboardCheck, Wrench, UserPlus, UserPen, Clock3, Eraser, PackageCheck,
+    Pencil, ClipboardCheck, Wrench, UserPlus, UserPen, Clock3, Eraser, PackageCheck, ListChecks, PackageOpen, Lightbulb,
 } from 'lucide-react';
 import type { Origen, Destino } from '../../../utils/inferMovimiento';
 
@@ -105,12 +105,30 @@ export const JOURNEYS: JourneyDef[] = [
         ],
     },
 
+    // Solo video (21-12-2026, Marcos: «un video sobre las pendientes explicando»): qué es Pendientes, Aprobadas y Recibidas.
+    {
+        id: 'tus-pedidos', permisos: ['inventario.transferencias.solicitar', 'inventario.transferencias.solicitud_materiales'], modulo: 'Solicitudes', icon: ListChecks,
+        titulo: 'Ver cómo van tus pedidos',
+        descripcion: 'Qué son Pendientes, Aprobadas y Recibidas, y cómo ver en qué paso va cada pedido.',
+        alias: ['pendientes', 'aprobadas', 'recibidas', 'estado del pedido'],
+        estado: 'disponible', soloVideo: true, video: { archivo: 'solicitudes-pedidos', duracion: '38 s', nombre: 'Tus pedidos' },
+    },
+
     // Solo video (21-12-2026): lo que hace la obra cuando llega el camión. No tiene recorrido propio.
     {
         id: 'recibir-material', permisos: ['inventario.transferencias.recibir'], modulo: 'Solicitudes', icon: PackageCheck,
         titulo: 'Recibir el material en la obra',
         descripcion: 'Cuando llega el camión: contar lo que bajó, anotarlo y cerrar la entrega, o dejarla abierta si faltan viajes.',
         estado: 'disponible', soloVideo: true, video: { archivo: 'solicitudes-recibir', duracion: '44 s', nombre: 'Recibir material' },
+    },
+
+    // Solo video (21-12-2026, Marcos: «como recibir segun lo que llego si esta completo o incompleto»): llegó una parte.
+    {
+        id: 'recibir-parte', permisos: ['inventario.transferencias.recibir'], modulo: 'Solicitudes', icon: PackageOpen,
+        titulo: 'Cuando llega solo una parte',
+        descripcion: 'El camión trajo solo una parte: anotar lo que llegó, «Faltan más viajes» y, cuando llega el resto, cerrar la entrega.',
+        alias: ['incompleto', 'parcial', 'faltan más viajes', 'otro viaje'],
+        estado: 'disponible', soloVideo: true, video: { archivo: 'solicitudes-recibir-parte', duracion: '59 s', nombre: 'Llegó una parte' },
     },
 
     // Solo video (21-12-2026, la jefa le dijo a Marcos que faltaba): programar el hormigón en Inventario → Hormigón.
@@ -121,6 +139,15 @@ export const JOURNEYS: JourneyDef[] = [
         descripcion: 'Programar el hormigonado: obra, día, tipo de bomba y de dónde viene; mandarlo al grupo por WhatsApp y guardarlo.',
         alias: ['bomba', 'hormigonado', 'programar hormigón'],
         estado: 'disponible', soloVideo: true, video: { archivo: 'inventario-hormigon', duracion: '58 s', nombre: 'Pedir hormigón' },
+    },
+
+    // Solo video (21-12-2026, Marcos: «si tienen una idea como escribir o detallar la idea para compartir»). Para todos.
+    {
+        id: 'compartir-idea', permisos: [], modulo: 'Ideas', icon: Lightbulb,
+        titulo: 'Compartir una idea',
+        descripcion: 'Cómo contarla para que se entienda: dónde, qué pasa y qué te gustaría; dictarla, sumar un pantallazo y ver si la aceptan.',
+        alias: ['idea', 'mejora', 'sugerencia', 'proponer'],
+        estado: 'disponible', soloVideo: true, video: { archivo: 'ideas-compartir', duracion: '55 s', nombre: 'Compartir una idea' },
     },
 
     // ── MOVER (flujos físicos; la ruta se presetea para guiar cada uno) ──

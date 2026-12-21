@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowLeft, Boxes, Check, ChevronRight, ClipboardCheck, Play, PlayCircle, SearchCheck, type LucideIcon } from 'lucide-react';
+import { ArrowLeft, Boxes, Check, ChevronRight, ClipboardCheck, Lightbulb, Play, PlayCircle, SearchCheck, type LucideIcon } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { rutaVideo, type JourneyDef } from './journeys';
 import { resumenNombres, type Carpeta } from './carpetasVideos';
@@ -18,7 +18,7 @@ import { resumenNombres, type Carpeta } from './carpetasVideos';
  * la portada ya trae el nombre del video.
  */
 
-const ICONO: Record<string, LucideIcon> = { Asistencia: ClipboardCheck, Gestiones: SearchCheck, Inventario: Boxes };
+const ICONO: Record<string, LucideIcon> = { Asistencia: ClipboardCheck, Gestiones: SearchCheck, Inventario: Boxes, Ideas: Lightbulb };
 
 /**
  * El abanico: las portadas de los lados nacen juntas y se abren con un resorte (framer); al pasar el dedo o el mouse se
@@ -60,8 +60,9 @@ const Grilla: React.FC<{ videos: readonly JourneyDef[]; esVisto: (id: string) =>
 /** Una carpeta: tres portadas en abanico, el nombre de la sección, cuántos videos y cuáles. */
 const TarjetaCarpeta: React.FC<{ carpeta: Carpeta<JourneyDef>; orden: number; quieto: boolean; onAbrir: () => void }> = ({ carpeta: c, orden, quieto, onAbrir }) => {
     const Icono = ICONO[c.clave] ?? PlayCircle;
-    // Al centro la primera (la más usada); a los lados la segunda y la tercera.
-    const [centro, izq, der] = [c.videos[0], c.videos[1] ?? c.videos[0], c.videos[2] ?? c.videos[1] ?? c.videos[0]];
+    // Al centro la primera (la más usada); a los lados la segunda y la tercera, si las hay (una carpeta de un solo
+    // video muestra una sola portada, no la misma tres veces).
+    const [centro, izq, der] = [c.videos[0], c.videos[1], c.videos[2]];
     const capa = 'absolute top-2.5 aspect-[9/16] w-[72px] transition-transform duration-300';
     const foto = 'h-full w-full rounded-[10px] border border-border object-cover shadow-lg';
     const abre = (giro: number) => ({
@@ -74,12 +75,16 @@ const TarjetaCarpeta: React.FC<{ carpeta: Carpeta<JourneyDef>; orden: number; qu
             transition={{ duration: 0.45, delay: orden * 0.08, ease: [0.2, 0.8, 0.2, 1] }}
             className="group flex min-h-[168px] w-full items-center gap-3 rounded-2xl border border-border bg-card p-3 pr-2.5 text-left transition-colors hover:border-brand-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary/40">
             <span aria-hidden className="relative h-[148px] w-[122px] shrink-0">
-                <span className={`${capa} left-1 z-[1] group-hover:-translate-x-[3px] group-hover:-rotate-[4deg] group-active:-translate-x-[3px] group-active:-rotate-[4deg]`}>
-                    <motion.img {...abre(-11)} src={rutaVideo(izq, 'jpg') ?? undefined} alt="" width={540} height={960} loading="lazy" decoding="async" className={foto} />
-                </span>
-                <span className={`${capa} left-[42px] z-[2] group-hover:translate-x-[3px] group-hover:rotate-[4deg] group-active:translate-x-[3px] group-active:rotate-[4deg]`}>
-                    <motion.img {...abre(11)} src={rutaVideo(der, 'jpg') ?? undefined} alt="" width={540} height={960} loading="lazy" decoding="async" className={foto} />
-                </span>
+                {izq && (
+                    <span className={`${capa} left-1 z-[1] group-hover:-translate-x-[3px] group-hover:-rotate-[4deg] group-active:-translate-x-[3px] group-active:-rotate-[4deg]`}>
+                        <motion.img {...abre(-11)} src={rutaVideo(izq, 'jpg') ?? undefined} alt="" width={540} height={960} loading="lazy" decoding="async" className={foto} />
+                    </span>
+                )}
+                {der && (
+                    <span className={`${capa} left-[42px] z-[2] group-hover:translate-x-[3px] group-hover:rotate-[4deg] group-active:translate-x-[3px] group-active:rotate-[4deg]`}>
+                        <motion.img {...abre(11)} src={rutaVideo(der, 'jpg') ?? undefined} alt="" width={540} height={960} loading="lazy" decoding="async" className={foto} />
+                    </span>
+                )}
                 <span className={`${capa} left-[23px] z-[3]`}>
                     <img src={rutaVideo(centro, 'jpg') ?? undefined} alt="" width={540} height={960} loading="lazy" decoding="async" className={foto} />
                 </span>
