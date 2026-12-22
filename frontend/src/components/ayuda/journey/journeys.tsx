@@ -136,9 +136,9 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'pedir-hormigon', permisos: ['inventario.bombas.crear'], modulo: 'Inventario', icon: Truck,
         titulo: 'Pedir hormigón',
-        descripcion: 'Programar el hormigonado: obra, día, tipo de bomba y de dónde viene; mandarlo al grupo por WhatsApp y guardarlo.',
-        alias: ['bomba', 'hormigonado', 'programar hormigón'],
-        estado: 'disponible', soloVideo: true, video: { archivo: 'inventario-hormigon-v2', duracion: '59 s', nombre: 'Pedir hormigón' },
+        descripcion: 'Programar el hormigonado: obra, día, hora de inicio, vibradores y bomba; mandarlo al grupo por WhatsApp y guardarlo.',
+        alias: ['bomba', 'hormigonado', 'programar hormigón', 'vibrador', 'hora de inicio'],
+        estado: 'disponible', soloVideo: true, video: { archivo: 'inventario-hormigon-v3', duracion: '59 s', nombre: 'Pedir hormigón' },
     },
 
     // Solo video (21-12-2026, Marcos: «si tienen una idea como escribir o detallar la idea para compartir»). Para todos.

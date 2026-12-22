@@ -57,7 +57,9 @@ Pantalla `/ayuda` (`frontend/src/pages/CentroAyuda.tsx`). Catálogo de tutoriale
   `recetas/17-pedir-hormigon.mjs`; Inventario → Hormigón → «+» → obra, día, trabajo, hormigón y m³; el error real:
   Guardar sin tipo de bomba → «Indica el tipo de bomba» en rojo; luego bomba y origen, WhatsApp al grupo y Guardar (el
   botón de WhatsApp solo está dentro del formulario, por eso va antes de Guardar). Lo ve quien tiene
-  `inventario.bombas.crear`.
+  `inventario.bombas.crear`. El 22-12-2026 Marcos pidió sumar la hora y el vibrador: después de los m³ se pone la hora de
+  inicio y se escribe el tipo de vibrador y de quién es (la app no tiene opción «no necesito»: se deja vacío). La app
+  NO tiene hora de término; Marcos eligió mostrar solo la de inicio y no agregar el campo.
   Pedidos de Marcos del 21-12-2026 («un video sobre las pendientes explicando y como recibir segun lo que llego si
   esta completo o incompleto» y «otro sobre si tienen una idea como escribir o detallar la idea»), cada uno de menos de un
   minuto, solo video:
