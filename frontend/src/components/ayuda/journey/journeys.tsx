@@ -111,7 +111,7 @@ export const JOURNEYS: JourneyDef[] = [
         titulo: 'Ver cómo van tus pedidos',
         descripcion: 'Qué son Pendientes, Aprobadas y Recibidas, y cómo ver en qué paso va cada pedido.',
         alias: ['pendientes', 'aprobadas', 'recibidas', 'estado del pedido'],
-        estado: 'disponible', soloVideo: true, video: { archivo: 'solicitudes-pedidos', duracion: '38 s', nombre: 'Tus pedidos' },
+        estado: 'disponible', soloVideo: true, video: { archivo: 'solicitudes-pedidos-v2', duracion: '38 s', nombre: 'Tus pedidos' },
     },
 
     // Solo video (21-12-2026): lo que hace la obra cuando llega el camión. No tiene recorrido propio.
@@ -138,7 +138,7 @@ export const JOURNEYS: JourneyDef[] = [
         titulo: 'Pedir hormigón',
         descripcion: 'Programar el hormigonado: obra, día, tipo de bomba y de dónde viene; mandarlo al grupo por WhatsApp y guardarlo.',
         alias: ['bomba', 'hormigonado', 'programar hormigón'],
-        estado: 'disponible', soloVideo: true, video: { archivo: 'inventario-hormigon', duracion: '58 s', nombre: 'Pedir hormigón' },
+        estado: 'disponible', soloVideo: true, video: { archivo: 'inventario-hormigon-v2', duracion: '59 s', nombre: 'Pedir hormigón' },
     },
 
     // Solo video (21-12-2026, Marcos: «si tienen una idea como escribir o detallar la idea para compartir»). Para todos.
@@ -147,7 +147,7 @@ export const JOURNEYS: JourneyDef[] = [
         titulo: 'Compartir una idea',
         descripcion: 'Cómo contarla para que se entienda: dónde, qué pasa y qué te gustaría; dictarla, sumar un pantallazo y ver si la aceptan.',
         alias: ['idea', 'mejora', 'sugerencia', 'proponer'],
-        estado: 'disponible', soloVideo: true, video: { archivo: 'ideas-compartir', duracion: '55 s', nombre: 'Compartir una idea' },
+        estado: 'disponible', soloVideo: true, video: { archivo: 'ideas-compartir-v2', duracion: '55 s', nombre: 'Compartir una idea' },
     },
 
     // ── MOVER (flujos físicos; la ruta se presetea para guiar cada uno) ──
