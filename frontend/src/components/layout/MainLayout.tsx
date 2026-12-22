@@ -4,6 +4,7 @@ import { Sidebar } from './Sidebar';
 import { ObraSelector } from './ObraSelector';
 import { AlertaAtrasosAlEntrar } from '../documentos-fisicos/AlertaAtrasosAlEntrar';
 import { AvisoSinListaAlEntrar } from '../dashboard/AvisoSinListaAlEntrar';
+import { AvisoVideosNuevos } from '../ayuda/AvisoVideosNuevos';
 import { CampanaImportante } from './CampanaImportante';
 import { AvisoSoporte } from '../soporte/AvisoSoporte';
 import { ActivarAvisos } from './ActivarAvisos';
@@ -107,6 +108,8 @@ export const MainLayout: React.FC = () => {
                 <AlertaAtrasosAlEntrar />
                 {/* Una vez al día, a RR.HH.: obras que no pasaron la lista en días hábiles anteriores (Marcos 2026-11-18). */}
                 <AvisoSinListaAlEntrar />
+                {/* Una sola vez por persona: los videos cortos de su cargo en Ayuda (Marcos 2026-12-22). */}
+                <AvisoVideosNuevos />
                 {/* «Le avisamos a soporte…» y «Contar qué pasó» (errores de Soporte, mig 141). */}
                 <AvisoSoporte />
                 {/* Franja «Active los avisos de sus pendientes» a quien está en el horario (la X: hasta mañana). */}

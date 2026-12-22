@@ -182,6 +182,8 @@ const MAESTRO_PERMISOS = [
     ['ideas.revisar',                'Sistema', 'Revisar Ideas para Bóveda',       'Bandeja de ideas: ver todas las propuestas de mejora con su autor y aceptarlas, desecharlas o marcarlas como hechas', 10],
     // Costos de obra (mig 122): un solo permiso para ver, agregar, modificar y borrar. Se asigna por usuario.
     ['costos.gestionar',             'Sistema', '$ Costos de obra',                'Presupuestos y costos: ver, agregar, modificar y borrar el presupuesto por partidas, los gastos con foto de factura y el resumen de cada obra', 11],
+    // Ayuda (mig 174, Marcos 2026-12-21): RR.HH. ve todos los tutoriales para responder las dudas de la gente.
+    ['ayuda.ver_todos',              'Sistema', 'Ver todos los tutoriales de Ayuda', 'Ayuda: ver todos los videos y recorridos paso a paso, no solo los de su cargo, para orientar a quien tenga dudas. Los recorridos usan datos de ejemplo: no cambian nada', 12],
 
     // SITIO WEB (mig 147): las obras de lols.cl se editan y publican desde la Bóveda. Mismos textos que la migración.
     // `publicar` es delicada (lo publicado queda en el historial PÚBLICO del sitio): ningún nivel por pantalla de
