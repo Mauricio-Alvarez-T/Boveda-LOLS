@@ -14,9 +14,15 @@ export function journeysVisibles<J extends { permisos?: readonly string[] }>(jou
     return journeys.filter(j => !j.permisos || j.permisos.length === 0 || j.permisos.some(p => tiene(p)));
 }
 
-/** Los tutoriales con video listo, en el orden del catálogo: van arriba en Ayuda, en «Videos cortos» (18-12-2026). */
-export function conVideo<J extends { video?: unknown; estado: string }>(journeys: readonly J[]): J[] {
-    return journeys.filter(j => !!j.video && j.estado === 'disponible');
+/** Los menús del celular que nombran algunos videos: la barra de abajo («Su barra») y el botón negro de Asistencia. */
+export type Menus = { barra: boolean; isla: boolean };
+
+/**
+ * Los tutoriales con video listo, en el orden del catálogo (18-12-2026). El que manda a tocar un botón que esta página
+ * todavía no tiene queda fuera hasta que lo tenga (22-12-2026): enseñar un botón que no está confunde más que ayudar.
+ */
+export function conVideo<J extends { video?: { necesita?: keyof Menus }; estado: string }>(journeys: readonly J[], hay: Menus): J[] {
+    return journeys.filter(j => !!j.video && j.estado === 'disponible' && (!j.video.necesita || hay[j.video.necesita]));
 }
 
 /** Los que tienen recorrido para practicar sobre la app (los `soloVideo` no tienen): la grilla de abajo. */

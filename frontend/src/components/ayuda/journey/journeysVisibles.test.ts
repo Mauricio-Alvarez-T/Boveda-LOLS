@@ -47,7 +47,7 @@ describe('journeysVisibles (Ayuda por cargo)', () => {
  * reproductor vacío.
  */
 describe('Videos cortos arriba y recorridos abajo', () => {
-    const V = { archivo: 'x', duracion: '30 s' };
+    const V: { archivo: string; duracion: string; necesita?: 'barra' | 'isla' } = { archivo: 'x', duracion: '30 s' };
     const T = [
         { id: 'lista', estado: 'disponible', video: V },
         { id: 'ji', estado: 'disponible', video: V, soloVideo: true },
@@ -55,7 +55,17 @@ describe('Videos cortos arriba y recorridos abajo', () => {
         { id: 'pronto', estado: 'proximamente', video: V },
     ];
     test('arriba: solo los que tienen video y están disponibles, en el orden del catálogo', () => {
-        expect(conVideo(T).map(j => j.id)).toEqual(['lista', 'ji']);
+        expect(conVideo(T, { barra: true, isla: true }).map(j => j.id)).toEqual(['lista', 'ji']);
+    });
+    test('un video que nombra un menú que la página no tiene, espera a que lo tenga', () => {
+        const M: { id: string; estado: string; video: typeof V }[] = [
+            { id: 'comun', estado: 'disponible', video: V },
+            { id: 'idea', estado: 'disponible', video: { ...V, necesita: 'barra' } },
+            { id: 'reporte', estado: 'disponible', video: { ...V, necesita: 'isla' } },
+        ];
+        expect(conVideo(M, { barra: false, isla: false }).map(j => j.id)).toEqual(['comun']);
+        expect(conVideo(M, { barra: true, isla: false }).map(j => j.id)).toEqual(['comun', 'idea']);
+        expect(conVideo(M, { barra: true, isla: true }).map(j => j.id)).toEqual(['comun', 'idea', 'reporte']);
     });
     test('abajo: los que se pueden practicar (sin los que son solo video)', () => {
         expect(practicables(T).map(j => j.id)).toEqual(['lista', 'catalogo', 'pronto']);

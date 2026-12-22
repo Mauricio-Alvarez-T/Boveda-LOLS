@@ -10,34 +10,37 @@ Pantalla `/ayuda` (`frontend/src/pages/CentroAyuda.tsx`). Catálogo de tutoriale
 - El **Super Administrador (rol 1) ve todos**. Para revisar lo que ve otra persona: Soporte → «Ver como».
 - **RR.HH. también ve todos** (Marcos 21-12-2026, mig 174): Daphne no veía los de Inventario, y Paula, Matías y Daphne
   son quienes responden las dudas de la gente. Es el permiso `ayuda.ver_todos` («Ver todos los tutoriales de Ayuda»,
-  del rol RR.HH.; a otra persona se le da en Configuración): videos y paso a paso (los recorridos usan datos de
-  ejemplo, no cambian nada). Arriba dice «Aquí ves todos, para ayudar a quien tenga dudas» en vez de «los de tu cargo».
+  del rol RR.HH.; a otra persona se le da en Configuración). Arriba dice «Aquí ves todos, para ayudar a quien tenga dudas» en vez de «los de tu cargo».
 - Sin `permisos` lo verían todos; el test exige que todo tutorial los declare y que cada permiso exista en
   `backend/src/config/permisos.config.js` (un permiso mal escrito lo escondería a todos menos al Super Administrador).
 - Regla pura con test: `journeysVisibles.ts` / `journeysVisibles.test.ts`. Aplica en celular y computador.
 - El menú «Ayuda» sigue visible para todos (`menuLateral.ts`); si una persona no tiene ningún tutorial, ve
-  «Todavía no hay tutoriales para tu cargo».
+  «Todavía no hay videos para tu cargo».
 
 ## 2. Videos cortos
 
-- **Dos partes que no se mezclan** (Marcos 18-12-2026: «quiero que ingresen al módulo de ayuda y le aparezcan como
-  pequeños instructivos» y luego «hace dos partes… para que no se mezclen»). Un selector arriba: **Videos** (la que se
-  ve al entrar) y **Paso a paso**. Sin videos para su cargo, no hay selector.
+- **Solo videos** (Marcos 22-12-2026: «solo los videos por el momento, separados con las carpetas, y saca lo que tenía
+  como tipo de ayuda»). Se quitó la parte «Paso a paso» (avance, buscador, tarjetas y recorridos) y el botón «Practicar
+  paso a paso» de cada video. El código de los recorridos sigue en `components/ayuda` sin uso, por si se quieren de
+  vuelta. Quedan sin ninguna ayuda las 12 tareas que no tienen video: las 5 de vehículos, feriado, repetir día, editar
+  trabajador, envío directo, entre bodegas, orden de gerencia y discrepancias.
+- **Un video no se muestra si nombra un botón que esa página no tiene** (22-12-2026). `video.necesita` = `barra` («Su
+  barra», la de abajo) o `isla` (el botón negro de Asistencia); `menusNuevos.ts` mira al compilar si ese menú existe.
+  Son cuatro: «Reporte del mes», «Actividades sugeridas», «Buscar un trabajador» y «Compartir una idea». En test se ven;
+  en la página real aparecen solos cuando llegue el menú nuevo del celular.
 - **Videos en carpetas por sección** (Marcos 21-12-2026, eligió la «C · Carpetas» de la maqueta: «carpetas por
   sección me gustó esa vista»): una carpeta por sección con tres portadas en abanico, cuántos videos y cuánto duran,
   y los nombres cortos (`video.nombre` = el título grande de la portada). Orden de la barra: Asistencia, Gestiones,
   Inventario; los de Solicitudes van en **Inventario** (así dicen sus portadas). Al tocarla, solo sus videos y «Todas
-  las secciones» para volver; el Atrás del teléfono también vuelve, sin salir de Ayuda; al terminar un video se sigue
+  las secciones» para volver; el Atrás del teléfono también vuelve, sin salir de Ayuda (la
+  carpeta y el video van en la dirección: `?seccion=…&video=…`); al terminar un video se sigue
   en la misma carpeta. Quien tiene videos de UNA sola sección los ve directo, sin carpeta. En el computador las
   carpetas van lado a lado (3). Lógica y tests: `journey/carpetasVideos.ts`.
 - **Cada video:** una portada (2 columnas en el celular, 6 en el computador), sin texto debajo (la portada trae el
-  nombre). Tocarla abre el video y parte solo; debajo del video, si el tutorial tiene recorrido, «Practicar paso a
-  paso». `soloVideo` = no tiene recorrido. Lo visto lleva «✓ Visto».
-- **Paso a paso:** el avance, el buscador, las categorías y las tarjetas escritas de los que tienen recorrido; la
-  tarjeta abre el recorrido directo.
+  nombre). Tocarla abre el video y parte solo. Lo visto lleva «✓ Visto».
 - Archivos en `frontend/public/tutoriales/<archivo>.mp4` + póster `<archivo>.jpg` (720×1280, ~1,5 MB). El test revisa
   que existan. El reproductor usa `preload="none"`: el video se baja solo cuando la persona lo toca (datos móviles).
-- Visto hasta el final = tutorial completado (cuenta en «Tu progreso»).
+- Visto hasta el final = queda anotado como visto en su cuenta (`tutorial_progreso`).
 - Cómo se hacen (molde de recetas, voz, compresión): fuera del repo, en `Downloads\tutoriales-boveda\fuente\molde`
   (LEEME.md). Cada video muestra también cómo se corrige un error (regla de Marcos, 17-12-2026).
 - El repo es público: los videos solo pueden llevar datos inventados.
@@ -77,7 +80,19 @@ Pantalla `/ayuda` (`frontend/src/pages/CentroAyuda.tsx`). Catálogo de tutoriale
   solicitud (`recetas/15-pedir-ingreso.mjs`; el error real: el calendario del Android deja el año de hoy en la fecha de
   nacimiento → rojo, no deja enviar → se corrige el año). Dar de alta en la oficina sigue sin video.
 
-## 3. Traslado de obra
+## 3. Aviso «Videos nuevos» al entrar (22-12-2026)
+
+- Marcos: «mañana cuando inicien sesión todos, según su perfil de trabajo, le llegue la notificación de los videos
+  nuevos… pero solo una vez que le aparezca, si quieren ver o si no cerrar ventana, pero que todos sepan».
+- Sale **una vez por persona**, desde el **23-12-2026** (en test, desde ya), con cuántos videos tiene **su cargo** y de qué
+  secciones. Botones «Ver los videos» (lleva a Ayuda) y «Cerrar».
+- «Una vez» se anota en su cuenta (`tutorial_progreso`, id `aviso-videos-2026-12`) al mostrarse: no se repite aunque
+  cambie de equipo. Sale en el celular y en el computador.
+- Espera su turno si hay otra ventana abierta (documentos fuera de plazo, obras sin lista…). No sale en «Ver como» ni
+  estando en Ayuda; si el servidor no responde, no sale y se intenta la próxima vez.
+- Para avisar de otra tanda: clave y fecha nuevas en `avisoVideos.ts` (con test).
+
+## 4. Traslado de obra
 
 - En la app real, trasladar (TO) con marcas SIN guardar las borra; por eso el video y el recorrido dicen «guarda
   primero». No hay botón para deshacer un traslado.

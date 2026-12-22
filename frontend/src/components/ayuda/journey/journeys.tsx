@@ -48,7 +48,14 @@ export interface JourneyDef {
      * Video corto del tutorial, grabado en el celular con la app real y datos inventados (18-12-2026):
      * `public/tutoriales/<archivo>.mp4` + su póster `<archivo>.jpg`. Ver `docs/reglas/ayuda.md`.
      */
-    video?: { archivo: string; duracion: string; /** El título grande de su portada: se lista en la carpeta de su sección. */ nombre: string };
+    video?: {
+        archivo: string;
+        duracion: string;
+        /** El título grande de su portada: se lista en la carpeta de su sección. */
+        nombre: string;
+        /** El video manda a tocar un botón de ese menú: no se muestra mientras la página no lo tenga (`menusNuevos.ts`). */
+        necesita?: 'barra' | 'isla';
+    };
     /** true = solo video, sin recorrido interactivo: queda completado al verlo hasta el final. */
     soloVideo?: boolean;
     /**
@@ -147,7 +154,7 @@ export const JOURNEYS: JourneyDef[] = [
         titulo: 'Compartir una idea',
         descripcion: 'Cómo contarla para que se entienda: dónde, qué pasa y qué te gustaría; dictarla, sumar un pantallazo y ver si la aceptan.',
         alias: ['idea', 'mejora', 'sugerencia', 'proponer'],
-        estado: 'disponible', soloVideo: true, video: { archivo: 'ideas-compartir-v2', duracion: '55 s', nombre: 'Compartir una idea' },
+        estado: 'disponible', soloVideo: true, video: { archivo: 'ideas-compartir-v2', duracion: '55 s', nombre: 'Compartir una idea', necesita: 'barra' },
     },
 
     // ── MOVER (flujos físicos; la ruta se presetea para guiar cada uno) ──
@@ -291,14 +298,14 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'asistencia-actividades', permisos: ['asistencia.actividades_sugeridas.crear'], modulo: 'Asistencia', icon: CalendarPlus,
         titulo: 'Armar una lista de actividades sugeridas y registrar asistencia',
-        video: { archivo: 'asistencia-actividades', duracion: '51 s', nombre: 'Actividades sugeridas' },
+        video: { archivo: 'asistencia-actividades', duracion: '51 s', nombre: 'Actividades sugeridas', necesita: 'isla' },
         descripcion: 'Crear la lista de trabajadores en actividades sugeridas de una semana y luego marcar quién asistió.',
         estado: 'disponible', duracion: 'Interactivo · 4 min', runner: 'asistencia', asistenciaFlujo: 'actividades',
     },
     {
         id: 'asistencia-excel', permisos: ['asistencia.exportar_excel'], modulo: 'Asistencia', icon: FileSpreadsheet,
         titulo: 'Exportar el reporte a Excel',
-        video: { archivo: 'asistencia-reporte-excel', duracion: '38 s', nombre: 'Reporte del mes' },
+        video: { archivo: 'asistencia-reporte-excel', duracion: '38 s', nombre: 'Reporte del mes', necesita: 'isla' },
         descripcion: 'Descargar el reporte mensual de asistencia en una planilla Excel.',
         estado: 'disponible', duracion: 'Interactivo · 1 min', runner: 'asistencia', asistenciaFlujo: 'export-excel',
     },
@@ -312,7 +319,7 @@ export const JOURNEYS: JourneyDef[] = [
     {
         id: 'consulta-trabajador', permisos: ['trabajadores.ver'], modulo: 'Gestiones', alias: ['consultas'], icon: SearchCheck,
         titulo: 'Consultar un trabajador',
-        video: { archivo: 'gestiones-consultar-trabajador-v2', duracion: '37 s', nombre: 'Buscar un trabajador' },
+        video: { archivo: 'gestiones-consultar-trabajador-v2', duracion: '37 s', nombre: 'Buscar un trabajador', necesita: 'barra' },
         descripcion: 'Buscar un trabajador y abrir su ficha (datos, contacto y documentación).',
         estado: 'disponible', duracion: 'Interactivo · 2 min', runner: 'consultas', consultaFlujo: 'ver-trabajador',
     },
