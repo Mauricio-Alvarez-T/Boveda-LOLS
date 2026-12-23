@@ -2208,6 +2208,25 @@ const asistenciaService = {
     // ══════════════════════════════════════════════════
 
     /**
+     * Por qué un período [fecha_inicio, fecha_fin] no cabe en el tiempo contratado del trabajador, o null si cabe.
+     * `w`: fecha_ingreso, fecha_desvinculacion y periodos_cerrados (SQL_CERRADOS).
+     */
+    errorRangoLaboral(w, fecha_inicio, fecha_fin) {
+        const ymd = f => (f ? (typeof f === 'string' ? f.split('T')[0] : f.toISOString().split('T')[0]) : null);
+        const ingreso = ymd(w.fecha_ingreso);
+        const termino = ymd(w.fecha_desvinculacion);
+        const periodos = periodosDe({ fecha_ingreso: ingreso, fecha_desvinculacion: termino }, parseCerrados(w.periodos_cerrados));
+        // Ambos extremos dentro de algún período y SIN cruzar un hueco entre períodos (reingreso).
+        const mInicio = motivoFuera(fecha_inicio, periodos);
+        const mFin = motivoFuera(fecha_fin, periodos);
+        if (mInicio === 'pre_contrato') return `El período no puede iniciar antes de la fecha de contratación (${periodos.find(p => p.desde)?.desde || ingreso})`;
+        if (mFin === 'finiquitado') return `El período no puede extenderse después de la fecha de finiquito (${termino})`;
+        const cruzaHueco = mInicio || mFin || periodos.some(p => p.hasta && p.hasta >= fecha_inicio && p.hasta < fecha_fin
+            && motivoFuera(sumarUnDia(p.hasta), periodos) === 'entre_periodos');
+        return cruzaHueco ? 'El período no puede cruzar el tiempo entre dos períodos laborales (el trabajador no estaba contratado)' : null;
+    },
+
+    /**
      * Crea un período de ausencia y genera/actualiza registros de asistencia
      * para cada día del rango. El último período siempre gana.
      */
@@ -2235,25 +2254,8 @@ const asistenciaService = {
             });
 
             if (workerCheck.length > 0) {
-                const w = workerCheck[0];
-                const fechaIngresoStr = w.fecha_ingreso ? (typeof w.fecha_ingreso === 'string' ? w.fecha_ingreso.split('T')[0] : w.fecha_ingreso.toISOString().split('T')[0]) : null;
-                const fechaFinStr = w.fecha_desvinculacion ? (typeof w.fecha_desvinculacion === 'string' ? w.fecha_desvinculacion.split('T')[0] : w.fecha_desvinculacion.toISOString().split('T')[0]) : null;
-                const periodos = periodosDe({ fecha_ingreso: fechaIngresoStr, fecha_desvinculacion: fechaFinStr }, parseCerrados(w.periodos_cerrados));
-
-                // Ambos extremos dentro de algún período y SIN cruzar un hueco entre períodos (reingreso).
-                const mInicio = motivoFuera(fecha_inicio, periodos);
-                const mFin = motivoFuera(fecha_fin, periodos);
-                if (mInicio === 'pre_contrato') {
-                    throw Object.assign(new Error(`El período no puede iniciar antes de la fecha de contratación (${periodos.find(p => p.desde)?.desde || fechaIngresoStr})`), { statusCode: 400 });
-                }
-                if (mFin === 'finiquitado') {
-                    throw Object.assign(new Error(`El período no puede extenderse después de la fecha de finiquito (${fechaFinStr})`), { statusCode: 400 });
-                }
-                const cruzaHueco = mInicio || mFin || periodos.some(p => p.hasta && p.hasta >= fecha_inicio && p.hasta < fecha_fin
-                    && motivoFuera(sumarUnDia(p.hasta), periodos) === 'entre_periodos');
-                if (cruzaHueco) {
-                    throw Object.assign(new Error('El período no puede cruzar el tiempo entre dos períodos laborales (el trabajador no estaba contratado)'), { statusCode: 400 });
-                }
+                const fuera = this.errorRangoLaboral(workerCheck[0], fecha_inicio, fecha_fin);
+                if (fuera) throw Object.assign(new Error(fuera), { statusCode: 400 });
             }
             await conn.beginTransaction();
 

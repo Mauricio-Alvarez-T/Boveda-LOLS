@@ -16,6 +16,7 @@ const METODOS_LECTURA = new Set(['GET', 'HEAD', 'OPTIONS']);
 // esta misma lista (antes stock-por-items quedaba como «Crear · Inventario · N ítems» al abrir Inventario).
 const POST_SOLO_LECTURA = [
     /^\/api\/inventario\/stock-por-items$/,
+    /^\/api\/asistencias\/periodos\/vacaciones-masivas\/revisar$/,
 ];
 
 // 401 cuando la sesión dejó de valer por un cambio de permisos (del rol o de la persona). `expired_by_version` es lo

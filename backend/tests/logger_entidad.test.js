@@ -182,6 +182,13 @@ describe('activityLogger()', () => {
         expect(inserts()).toHaveLength(0);
     });
 
+    test('vacaciones masivas: sin línea genérica (el servicio deja una por trabajador)', async () => {
+        for (const url of ['/api/asistencias/periodos/vacaciones-masivas', '/api/asistencias/periodos/vacaciones-masivas/revisar']) {
+            await correr({ method: 'POST', url, body: { trabajador_ids: [1, 2] } });
+        }
+        expect(inserts()).toHaveLength(0);
+    });
+
     test('el progreso de tutoriales no se registra', async () => {
         await correr({ method: 'PUT', url: '/api/tutoriales-progreso/envio-directo', body: { paso: 2 } });
         expect(inserts()).toHaveLength(0);

@@ -13,6 +13,8 @@ const MAESTRO_PERMISOS = [
     ['asistencia.periodo.ver',      'Asistencia', 'Ver Períodos',                'Ver los períodos de ausencia asignados', 5],
     ['asistencia.periodo.crear',    'Asistencia', 'Crear Período',               'Asignar períodos de ausencia (licencias, vacaciones, etc.)', 6],
     ['asistencia.periodo.eliminar', 'Asistencia', 'Eliminar Período',            'Borrar períodos de ausencia', 7],
+    // Mig 175 (Daphne 2026-12-23): el botón «Vacaciones» de Asistencia. Rol RR.HH.
+    ['asistencia.vacaciones_masivas', 'Asistencia', 'Vacaciones masivas',        'Asistencia: poner las mismas vacaciones a varios trabajadores de una vez', 7],
     ['asistencia.feriado.gestionar','Asistencia', 'Gestionar Feriados',          'Marcar/desmarcar días como feriado', 8],
     ['asistencia.horarios.ver',     'Asistencia', 'Ver Horarios',                'Ver la configuración de horarios laborales', 9],
     ['asistencia.horarios.editar',  'Asistencia', 'Editar Horarios',             'Modificar horarios laborales', 10],

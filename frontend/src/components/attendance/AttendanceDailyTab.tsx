@@ -28,6 +28,7 @@ import { useSetPageHeader } from '../../context/PageHeaderContext';
 import { useAuth } from '../../context/AuthContext';
 import { WorkerDocsContent } from './modals/WorkerDocsContent';
 import { BorrarAsistenciaModal } from './modals/BorrarAsistenciaModal';
+import { VacacionesMasivasModal } from './modals/VacacionesMasivasModal';
 import { AvisoAsistenciaNoGuardada, type MotivoSinGuardar } from './modals/AvisoAsistenciaNoGuardada';
 import { estadoBotonGuardar } from './listaGuardada';
 import { barraGuardar } from './barraGuardar';
@@ -181,6 +182,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra
     // Goma de borrar: borrado correctivo de la asistencia guardada del día.
     const [showBorrar, setShowBorrar] = useState(false);
     const [borrando, setBorrando] = useState(false);
+    const [showVacaciones, setShowVacaciones] = useState(false);
 
     // La lista de borrables la carga el propio modal desde GET /asistencias/borrables:
     // la grilla NO sirve como fuente (deja invisibles registros en otras obras,
@@ -400,6 +402,7 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra
                 repeating={repeating}
                 isGlobal={isGlobalActive}
                 onBorrarAsistencia={() => setShowBorrar(true)}
+                onVacaciones={() => setShowVacaciones(true)}
             />
         );
     }, [selectedObra, canTakeGlobal, pedirWhatsApp, handleExportExcel, toggleFeriado, handleSave, saving, saveStatus, loading, workers.length, permisoDelDia, feriadoActual, isSunday, isSaturday, selectedEmpresaId, setSelectedEmpresaId, availableEmpresas, repetirDiaAnterior, repeating]);
@@ -926,6 +929,15 @@ const AttendanceDailyTab: React.FC<DailyTabProps> = ({ onGoActividades, sinBarra
                 onConfirm={handleBorrarAsistencia}
                 obraId={selectedObra?.id ?? null}
                 obraNombre={selectedObra?.nombre ?? null}
+            />
+
+            <VacacionesMasivasModal
+                isOpen={showVacaciones}
+                onClose={() => setShowVacaciones(false)}
+                trabajadores={workers}
+                fecha={date}
+                obraNombre={selectedObra?.nombre ?? null}
+                onSuccess={fetchAttendanceInfo}
             />
 
             <TrasladoObraModal

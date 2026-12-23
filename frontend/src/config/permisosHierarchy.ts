@@ -115,6 +115,7 @@ export const PERMISO_HIERARCHY: Record<string, HierarchyEntry> = {
     'asistencia.periodo.ver':                  { seccion: 'asistencia', subseccion: 'Períodos',         verbo: 'ver' },
     'asistencia.periodo.crear':                { seccion: 'asistencia', subseccion: 'Períodos',         verbo: 'crear' },
     'asistencia.periodo.eliminar':             { seccion: 'asistencia', subseccion: 'Períodos',         verbo: 'eliminar' },
+    'asistencia.vacaciones_masivas':          { seccion: 'asistencia', subseccion: 'Períodos',         verbo: 'crear' },
     'asistencia.feriado.gestionar':            { seccion: 'asistencia', subseccion: 'Feriados',         verbo: 'editar' },
     'asistencia.horarios.ver':                 { seccion: 'asistencia', subseccion: 'Horarios',         verbo: 'ver' },
     'asistencia.horarios.editar':              { seccion: 'asistencia', subseccion: 'Horarios',         verbo: 'editar' },

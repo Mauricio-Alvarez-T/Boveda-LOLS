@@ -306,6 +306,9 @@
   propia «Ayuda» en la matriz de roles) para el rol «RR.HH.» (Paula, Matías y Daphne), para responder las dudas de la
   gente: sin él cada uno ve solo los de su cargo (ver [ayuda.md](ayuda.md) §1). Re-login de RR.HH. solo si aún no lo
   tenía. A otra persona se le da a mano en Configuración. Test: `backend/tests/ayuda_ver_todos_174.test.js`.
+- **Mig 175 (2026-12-23): vacaciones masivas.** Permiso nuevo `asistencia.vacaciones_masivas` (Asistencia) para el rol
+  «RR.HH» y el rol 1: el botón «Vacaciones» de Asistencia (`asistencia.md` § Períodos de ausencia). Las tres personas de
+  RR.HH. vuelven a iniciar sesión una vez.
 - **Mig 142 (2026-10-26, «vuelta por los perfiles»)**, decisiones de Marcos sobre permisos heredados al separar roles:
   **Supervisor de Obra y Prevencionista** pierden `usuarios.ver` (venía de «En Terreno»: veían Configuración y la lista
   de usuarios con correos); **Presupuestos** (`costos.gestionar`) queda solo para **Supervisor (Rodrigo) y Gerente (don
