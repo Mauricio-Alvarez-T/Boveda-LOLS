@@ -12,7 +12,7 @@ import {
     interpretarSimulacion, mensajeResultadoResolver, normalizarAjustes, normalizarPlanRehacer, parseAjusteStock,
     resumenAjustes, type MomentoDecision,
 } from '../../components/inventario/mensajeDiferencia';
-import { conDuracion } from '../../utils/avisos';
+import { AVISO_SOLICITUD, conDuracion } from '../../utils/avisos';
 
 /** Error de una acción sobre una diferencia (status/code del servidor + mensaje legible). */
 export interface ErrorDiscrepancia { status?: number; code?: string; message: string }
@@ -231,7 +231,7 @@ export function useTransferencias() {
         try {
             const res = await api.post<ApiResponse<{ id: number; codigo: string }>>('/transferencias', data);
             toast.success(`Solicitud ${res.data.data.codigo} creada`, {
-                description: 'Queda pendiente de aprobación.',
+                description: 'Queda pendiente de aprobación.', id: AVISO_SOLICITUD,
             });
             return res.data.data;
         } catch (err) {
@@ -243,7 +243,7 @@ export function useTransferencias() {
     const solicitudMateriales = useCallback(async (data: SolicitudMaterialesData) => {
         try {
             const res = await api.post<ApiResponse<{ id: number; codigo: string }>>('/transferencias/solicitud-materiales', data);
-            toast.success(`Solicitud de materiales ${res.data.data.codigo} creada`);
+            toast.success(`Solicitud de materiales ${res.data.data.codigo} creada`, { id: AVISO_SOLICITUD });
             return res.data.data;
         } catch (err) {
             showApiError(err, 'Error al crear solicitud de materiales');
@@ -320,7 +320,7 @@ export function useTransferencias() {
         try {
             await api.put(`/transferencias/${id}/aprobar`, data);
             toast.success('Transferencia aprobada', {
-                description: 'Siguiente paso: avisar al transportista.',
+                description: 'Siguiente paso: avisar al transportista.', id: AVISO_SOLICITUD,
             });
             return true;
         } catch (err) {
@@ -366,9 +366,9 @@ export function useTransferencias() {
         try {
             const res = await api.put(`/transferencias/${id}/recibir`, { items, tipo, observacion, items_custom: itemsCustom });
             if (tipo === 'parcial') {
-                toast.success('Cargamento registrado. La entrega sigue en curso esperando próximos viajes.', { ...conDuracion(5000) });
+                toast.success('Cargamento registrado. La entrega sigue en curso esperando próximos viajes.', { ...conDuracion(5000), id: AVISO_SOLICITUD });
             } else {
-                toast.success('Transferencia cerrada ✓');
+                toast.success('Transferencia cerrada ✓', { id: AVISO_SOLICITUD });
             }
             // Devuelve el id de la recepción creada (para adjuntar una foto opcional). null = error.
             return (res.data?.data?.recepcion_id as number) ?? null;

@@ -888,6 +888,7 @@ cada uno en 1 línea; grupos de ítems SIN líneas en blanco intermedias; línea
    `TransferenciasPanel` tras el refetch, con la TRF fresca de `trfHook.selected`). Muestra qué pasó + el
    **preview EXACTO** del mensaje + el botón de WhatsApp, para que quede claro CUÁNDO se envía. Los movimientos
    directos (`mover`: push/intra/devolución) y los terminales NO abren el modal (los cubre el ícono).
+   En el celular el modal quita el aviso verde de la misma acción (`AVISO_SOLICITUD`), que tapaba sus botones (2026-12-23).
 
 **Cantidad por estado — regla null-aware: un `0` explícito SE MUESTRA (NO usar `||`, que esconde el 0):**
 

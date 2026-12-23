@@ -11,6 +11,9 @@ import type { CSSProperties } from 'react';
 /** Duración por defecto de los avisos: la del `<Toaster>` de main.tsx. */
 export const DURACION_AVISO = 3000;
 
+/** Id del aviso de crear, aprobar o recibir una solicitud: `ResumenAccionModal` lo quita por este id en el celular. */
+export const AVISO_SOLICITUD = 'solicitud-accion';
+
 /** Opciones de un aviso que dura `ms` (también la mecha). `Infinity` = sin mecha: no se cierra solo. */
 export const conDuracion = (ms: number): { duration: number; style: CSSProperties } => ({
     duration: ms,
