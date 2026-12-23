@@ -119,7 +119,8 @@ const DEFS: PantallaDef[] = [
     { id: 'periodos', nombre: 'Períodos de ausencia', grupo: 'asistencia', items: [
         i('asistencia.periodo.ver', 'Ver licencias, vacaciones y permisos', 1),
         i('asistencia.periodo.crear', 'Asignar períodos', 2),
-        i('asistencia.periodo.eliminar', 'Borrar períodos', 3)] },
+        i('asistencia.periodo.eliminar', 'Borrar períodos', 3),
+        x('asistencia.vacaciones_masivas', 'Poner vacaciones a varios a la vez')] },
     { id: 'horarios', nombre: 'Horarios', grupo: 'asistencia', items: [
         i('asistencia.horarios.ver', 'Ver horarios', 1),
         i('asistencia.horarios.editar', 'Cambiar horarios', 3)] },

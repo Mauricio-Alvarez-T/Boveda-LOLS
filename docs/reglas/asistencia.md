@@ -457,6 +457,17 @@ Regla jefatura 2026-08-17: los pagos SIEMPRE se calculan base 30 — mes de 31 s
 - **Vacaciones (V) marcan TODOS los días corridos del rango** (solo LM salta los no laborables). El **saldo de
   vacaciones** (mig 164, `rrhh-trabajadores.md` § Saldo de vacaciones) descuenta solo los V de lunes a viernes que
   no son feriado nacional; al asignar un período V el modal muestra cuántos hábiles usa y cuánto le queda.
+- **Vacaciones masivas (mig 175, pedido de Daphne 2026-12-23).** Botón «Vacaciones» en Asistencia (computador y
+  tablet; en el celular no está), con el permiso propio `asistencia.vacaciones_masivas` (rol «RR.HH»: Paula, Matías y
+  Daphne; y el rol 1). `VacacionesMasivasModal`: las mismas fechas para quienes se marquen de la lista en pantalla (la
+  obra, o todas); la selección parte vacía. Muestra los hábiles que descuenta, cómo queda el saldo (aviso, no bloquea) y
+  los días con asistencia ya guardada, que pasan a V. **Nunca reemplaza un período existente** (a diferencia de asignar
+  de a uno): quien tenga cualquier período activo que se cruce, no tenga obra, esté finiquitado o el rango salga de su
+  contrato queda bloqueado con el motivo, y se resuelve en su calendario. Máximo 62 días corridos. Cada trabajador va en
+  su transacción con `crearPeriodo` (en SU obra): si uno falla, los demás quedan y la ventana dice quién faltó; repetir
+  no duplica. No hay «deshacer» masivo: se anula de a uno en el calendario. API:
+  `POST /asistencias/periodos/vacaciones-masivas/revisar` (no escribe) y `POST …/vacaciones-masivas` (≤ 50 por llamada; la
+  app manda de a 25). Tests: `backend/tests/vacaciones_masivas.test.js`, `frontend/…/vacacionesMasivas.test.ts`.
 - **Justificativo adjunto (mig 118, 2026-10-06).** Un archivo por período (foto o PDF, JPG/PNG/WEBP,
   ≤10 MB) en `uploads/justificativos/<periodo_id>/`; columnas `justificativo_*` en
   `periodos_ausencia`. La **ruta nunca sale al JSON** (`getPeriodos` la quita y expone

@@ -185,25 +185,35 @@ const vacacionesService = {
      * descuentan dos veces (reasignar el mismo período no «gasta» de nuevo).
      */
     async simular(id, desde, hasta) {
-        const t = await trabajadorPorId(id);
-        if (!t) return null;
-        const r = (await calcular([t])).get(t.id);
-        if (!r) return { habiles: 0, corridos: 0, nuevos: 0, saldo: null, queda: null };
-        const yaV = new Set((await fechasVDe([t.id], desde)).get(t.id) || []);
-        const feriados = await feriadosEntre(desde, hasta, { sinObra: true });
-        let habiles = 0;
-        let nuevos = 0;
-        for (let d = desde; d <= hasta; d = sumarDias(d, 1)) {
-            if (!C.diasHabilesEntre(d, d, feriados)) continue;
-            habiles += 1;
-            if (!yaV.has(d)) nuevos += 1;
-        }
+        const tid = idValido(id);
+        return tid ? (await this.simularVarios([tid], desde, hasta)).get(tid) || null : null;
+    },
+
+    /** Lo mismo para varios, sin N+1 → Map<id, simulación> (sin quien no exista). */
+    async simularVarios(ids, desde, hasta) {
+        const res = new Map();
+        if (!ids.length) return res;
+        const [trabs] = await db.query(`${SELECT_TRAB} WHERE t.id IN (?)`, [ids]);
+        const [saldos, yaVDe, feriados] = await Promise.all([
+            calcular(trabs),
+            fechasVDe(ids, desde),
+            feriadosEntre(desde, hasta, { sinObra: true }),
+        ]);
+        const habilesDe = [];
+        for (let d = desde; d <= hasta; d = sumarDias(d, 1)) if (C.diasHabilesEntre(d, d, feriados)) habilesDe.push(d);
         const corridos = Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86400000) + 1;
-        return {
-            habiles, corridos, nuevos,
-            saldo: r.saldo,
-            queda: C.redondear(r.saldo.despues_programado - nuevos),
-        };
+        for (const t of trabs) {
+            const r = saldos.get(t.id);
+            if (!r) { res.set(t.id, { habiles: 0, corridos: 0, nuevos: 0, saldo: null, queda: null }); continue; }
+            const yaV = new Set(yaVDe.get(t.id) || []);
+            const nuevos = habilesDe.filter(d => !yaV.has(d)).length;
+            res.set(t.id, {
+                habiles: habilesDe.length, corridos, nuevos,
+                saldo: r.saldo,
+                queda: C.redondear(r.saldo.despues_programado - nuevos),
+            });
+        }
+        return res;
     },
 
     /**

@@ -2,6 +2,7 @@ const router = require('express').Router();
 const auth = require('../middleware/auth');
 const { checkPermission } = require('../middleware/rbac');
 const asistenciaService = require('../services/asistencia.service');
+const vacacionesMasivasService = require('../services/vacacionesMasivas.service');
 const logger = require('../utils/logger-structured');
 const validateBody = require('../middleware/validateBody');
 const asistenciaSchemas = require('../schemas/asistencias.schema');
@@ -123,6 +124,24 @@ router.post('/periodos', auth, checkPermission('asistencia.periodo.crear'), vali
     try {
         const result = await asistenciaService.crearPeriodo(req.body, req.user.id, req);
         res.status(201).json({ data: result });
+    } catch (err) { next(err); }
+});
+
+// Vacaciones masivas (mig 175): revisar no escribe; crear va de a tandas (el cliente manda de a 25).
+const idsValidos = max => (req, res, next) => {
+    const ids = req.body.trabajador_ids;
+    if (ids.length > max) return res.status(400).json({ error: `Máximo ${max} trabajadores por vez` });
+    if (!ids.every(id => Number.isInteger(id) && id > 0)) return res.status(400).json({ error: 'Hay trabajadores no válidos' });
+    return next();
+};
+router.post('/periodos/vacaciones-masivas/revisar', auth, checkPermission('asistencia.vacaciones_masivas'), validateBody(asistenciaSchemas.revisarVacacionesMasivas, { strip: true }), idsValidos(1000), async (req, res, next) => {
+    try {
+        res.json({ data: await vacacionesMasivasService.revisar(req.body) });
+    } catch (err) { next(err); }
+});
+router.post('/periodos/vacaciones-masivas', auth, checkPermission('asistencia.vacaciones_masivas'), validateBody(asistenciaSchemas.crearVacacionesMasivas, { strip: true }), idsValidos(50), async (req, res, next) => {
+    try {
+        res.status(201).json({ data: await vacacionesMasivasService.crear(req.body, req.user.id, req) });
     } catch (err) { next(err); }
 });
 

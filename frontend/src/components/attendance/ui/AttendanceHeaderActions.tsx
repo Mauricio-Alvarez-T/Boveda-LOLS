@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Save, MoreHorizontal, FileDown, CalendarRange, CopyPlus, Plus, Building2, Check, Eraser, CircleCheck, Lock } from 'lucide-react';
+import { Save, MoreHorizontal, FileDown, CalendarRange, CopyPlus, Plus, Building2, Check, Eraser, CircleCheck, Lock, TreePalm } from 'lucide-react';
 import { Button } from '../../ui/Button';
 import { MarcaEstado, type EstadoMarca } from '../../ui/MarcaEstado';
 import type { EstadoBotonGuardar } from '../listaGuardada';
@@ -55,6 +55,8 @@ interface AttendanceHeaderActionsProps {
     reportYear: string;
     setReportMonth: (val: string) => void;
     setReportYear: (val: string) => void;
+    /** Abre «Vacaciones masivas» (mig 175: RR.HH.). */
+    onVacaciones?: () => void;
 }
 
 /**
@@ -93,6 +95,7 @@ export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = (
     reportYear,
     setReportMonth,
     setReportYear,
+    onVacaciones,
 }) => {
     const isSaveDisabled = saving || loading || !hasWorkers || !hasPermission('asistencia.guardar') || isFeriado || isWeekend;
     const isRepeatDisabled = repeating || saving || loading || !hasWorkers || !hasPermission('asistencia.guardar') || isFeriado || isWeekend || !repetirDiaAnterior;
@@ -151,7 +154,7 @@ export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = (
                     <select
                         value={selectedEmpresaId || ""}
                         onChange={(e) => setSelectedEmpresaId(e.target.value ? parseInt(e.target.value) : null)}
-                        className="h-9 bg-transparent text-caption font-black uppercase text-muted-foreground/80 px-3 pr-8 min-w-[140px] appearance-none cursor-pointer outline-none focus:text-brand-primary"
+                        className="h-9 bg-transparent text-caption font-black uppercase text-muted-foreground/80 px-3 pr-8 min-w-[140px] max-w-[180px] 2xl:max-w-none truncate appearance-none cursor-pointer outline-none focus:text-brand-primary"
                         style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")`, backgroundPosition: 'right 10px center', backgroundRepeat: 'no-repeat' }}
                     >
                         <option value="">Todas las Empresas</option>
@@ -227,6 +230,22 @@ export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = (
                     </Button>
                 </RequirePermission>
 
+                {onVacaciones && (
+                    <RequirePermission permiso="asistencia.vacaciones_masivas">
+                        <Button
+                            onClick={onVacaciones}
+                            variant="glass"
+                            disabled={loading || !hasWorkers}
+                            title="Vacaciones: ponerlas a varios trabajadores a la vez"
+                            aria-label="Vacaciones a varios trabajadores"
+                            className="hidden lg:flex h-9 w-9 2xl:w-auto p-0 2xl:px-3 items-center justify-center gap-1.5 rounded-xl bg-card border border-border text-muted-foreground shadow-sm hover:text-brand-primary"
+                        >
+                            <TreePalm className="h-4 w-4 shrink-0" />
+                            <span className="hidden 2xl:inline text-sm font-semibold">Vacaciones</span>
+                        </Button>
+                    </RequirePermission>
+                )}
+
                 {/* Overflow menu — visible at md only (below lg) */}
                 <DesktopOverflowMenu
                     handleShareWhatsApp={handleShareWhatsApp}
@@ -241,6 +260,7 @@ export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = (
                     selectedEmpresaId={selectedEmpresaId}
                     setSelectedEmpresaId={setSelectedEmpresaId}
                     availableEmpresas={availableEmpresas}
+                    onVacaciones={hasWorkers && !loading ? onVacaciones : undefined}
                 />
 
                 {/* En el computador lleva texto: al lado está la goma (roja) y no deben confundirse. */}
@@ -299,12 +319,13 @@ interface DesktopOverflowMenuProps {
     selectedEmpresaId: number | null;
     setSelectedEmpresaId: (val: number | null) => void;
     availableEmpresas: { id: number; nombre: string }[];
+    onVacaciones?: () => void;
 }
 
 const DesktopOverflowMenu: React.FC<DesktopOverflowMenuProps> = ({
     handleShareWhatsApp, handleExportExcel, toggleFeriado,
     repetirDiaAnterior, hasPermission, isFeriado, isRepeatDisabled, repeating, isGlobal = false,
-    selectedEmpresaId, setSelectedEmpresaId, availableEmpresas
+    selectedEmpresaId, setSelectedEmpresaId, availableEmpresas, onVacaciones
 }) => {
     const [open, setOpen] = useState(false);
     // Menú `absolute` dentro de un `relative`: no necesita colocación, solo cerrarse al tocar fuera.
@@ -382,6 +403,16 @@ const DesktopOverflowMenu: React.FC<DesktopOverflowMenuProps> = ({
                         >
                             <CalendarRange className={cn("h-4 w-4", isFeriado ? "text-destructive" : "text-muted-foreground")} />
                             {isFeriado ? 'Quitar Feriado' : 'Marcar Feriado'}
+                        </button>
+                    )}
+                    {onVacaciones && hasPermission('asistencia.vacaciones_masivas') && (
+                        // eslint-disable-next-line no-restricted-syntax -- fila de menú dropdown (left-align icono+texto); Button centra y rompe el patrón de menú
+                        <button
+                            onClick={() => { onVacaciones(); setOpen(false); }}
+                            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-brand-dark hover:bg-background transition-colors"
+                        >
+                            <TreePalm className="h-4 w-4 text-muted-foreground" />
+                            Vacaciones a varios
                         </button>
                     )}
                 </div>

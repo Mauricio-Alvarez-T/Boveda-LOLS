@@ -296,6 +296,8 @@ const activityLogger = async (req, res, next) => {
 
             // Excluir rutas bulk de asistencias (se loguean manualmente desde el servicio)
             if (req.originalUrl.includes('/asistencias/bulk')) return;
+            // Vacaciones masivas (mig 175): `crearPeriodo` ya deja una línea por trabajador, con su nombre.
+            if (/^\/api\/asistencias\/periodos\/vacaciones-masivas(\/|$)/.test(req.originalUrl.split('?')[0])) return;
 
             // Facturas: el PUT de edición y el de anular se loguean manualmente desde
             // el service (diff con estado previo + resumen legible); el log genérico

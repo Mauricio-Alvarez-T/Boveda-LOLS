@@ -37,6 +37,17 @@ const crearPeriodo = {
     observacion: { type: 'string', maxLength: 1000 },
 };
 
+// POST /periodos/vacaciones-masivas(/revisar) — el mismo período V a varios trabajadores (mig 175).
+const revisarVacacionesMasivas = {
+    trabajador_ids: { required: true, type: 'array', minLength: 1 },
+    fecha_inicio: { required: true, type: 'string', format: 'date' },
+    fecha_fin: { required: true, type: 'string', format: 'date' },
+};
+const crearVacacionesMasivas = {
+    ...revisarVacacionesMasivas,
+    observacion: { type: 'string', maxLength: 1000 },
+};
+
 // POST /traslado-obra
 const trasladoObra = {
     trabajador_id: { required: true, type: 'integer', min: 1 },
@@ -56,4 +67,4 @@ const borrarDia = {
     obra_id: { type: 'integer', min: 1 },
 };
 
-module.exports = { bulk, crearPeriodo, trasladoObra, borrarDia };
+module.exports = { bulk, crearPeriodo, revisarVacacionesMasivas, crearVacacionesMasivas, trasladoObra, borrarDia };
