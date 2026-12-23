@@ -1,0 +1,1 @@
+import{j as s}from"./vendor-movimiento-D6IDHkJ2.js";import{d as e}from"./index-CP33WGj0.js";const n=({children:r,permiso:o})=>{const{hasPermission:t}=e();return t(o)?s.jsx(s.Fragment,{children:r}):null};export{n as R};
