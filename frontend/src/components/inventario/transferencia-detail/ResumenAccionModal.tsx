@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { toast } from 'sonner';
 import { CheckCircle2, PackageOpen, AlertTriangle } from 'lucide-react';
+import { AVISO_SOLICITUD } from '../../../utils/avisos';
 import { Modal } from '../../ui/Modal';
 import { Button } from '../../ui/Button';
 import WhatsAppIcon from '../../ui/WhatsAppIcon';
@@ -47,6 +49,13 @@ const COPY: Record<ResumenAccionTipo, { title: string; subtitle: string }> = {
  * (misma fuente que el ícono siempre-visible de TransferenciaDetail).
  */
 const ResumenAccionModal: React.FC<Props> = ({ isOpen, onClose, t, tipo }) => {
+    // En el celular el aviso verde («Transferencia aprobada») caía encima de «Cerrar» y «Enviar por WhatsApp»: el resumen
+    // ya dice lo mismo, así que se quita (2026-12-23). Por id: los errores y los demás avisos siguen.
+    const visible = isOpen && t !== null;
+    useEffect(() => {
+        if (visible && window.matchMedia('(max-width: 767.98px)').matches) toast.dismiss(AVISO_SOLICITUD);
+    }, [visible]);
+
     if (!t) return null;
 
     const cfg = estadoConfig[t.estado] || estadoConfig.pendiente;
