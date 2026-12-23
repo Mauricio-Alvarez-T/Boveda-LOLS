@@ -151,7 +151,7 @@ GIT_TERMINAL_PROMPT=0 sh -c 'test -d /home/lolscl/deploy-staging/.git || git clo
 - **Cuando el clone exista, BORRA este cron one-shot** (ya cumplió su función).
 
 ### C.2 Confirmar el docroot ANTES del primer deploy
-El deploy hace `rsync --delete` sobre el docroot del frontend → confirma cuál es:
+El deploy espeja el build en (y borra lo que sobra de) el docroot del frontend → confirma cuál es:
 **cPanel → Domains** (o Subdomains) → `test.boveda.lols.cl` → **Document Root**. Si NO es
 `~/public_html/test.boveda.lols.cl`, avísalo: hay que ajustar `FRONT_DEST` en el script (en el repo) y
 volver a publicar `deploy-staging`.
@@ -218,7 +218,7 @@ tail -n 40 ~/deploy-staging.log
 | Sitio carga viejo pese a `deploy OK` | Caché del navegador, o assets stale | Hard-refresh (Ctrl+Shift+R). Comparar hash del bundle (§6). |
 | `Permission denied` al escribir docroot | Permisos del docroot | Confirmar que `~/public_html/test.boveda.lols.cl` pertenece a `lolscl`. |
 | Cron no corre nunca (log vacío/inexistente) | Cron no guardado | Confirmar que el job aparece en "Current Cron Jobs". |
-| **El login falla / `POST /api/...` da 404 HTML tras un deploy** | La carpeta **`api/` del docroot** (mount de Passenger del backend) **fue borrada** por el `rsync --delete` | Recrear `…/test.boveda.lols.cl/api/.htaccess` con el bloque Passenger (ver §7bis) y reiniciar. Asegurar que el `.sh` excluye `api/` (ya lo hace) y usar el cron self-healing de §4.1. |
+| **El login falla / `POST /api/...` da 404 HTML tras un deploy** | La carpeta **`api/` del docroot** (mount de Passenger del backend) **fue borrada** por el deploy o a mano | Recrear `…/test.boveda.lols.cl/api/.htaccess` con el bloque Passenger (ver §7bis) y reiniciar. Asegurar que el `.sh` excluye `api/` (ya lo hace) y usar el cron self-healing de §4.1. |
 | **El primer deploy tras editar el `.sh` se comporta como la versión vieja** | **Carrera de auto-modificación:** el script se `git reset` a sí mismo a mitad de ejecución; bash ya tenía bufferizada la versión anterior | Usar el cron **self-healing** de §4.1 (pre-carga el `.sh` antes de ejecutarlo). Si usas la versión simple: tras editar el `.sh`, corre el deploy DOS veces (el 2º ya usa la versión nueva) y restaura manualmente cualquier daño del 1º. |
 | El log repite `sin cambios` pero el sitio quedó a medias (front nuevo, backend/esquema viejos) | **Ventana absorbente** (arreglada 2026-09-16): se comparaba HEAD con origin, y a HEAD lo mueve el `git reset --hard` ANTES de los rsync/migraciones/restart → una pasada muerta a mitad dejaba a todos los ticks siguientes diciendo "sin cambios" para siempre | Ya lo cubre el **testigo** `~/deploy-staging/.deploy-ultimo-ok` (se escribe al FINAL): el tick siguiente rehace la pasada entera. Mirar `deploy-status.txt`; para forzar un redeploy, borrar el testigo con File Manager. |
 | `otra pasada en curso (lock global) — salto este tick`, varios ticks seguidos | Una pasada larga sigue viva (el `npm ci` del heal-deps o `migrate.js` pueden tardar hasta 10 min cada uno) y tiene tomado `~/deploy-staging/.deploy.lock` | Normal: esperar. El lock se libera solo (`trap EXIT`) y, si quedó huérfano por un SIGKILL o un reinicio del host, el propio script lo suelta a los 60 min. Para desatascar antes: borrar esa carpeta con File Manager. |
@@ -229,7 +229,7 @@ tail -n 40 ~/deploy-staging.log
 
 > **Clave sobre `api/` (staging):** el docroot de staging contiene una carpeta `api/` con un `.htaccess`
 > de Passenger que enruta `test.boveda.lols.cl/api` → el backend Node. El deploy la **excluye** del
-> `rsync --delete` (igual que `.htaccess` y `.well-known/`). **Nunca debe borrarse.**
+> borrado (igual que `.htaccess` y `.well-known/`). **Nunca debe borrarse.**
 
 ---
 
