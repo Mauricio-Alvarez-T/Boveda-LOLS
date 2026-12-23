@@ -501,7 +501,7 @@ Regla jefatura 2026-08-17: los pagos SIEMPRE se calculan base 30 — mes de 31 s
 - **Vacaciones (V) marcan TODOS los días corridos del rango** (solo LM salta los no laborables). El **saldo de
   vacaciones** (mig 164, `rrhh-trabajadores.md` § Saldo de vacaciones) descuenta solo los V de lunes a viernes que
   no son feriado nacional; al asignar un período V el modal muestra cuántos hábiles usa y cuánto le queda.
-- **Vacaciones masivas (mig 175, pedido de Daphne 2026-12-23).** Botón «Vacaciones» en Asistencia (computador y
+- **Vacaciones masivas (mig 175, pedido de Daphne 2026-12-23).** Botón amarillo «Vacaciones» (el color de la V) en Asistencia (computador y
   tablet; en el celular no está), con el permiso propio `asistencia.vacaciones_masivas` (rol «RR.HH»: Paula, Matías y
   Daphne; y el rol 1). `VacacionesMasivasModal`: las mismas fechas para quienes se marquen de la lista en pantalla (la
   obra, o todas); la selección parte vacía. Muestra los hábiles que descuenta, cómo queda el saldo (aviso, no bloquea) y
