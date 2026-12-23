@@ -1,0 +1,1 @@
+import{t as o}from"./vendor-base-BsPmgIDS.js";import{g as u}from"./index-BO1x15k3.js";async function p(a,r,s,t,c){try{return r?await u.put(`${a}/${r.id}`,s):await u.post(a,s),o.success(t[r?0:1]),c?.(),!0}catch(e){return o.error(e.response?.data?.error||t[2]),!1}}export{p as g};
