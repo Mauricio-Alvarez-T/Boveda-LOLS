@@ -57,7 +57,7 @@ El deploy es automático vía GitHub Actions al hacer push a `main` o `develop`.
    min) hace `git pull` saliente y auto-despliega. **Este hosting NO tiene Terminal ni Git VC** → el
    setup es 100% por Cron Jobs + File Manager. **Guía: `docs/PLAYBOOK_PULL_SIDE_CPANEL.md`.** Repo
    PÚBLICO → clon sin token. **⚠️ La carpeta `api/` del docroot de staging es el mount de Passenger del
-   backend — el deploy la excluye del `rsync --delete`; NUNCA borrarla** (si se borra → login 404 →
+   backend — el deploy no la toca (`publicar_front`); NUNCA borrarla** (si se borra → login 404 →
    restaurar con playbook §7bis). El cron usa la variante **self-healing** (pre-carga el `.sh` antes de
    correr) para evitar la carrera de auto-modificación del script.
 3. **Prod (`main`) = PULL-SIDE cron-only (2026-06-16)**, igual que staging (el ban cPHulk también
