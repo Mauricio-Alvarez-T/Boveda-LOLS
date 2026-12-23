@@ -65,7 +65,7 @@ El deploy es automático vía GitHub Actions al hacer push a `main` o `develop`.
    un **cron en cPanel** (cada 5 min) hace `git pull` y despliega a docroot `~/public_html/boveda.lols.cl`
    + backend `~/boveda`. Script: `scripts/cpanel-deploy-prod.sh`. **Setup cPanel: guía en
    `docs/PLAYBOOK_PULL_SIDE_CPANEL.md` §7.** Mismas reglas que staging: NUNCA borrar la carpeta `api/`
-   del docroot (mount de Passenger; excluida del `rsync --delete`); cron self-healing.
+   del docroot (mount de Passenger; `publicar_front` no la toca); cron self-healing.
 4. Verificar runs desde la CLI: `gh run list --workflow deploy-cpanel-staging.yml` (gh ya autenticado).
 
 ### Tests

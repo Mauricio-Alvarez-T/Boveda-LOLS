@@ -482,6 +482,59 @@ cache_index() {
 }
 # --- cache-index:end ---
 
+# --- publicar-front:begin — el sitio nunca queda sin index.html (2026-12-23) ---
+# Antes: rsync o, si el host no lo tiene (probable: no hay SSH para confirmarlo), `find -exec rm -rf` + `cp`. Con ese segundo camino el docroot quedaba VACÍO
+# unos segundos en cada deploy (visto en prod el 23-12: «SPA frontend not found»). Un solo camino, sin rsync:
+#   1. copia lo nuevo, archivo por archivo (temporal + mv = atómico; lo que no cambió ni se toca);
+#   2. cambia index.html cuando todo lo que pide ya está, y version.json al final;
+#   3. recién entonces borra lo que ya no viene en el build.
+# Si muere a mitad, el sitio sigue sirviendo la versión anterior o la nueva, y el tick siguiente la rehace (testigo).
+# NO se tocan (viven en el docroot y no vienen del build): .well-known/ (AutoSSL), api/ (mount de Passenger: borrarlo
+# ROMPE la API), los *-status.txt y todo .htaccess salvo assets/.htaccess, que sí es del build (caché y comprimidos).
+publicar_archivo() {   # $1 origen · $2 destino
+    if [ -f "$2" ] && [ ! -L "$2" ] && cmp -s "$1" "$2"; then return 0; fi
+    local dir tmp
+    dir="$(dirname "$2")"
+    tmp="$dir/.nuevo-deploy.$$"
+    mkdir -p "$dir" || return 1
+    cp -p "$1" "$tmp" || return 1
+    mv -fT "$tmp" "$2" || return 1
+}
+publicar_front() {   # $1 dist · $2 docroot
+    local src="$1" dest="$2" f rel lista
+    # Sin index.html o sin assets el build está roto: no se toca nada (y no se borra el sitio bueno).
+    if [ ! -s "$src/index.html" ] || [ ! -d "$src/assets" ]; then
+        echo "$(date '+%F %T') · publicar-front: $src no trae index.html o assets/ — no toco el sitio"
+        return 1
+    fi
+    # Lista en un archivo y no con `< <(find …)`: si find falla se nota, y no depende de /dev/fd (cron del hosting).
+    lista="$(mktemp)" || return 1
+    find "$src" -type f -print0 > "$lista" || return 1
+    while IFS= read -r -d '' f; do
+        rel="${f#"$src"/}"
+        case "$rel" in
+            index.html|version.json|api/*|.well-known/*) continue ;;
+            assets/.htaccess) ;;
+            .htaccess|*/.htaccess) continue ;;
+        esac
+        publicar_archivo "$f" "$dest/$rel" || return 1
+    done < "$lista"
+    publicar_archivo "$src/index.html" "$dest/index.html" || return 1
+    if [ -f "$src/version.json" ]; then publicar_archivo "$src/version.json" "$dest/version.json" || return 1; fi
+
+    find "$dest" -mindepth 1 \( -path "$dest/api" -o -path "$dest/.well-known" \) -prune -o \
+        \( -type f -o -type l \) ! -name '.htaccess' ! -path "$dest/*-status.txt" -print0 > "$lista" || return 1
+    while IFS= read -r -d '' f; do
+        rel="${f#"$dest"/}"
+        [ -f "$src/$rel" ] || rm -f "$f" || return 1
+    done < "$lista"
+    command rm -f "$lista"
+    # Carpetas que quedaron vacías (nunca las que se conservan).
+    find "$dest" -mindepth 1 -type d -empty ! -path "$dest/api" ! -path "$dest/api/*" \
+        ! -path "$dest/.well-known" ! -path "$dest/.well-known/*" -delete 2>/dev/null || true
+}
+# --- publicar-front:end ---
+
 # 1) Traer lo último de la rama de build
 git fetch origin "$BRANCH" --quiet
 REMOTE="$(git rev-parse "origin/$BRANCH")"
@@ -518,30 +571,7 @@ git reset --hard "origin/$BRANCH" --quiet
 # 2) Frontend: copiar dist prebuildeado → docroot de prod
 mkdir -p "$FRONT_DEST"
 estado_deploy "EN CURSO" "$REMOTE"
-if command -v rsync >/dev/null 2>&1; then
-    # --delete espeja dist, PERO preserva lo que NO es del build y vive en el docroot:
-    #   .well-known/ → AutoSSL/Let's Encrypt
-    #   .htaccess    → routing del SPA (y Passenger en prod). Salvo assets/.htaccess, que SÍ viene
-    #                  del build (caché y comprimidos de /assets, 2026-10-21): su --include va ANTES
-    #                  del --exclude porque rsync usa la primera regla que calza.
-    #   api/        → mount de Passenger del backend (boveda.lols.cl/api) — borrarlo ROMPE la API
-    #   migrate-status.txt → estado del último auto-migrate (lo escribe el bloque de arriba)
-    #   avisos-status.txt  → la última ronda de avisos programados (run_avisos_programados)
-    #   deploy-status.txt  → qué build está desplegado (estado_deploy) — se escribe ANTES de
-    #                        este rsync, así que sin el exclude el --delete lo borraría
-    rsync_deploy -a --delete \
-        --exclude '.well-known/' \
-        --include '/assets/.htaccess' \
-        --exclude '.htaccess' \
-        --exclude 'migrate-status.txt' \
-        --exclude 'deploy-status.txt' \
-        --exclude 'avisos-status.txt' \
-        --exclude 'api/' \
-        "$REPO_DIR/frontend/dist/" "$FRONT_DEST/"
-else
-    find "$FRONT_DEST" -mindepth 1 -maxdepth 1 ! -name '.well-known' ! -name '.htaccess' ! -name 'migrate-status.txt' ! -name 'deploy-status.txt' ! -name 'avisos-status.txt' ! -name 'api' -exec rm -rf {} +
-    cp -a "$REPO_DIR/frontend/dist/." "$FRONT_DEST/"
-fi
+publicar_front "$REPO_DIR/frontend/dist" "$FRONT_DEST"
 
 cache_index || echo "$(date '+%F %T') · cache-index: falló (rc=$?) — no fatal"
 

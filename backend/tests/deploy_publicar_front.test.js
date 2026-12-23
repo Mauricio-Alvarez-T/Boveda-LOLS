@@ -8,12 +8,13 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const guion = path.join(__dirname, '../../scripts/cpanel-deploy-staging.sh');
 const gitBash = 'C:/Program Files/Git/bin/bash.exe';
 const bash = process.platform === 'win32' ? (fs.existsSync(gitBash) ? gitBash : null) : 'bash';
 const caso = bash ? test : test.skip;
 
-const bloque = fs.readFileSync(guion, 'utf8').match(/# --- publicar-front:begin[\s\S]*?# --- publicar-front:end ---/)[0];
+const leeGuion = entorno => fs.readFileSync(path.join(__dirname, `../../scripts/cpanel-deploy-${entorno}.sh`), 'utf8');
+const bloqueDe = entorno => leeGuion(entorno).match(/# --- publicar-front:begin[\s\S]*?# --- publicar-front:end ---/)[0];
+const bloque = bloqueDe('prod');
 
 let raiz, dist, sitio;
 const escribe = (base, archivos) => Object.entries(archivos).forEach(([rel, texto]) => {
@@ -46,6 +47,14 @@ beforeEach(() => {
 afterEach(() => fs.rmSync(raiz, { recursive: true, force: true }));
 
 describe('publicar_front (deploy pull-side)', () => {
+    test('producción y test publican con la misma función, y ninguno vacía el sitio', () => {
+        expect(bloqueDe('staging')).toBe(bloque);
+        for (const guion of ['prod', 'staging'].map(leeGuion)) {
+            expect(guion).toContain('\npublicar_front "$REPO_DIR/frontend/dist" "$FRONT_DEST"\n');
+            expect(guion).not.toMatch(/find "\$FRONT_DEST".*rm -rf/);
+        }
+    });
+
     caso('deja el build nuevo, borra lo viejo y conserva lo que no es del build', () => {
         expect(publica()).toEqual({ rc: 0, salida: '' });
         expect([lee('index.html'), lee('version.json'), lee('assets/index-nuevo.js'), lee('assets/.htaccess'), lee('tutoriales/un video.mp4')])
