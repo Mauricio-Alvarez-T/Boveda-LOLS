@@ -1,5 +1,5 @@
-import React, { useState, useCallback, useEffect } from 'react';
-import { Plus, ArrowLeftRight, AlertTriangle, Search, X, Filter } from 'lucide-react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { Plus, ArrowLeft, ArrowLeftRight, AlertTriangle, Search, X, Filter } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '../../utils/cn';
 import api from '../../services/api';
@@ -129,6 +129,20 @@ const TransferenciasPanel: React.FC<Props> = ({ obras, hasPermission, initialSta
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // Lo que la lista tiene filtrado: el mismo al entrar y al refrescarla tras una acción.
+    const filtrosLista = {
+        estado: statusFilter === 'todas' ? undefined : statusFilter,
+        fecha_desde: fechaDesde || undefined,
+        fecha_hasta: fechaHasta || undefined,
+        solicitante_id: solicitanteId || undefined,
+    };
+    // El histórico pide lo suyo: subir este número le dice que vuelva a pedir su página, sin moverla.
+    const [versionHistorico, setVersionHistorico] = useState(0);
+    const refrescarLista = async () => {
+        if (isHistoricoMode) setVersionHistorico(v => v + 1);
+        else await trfHook.fetchAll(filtrosLista, { silencioso: true });
+    };
+
     // Fetch list when filter changes
     useEffect(() => {
         // El modo histórico fetchea lo suyo; sin este guard mandaríamos ?estado=historico.
@@ -143,12 +157,7 @@ const TransferenciasPanel: React.FC<Props> = ({ obras, hasPermission, initialSta
                 trfHook.setSelected(null);
             }
         } else {
-            trfHook.fetchAll({
-                estado: statusFilter === 'todas' ? undefined : statusFilter,
-                fecha_desde: fechaDesde || undefined,
-                fecha_hasta: fechaHasta || undefined,
-                solicitante_id: solicitanteId || undefined,
-            });
+            trfHook.fetchAll(filtrosLista);
             // Clear discrepancia selection when leaving
             if (trfHook.selectedDiscrepancia) trfHook.setSelectedDiscrepancia(null);
         }
@@ -161,19 +170,20 @@ const TransferenciasPanel: React.FC<Props> = ({ obras, hasPermission, initialSta
         await trfHook.fetchById(id);
     }, [trfHook.fetchById]);
 
-    // Abrir el detalle desde la tabla del histórico: vuelve al master-detail con la
-    // TRF seleccionada. NO usa handleStatusChange (ese limpia la selección); el
-    // auto-select no la pisa porque selectedId ya viene seteado.
-    const handleOpenFromHistorico = useCallback(async (id: number) => {
-        setStatusFilter('todas');
-        setSelectedId(id);
-        await trfHook.fetchById(id);
-    }, [trfHook.fetchById]);
+    // Cerrar la solicitud deja la lista donde estaba (jefatura 2026-12-23): sin esta marca, en el computador la
+    // auto-selección abría la primera de la lista. Cambiar de filtro la borra.
+    const cerradaAMano = useRef(false);
+    const handleCerrar = () => {
+        cerradaAMano.current = true;
+        setSelectedId(null);
+        trfHook.setSelected(null);
+    };
 
     // Cambiar de filtro limpia la selección abierta: en móvil el detalle oculta la
     // lista (detailPaneActive), así que sin esto los chips "no hacían nada". En
     // desktop el effect de auto-selección vuelve a elegir el primero del nuevo filtro.
     const handleStatusChange = useCallback((v: string) => {
+        cerradaAMano.current = false;
         setSelectedId(null);
         trfHook.setSelected(null);
         trfHook.setSelectedDiscrepancia(null);
@@ -190,17 +200,17 @@ const TransferenciasPanel: React.FC<Props> = ({ obras, hasPermission, initialSta
     // Auto-selección del primer movimiento en desktop (como Vehículos), para que el
     // panel de detalle no quede vacío al entrar. Respeta initialSelectedId y discrepancias.
     useEffect(() => {
-        if (selectedId || isDiscrepanciasMode || isHistoricoMode || trfHook.transferencias.length === 0) return;
+        if (cerradaAMano.current || selectedId || isDiscrepanciasMode || isHistoricoMode || trfHook.transferencias.length === 0) return;
         if (typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches) {
             handleSelect(trfHook.transferencias[0].id);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [trfHook.transferencias, selectedId, isDiscrepanciasMode, isHistoricoMode]);
 
-    const refreshAll = useCallback(async () => {
-        await trfHook.fetchAll({ estado: statusFilter === 'todas' ? undefined : statusFilter });
+    const refreshAll = async () => {
+        await refrescarLista();
         if (selectedId) await trfHook.fetchById(selectedId);
-    }, [statusFilter, selectedId, trfHook.fetchAll, trfHook.fetchById]);
+    };
 
     const handleAprobar = useCallback(async (data: any) => {
         setActionLoading(true);
@@ -254,20 +264,19 @@ const TransferenciasPanel: React.FC<Props> = ({ obras, hasPermission, initialSta
     // Orden importa: primero la lista nueva, después soltar la selección. Al revés, la
     // auto-selección de escritorio re-abría la borrada (seguía 1.ª en la lista vieja) →
     // GET /transferencias/:id de una que ya no existe (reporte Soporte 30-oct).
-    const handleEliminar = useCallback(async () => {
+    const handleEliminar = async () => {
         const ok = await trfHook.eliminar(selectedId!);
         if (ok) {
-            await trfHook.fetchAll({ estado: statusFilter === 'todas' ? undefined : statusFilter });
-            setSelectedId(null);
-            trfHook.setSelected(null);
+            await refrescarLista();
+            handleCerrar();
         }
         return ok;
-    }, [selectedId, statusFilter, trfHook]);
+    };
 
     // Handler ÚNICO de creación: el wizard infiere el tipo (inferMovimiento) y nos
     // pasa el `resuelto` tipado; acá despachamos a la función correcta del hook.
     // Reemplaza los 7 handlers específicos del alta vieja (Fase 4).
-    const handleCrearMovimiento = useCallback(async (resuelto: MovimientoResuelto) => {
+    const handleCrearMovimiento = async (resuelto: MovimientoResuelto) => {
         let result: { id: number; codigo: string } | null = null;
         switch (resuelto.kind) {
             case 'crear': result = await trfHook.crear(resuelto.data); break;
@@ -279,7 +288,7 @@ const TransferenciasPanel: React.FC<Props> = ({ obras, hasPermission, initialSta
             case 'ordenGerencia': result = await trfHook.ordenGerencia(resuelto.data); break;
         }
         if (result) {
-            await trfHook.fetchAll({ estado: statusFilter === 'todas' ? undefined : statusFilter });
+            await refrescarLista();
             // Aterriza en el detalle del recién creado (UX: notificar sin buscar el código).
             setSelectedId(result.id);
             await trfHook.fetchById(result.id);
@@ -290,7 +299,7 @@ const TransferenciasPanel: React.FC<Props> = ({ obras, hasPermission, initialSta
             }
         }
         return result;
-    }, [trfHook, statusFilter]);
+    };
 
     const handleRechazarRecepcion = useCallback(async (motivo: string) => {
         setActionLoading(true);
@@ -360,6 +369,28 @@ const TransferenciasPanel: React.FC<Props> = ({ obras, hasPermission, initialSta
         ? !!trfHook.selectedDiscrepancia
         : !!selectedId;
 
+    // El detalle es el mismo al lado de la lista y encima del histórico.
+    const detalle = trfHook.selected && (
+        <TransferenciaDetail
+            transferencia={trfHook.selected}
+            obras={obras}
+            actionLoading={actionLoading}
+            hasPermission={hasPermission}
+            userId={user?.id || 0}
+            onBack={handleCerrar}
+            onFetchStock={trfHook.fetchStockPorItems}
+            onAprobar={handleAprobar}
+            onCrearFaltante={trfHook.crearFaltante}
+            onRecibir={handleRecibir}
+            onUploadFotoRecepcion={trfHook.uploadFotoRecepcion}
+            onFetchRecepciones={trfHook.fetchRecepciones}
+            onRechazar={handleRechazar}
+            onRechazarRecepcion={handleRechazarRecepcion}
+            onCancelar={handleCancelar}
+            onEliminar={handleEliminar}
+        />
+    );
+
     return (
         <div className="flex flex-col flex-1 min-h-0">
 
@@ -400,11 +431,33 @@ const TransferenciasPanel: React.FC<Props> = ({ obras, hasPermission, initialSta
             {isHistoricoMode ? (
                 /* HISTÓRICO: tabla paginada full-width; reemplaza el master-detail
                    (mismo patrón de swap que el modo Diferencias). */
-                <TransferenciasHistorico
-                    canVerTodas={canVerTodas}
-                    solicitantes={solicitantes}
-                    onOpenDetail={handleOpenFromHistorico}
-                />
+                // La solicitud se abre ENCIMA y la tabla sigue montada debajo: al volver están su página, sus filtros
+                // y su altura (jefatura 2026-12-23). `invisible` (no `hidden`):
+                // tapada no recibe clics ni teclado, y conserva su altura.
+                <div className="relative flex flex-1 min-h-0">
+                    <div className={cn("flex flex-col flex-1 min-w-0 min-h-0", selectedId !== null && "invisible")}>
+                        <TransferenciasHistorico
+                            canVerTodas={canVerTodas}
+                            solicitantes={solicitantes}
+                            onOpenDetail={handleSelect}
+                            abiertaId={selectedId}
+                            version={versionHistorico}
+                        />
+                    </div>
+                    {selectedId !== null && (
+                        <div className="absolute inset-0 z-20 flex flex-col bg-card border border-border rounded-3xl shadow-sm overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200 motion-reduce:animate-none">
+                            {/* En el celular el detalle ya trae su propio «Volver». */}
+                            <div className={cn("shrink-0 px-4 py-2 border-b border-border", trfHook.selected?.id === selectedId && "hidden md:block")}>
+                                <Button variant="ghost" size="sm" onClick={handleCerrar} leftIcon={<ArrowLeft className="h-4 w-4" />}>
+                                    Volver a la lista
+                                </Button>
+                            </div>
+                            {trfHook.selected?.id === selectedId ? detalle : trfHook.loading ? <SiluetaDetalleSolicitud /> : (
+                                <p className="flex-1 flex items-center justify-center text-sm text-muted-foreground">No se pudo abrir la solicitud.</p>
+                            )}
+                        </div>
+                    )}
+                </div>
             ) : (
             <div className="flex flex-1 min-h-0 bg-card border border-border rounded-3xl shadow-sm overflow-hidden">
                 {/* LEFT: Lista (crece) — siempre visible en desktop, oculta en mobile cuando hay detalle */}
@@ -429,7 +482,7 @@ const TransferenciasPanel: React.FC<Props> = ({ obras, hasPermission, initialSta
                     ) : (
                         <TransferenciasList
                             transferencias={trfHook.transferencias}
-                            loading={trfHook.loading}
+                            loading={trfHook.loadingLista}
                             selectedId={selectedId}
                             onSelect={handleSelect}
                             searchQuery={searchQuery}
@@ -474,25 +527,8 @@ const TransferenciasPanel: React.FC<Props> = ({ obras, hasPermission, initialSta
                                 <p className="text-xs text-muted-foreground/60 mt-1">para ver los ítems afectados</p>
                             </div>
                         )
-                    ) : trfHook.selected ? (
-                        <TransferenciaDetail
-                            transferencia={trfHook.selected}
-                            obras={obras}
-                            actionLoading={actionLoading}
-                            hasPermission={hasPermission}
-                            userId={user?.id || 0}
-                            onBack={() => { setSelectedId(null); trfHook.setSelected(null); }}
-                            onFetchStock={trfHook.fetchStockPorItems}
-                            onAprobar={handleAprobar}
-                            onCrearFaltante={trfHook.crearFaltante}
-                            onRecibir={handleRecibir}
-                            onUploadFotoRecepcion={trfHook.uploadFotoRecepcion}
-                            onFetchRecepciones={trfHook.fetchRecepciones}
-                            onRechazar={handleRechazar}
-                            onRechazarRecepcion={handleRechazarRecepcion}
-                            onCancelar={handleCancelar}
-                            onEliminar={handleEliminar}
-                        />
+                    ) : selectedId !== null && trfHook.selected ? (
+                        detalle
                     ) : trfHook.loading ? (
                         // Llega la lista o la solicitud abierta: su silueta, no «Selecciona una transferencia».
                         <SiluetaDetalleSolicitud />

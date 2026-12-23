@@ -191,12 +191,15 @@ export function useTransferencias() {
     const [transferencias, setTransferencias] = useState<Transferencia[]>([]);
     const [selected, setSelected] = useState<Transferencia | null>(null);
     const [loading, setLoading] = useState(false);
+    // Solo la LISTA: abrir una solicitud (fetchById) no la cambia por su silueta, que la devolvía al principio.
+    const [loadingLista, setLoadingLista] = useState(false);
     const [total, setTotal] = useState(0);
     const [discrepancias, setDiscrepancias] = useState<TransferenciaConDiscrepancias[]>([]);
     const [selectedDiscrepancia, setSelectedDiscrepancia] = useState<TransferenciaConDiscrepancias | null>(null);
 
-    const fetchAll = useCallback(async (query: Record<string, any> = {}) => {
-        setLoading(true);
+    /** `silencioso`: refresca sin silueta y, si falla, deja la lista que había (tras una acción, para no perder el lugar). */
+    const fetchAll = useCallback(async (query: Record<string, any> = {}, { silencioso = false } = {}) => {
+        if (!silencioso) { setLoading(true); setLoadingLista(true); }
         try {
             const params = new URLSearchParams();
             Object.entries(query).forEach(([k, v]) => { if (v != null) params.set(k, String(v)); });
@@ -204,9 +207,9 @@ export function useTransferencias() {
             setTransferencias(res.data.data);
             setTotal(res.data.total);
         } catch {
-            setTransferencias([]);
+            if (!silencioso) setTransferencias([]);
         } finally {
-            setLoading(false);
+            if (!silencioso) { setLoading(false); setLoadingLista(false); }
         }
     }, []);
 
@@ -636,7 +639,7 @@ export function useTransferencias() {
     }, []);
 
     return {
-        transferencias, selected, loading, total,
+        transferencias, selected, loading, loadingLista, total,
         discrepancias, selectedDiscrepancia, setSelectedDiscrepancia,
         fetchAll, fetchById, crear, solicitudMateriales, pushDirecto, intraBodega, devolucion,
         intraObra, ordenGerencia,
