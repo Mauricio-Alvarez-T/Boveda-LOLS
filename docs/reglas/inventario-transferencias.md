@@ -151,7 +151,12 @@ Implementación: `backend/src/services/transferencia.service.js`.
 - Contexto: la lista master solo trae la primera página (default `limit=20` de
   `normalizePagination`); su footer "Mostrando X de N" enlaza al histórico.
 - Filtros del histórico: estado (los 7), fecha desde/hasta, solicitante (solo `ver_todas`),
-  código con debounce 300ms. Click en fila → vuelve al master-detail con la TRF abierta.
+  código con debounce 300ms.
+- **Abrir y cerrar una solicitud no mueve la lista (jefatura 2026-12-23).** En el histórico se abre ENCIMA, con «Volver
+  a la lista»: la tabla sigue montada debajo con su página, filtros y altura, y la fila queda marcada. Antes pasaba a
+  «Todas» y se perdía el lugar. En las demás listas sigue al lado: abrir una no recarga la lista (`loadingLista`), y al
+  cerrarla no se abre sola la primera (solo al entrar o al cambiar de filtro). Tras una acción (aprobar, recibir,
+  eliminar…) se refresca la misma página, con los mismos filtros y sin silueta.
 
 ## Inicio por perfil (`GET /api/transferencias/inicio/perfil`, 2026-10-22)
 

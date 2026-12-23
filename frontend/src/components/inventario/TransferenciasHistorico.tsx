@@ -43,9 +43,13 @@ interface Props {
     canVerTodas: boolean;
     solicitantes: { id: number; nombre: string }[];
     onOpenDetail: (id: number) => void;
+    /** La solicitud abierta encima; al cerrarla, su fila queda marcada para saber por dónde se iba. */
+    abiertaId: number | null;
+    /** Sube cuando una acción cambió algo: se vuelve a pedir la misma página, sin silueta ni mover la tabla. */
+    version: number;
 }
 
-const TransferenciasHistorico: React.FC<Props> = ({ canVerTodas, solicitantes, onOpenDetail }) => {
+const TransferenciasHistorico: React.FC<Props> = ({ canVerTodas, solicitantes, onOpenDetail, abiertaId, version }) => {
     // Estado y fetch 100% locales: usar useTransferencias clobbearía la lista master.
     const [rows, setRows] = useState<Transferencia[]>([]);
     const [total, setTotal] = useState(0);
@@ -72,8 +76,8 @@ const TransferenciasHistorico: React.FC<Props> = ({ canVerTodas, solicitantes, o
         };
     }, [q]);
 
-    const cargar = useCallback(async (p: number) => {
-        setLoading(true);
+    const cargar = useCallback(async (p: number, silencioso = false) => {
+        if (!silencioso) setLoading(true);
         setError(null);
         try {
             const params = new URLSearchParams();
@@ -89,6 +93,7 @@ const TransferenciasHistorico: React.FC<Props> = ({ canVerTodas, solicitantes, o
             setRows(res.data.data);
             setTotal(res.data.total);
         } catch {
+            if (silencioso) return; // queda lo que había
             setRows([]);
             setTotal(0);
             setError('No se pudo cargar el histórico. Intenta nuevamente.');
@@ -103,6 +108,14 @@ const TransferenciasHistorico: React.FC<Props> = ({ canVerTodas, solicitantes, o
         cargar(1);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [estado, desde, hasta, solicitanteId, debouncedQ]);
+
+    useEffect(() => {
+        if (version > 0) cargar(page, true);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- solo cuando el panel avisa un cambio
+    }, [version]);
+
+    const [ultimaId, setUltimaId] = useState<number | null>(abiertaId);
+    if (abiertaId !== null && abiertaId !== ultimaId) setUltimaId(abiertaId);
 
     const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
     const irPagina = (p: number) => {
@@ -211,7 +224,7 @@ const TransferenciasHistorico: React.FC<Props> = ({ canVerTodas, solicitantes, o
                                     <tr
                                         key={t.id}
                                         onClick={() => onOpenDetail(t.id)}
-                                        className="border-b border-border cursor-pointer hover:bg-muted transition-colors"
+                                        className={cn('border-b border-border cursor-pointer transition-colors', t.id === ultimaId ? 'bg-brand-primary/[0.06]' : 'hover:bg-muted')}
                                         title="Ver detalle"
                                     >
                                         <td className="px-3 py-2 font-bold text-brand-dark whitespace-nowrap">{t.codigo}</td>
