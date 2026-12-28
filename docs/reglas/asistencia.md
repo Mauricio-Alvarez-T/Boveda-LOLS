@@ -22,8 +22,8 @@ Cada estado tiene 2 flags con semántica DISTINTA:
 | DF | Defunción | ✗ | ✓ | Legal pagada (mig 065) |
 | MT | Matrimonio | ✗ | ✓ | Legal pagada (mig 065) |
 
-- En el WhatsApp diario sale en una línea cada código con al menos un registro, sin ceros; ninguno queda fuera, para que
-  la suma cuadre con el Total (2026-11-18: el AL —accidente laboral— no salía porque el conteo era una lista cerrada)
+- En el WhatsApp diario salen en una línea A/F/JI/TO/V/LM siempre (aunque estén en 0) y cualquier otro código si tiene
+  registros; ninguno queda fuera, para que la suma cuadre con el Total (2026-11-18: el AL —accidente laboral— no salía porque el conteo era una lista cerrada)
   (`frontend/src/components/attendance/mensajeAsistenciaDiaria.ts`).
 
 ## Registro diario
@@ -502,9 +502,9 @@ Regla jefatura 2026-08-17: los pagos SIEMPRE se calculan base 30 — mes de 31 s
 - Texto: `components/attendance/mensajeAsistenciaDiaria.ts` (función pura, con test); lo arma y envía
   `useAttendanceExport.ts → handleShareWhatsApp`. Permiso `asistencia.enviar_whatsapp`. Emojis permitidos en WhatsApp
   (NO en UI de la app — ahí lucide).
-- **Mensaje corto** (2026-12-28, en prueba en staging): obra y fecha, totales en una línea, **solo quienes faltaron** con el
-  rango de su ausencia, aviso de faltas reiteradas y el enlace del Excel al final. Los cargos de los presentes ya no van:
-  están en el Excel.
+- **Mensaje corto** (2026-12-28, en prueba en staging): obra y fecha, totales por estado en una línea, ausencias
+  con nombre y rango, aviso de faltas reiteradas, **cuántos asistieron por cargo** (de más a menos; Operaciones y Personal
+  rotativo aparte si hay) y el enlace del Excel al final. Se probó sin los cargos y se pidió que volvieran: no quitarlos.
 - **Enlace corto y tarjeta** (mig 176): `POST /asistencias/enlace-reporte` (`asistencia.ver`) crea `/api/r/<código>` de 10
   letras al azar que **vence en 24 horas**; en la tabla `enlaces_reporte` queda solo el SHA-256 del código. Se abre sin
   sesión, igual que el enlace largo, y **nunca lleva Horas Extra**. La página trae las etiquetas `og:` con que WhatsApp arma
