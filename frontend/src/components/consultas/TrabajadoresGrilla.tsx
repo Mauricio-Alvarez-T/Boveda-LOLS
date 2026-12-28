@@ -9,11 +9,13 @@
  */
 import React from 'react';
 import { useAparecer } from '../../hooks/useAparecer';
-import { Mail, FileDown, FileText, UserPen, UserMinus, UserCheck, Eraser, Search, X, Building2, CalendarPlus, AlertTriangle } from 'lucide-react';
+import { Mail, FileDown, FileText, UserPen, UserMinus, UserCheck, Eraser, Search, X, Building2, CalendarPlus, AlertTriangle, GraduationCap } from 'lucide-react';
 
 import type { TrabajadorAvanzado } from '../../hooks/consultas/useConsultasData';
 import type { Trabajador } from '../../types/entities';
 import { cn } from '../../utils/cn';
+import { esCargoPracticante } from '../../utils/fechaNacimiento';
+import { etiquetaBaja } from '../workers/desvinculacionSchema';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
@@ -122,9 +124,12 @@ const TrabajadoresGrillaImpl: React.FC<Props> = ({
                 disabled={!hasPermission('trabajadores.editar')}
                 onClick={() => onEditar(w)} icon={<UserPen className="h-4 w-4" />} />
             {w.activo ? (
-                <AccionFila tono="danger" aria-label="Desvincular trabajador" title="Desvincular"
+                // Practicante: la misma ventana, como «Fin de práctica» (sin causal ni finiquito).
+                <AccionFila tono="danger" {...(esCargoPracticante(w.cargo_nombre)
+                    ? { 'aria-label': 'Fin de práctica', title: 'Fin de práctica', icon: <GraduationCap className="h-4 w-4" /> }
+                    : { 'aria-label': 'Desvincular trabajador', title: 'Desvincular', icon: <UserMinus className="h-4 w-4" /> })}
                     disabled={!hasPermission('trabajadores.eliminar')}
-                    onClick={() => onDesvincular(w)} icon={<UserMinus className="h-4 w-4" />} />
+                    onClick={() => onDesvincular(w)} />
             ) : (<>
                 <AccionFila aria-label="Reingresar trabajador" title="Reingresar (nuevo período laboral)"
                     disabled={!hasPermission('trabajadores.reactivar')}
@@ -137,13 +142,16 @@ const TrabajadoresGrillaImpl: React.FC<Props> = ({
         </div>
     );
 
-    const estado = (w: TrabajadorAvanzado) => (
-        <>
-            {!w.activo && <Chip tone="danger" label="Desvinculado" />}
+    const estado = (w: TrabajadorAvanzado) => {
+        const practicante = esCargoPracticante(w.cargo_nombre);
+        return (<>
+            {/* Practicantes en azul (idea RR.HH. 2026-12-28), con su nombre: el color solo no basta. */}
+            {practicante && w.activo && <Chip tone="info" icon={<GraduationCap className="h-3 w-3" />} label="Practicante" />}
+            {!w.activo && <Chip tone={practicante ? 'neutral' : 'danger'} icon={practicante && <GraduationCap className="h-3 w-3" />} label={etiquetaBaja(practicante)} />}
             {!!w.no_recontratar && <Chip tone="danger" icon={<AlertTriangle className="h-3 w-3" />} label="No recontratar" />}
             {!!w.es_prueba && <Chip tone="warning" label="Prueba" />}
-        </>
-    );
+        </>);
+    };
 
     return (
         <div className="flex-1 min-h-0 min-w-0 flex flex-col bg-card border border-border rounded-3xl shadow-[var(--shadow-md)] overflow-hidden relative">
@@ -307,7 +315,9 @@ const TrabajadoresGrillaImpl: React.FC<Props> = ({
                                         <td>
                                             <div className="flex items-center gap-3 min-w-0">
                                                 <span className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-section font-bold',
-                                                    w.activo ? 'bg-brand-primary/10 text-brand-primary' : 'bg-muted text-muted-foreground')}>{iniciales(w)}</span>
+                                                    !w.activo ? 'bg-muted text-muted-foreground'
+                                                        : esCargoPracticante(w.cargo_nombre) ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'
+                                                        : 'bg-brand-primary/10 text-brand-primary')}>{iniciales(w)}</span>
                                                 <div className="min-w-0">
                                                     <p className={cn('text-ui font-bold leading-tight truncate group-hover:text-brand-primary transition-colors', w.activo ? 'text-brand-dark' : 'text-muted-foreground')}>
                                                         {w.apellido_paterno} {w.apellido_materno} {w.nombres}

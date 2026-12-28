@@ -5,21 +5,23 @@
  * El padre lo monta solo si el trabajador está inactivo y el usuario tiene trabajadores.ver.
  */
 import React from 'react';
-import { AlertTriangle, FileCheck2, UserX } from 'lucide-react';
+import { AlertTriangle, FileCheck2, GraduationCap, UserX } from 'lucide-react';
 import { fmtFecha } from '../../utils/format';
-import type { UltimaDesvinculacion } from './desvinculacionSchema';
+import { CAUSAL_FIN_PRACTICA, type UltimaDesvinculacion } from './desvinculacionSchema';
 
 export const DesvinculacionInfo: React.FC<{ ultima: UltimaDesvinculacion }> = ({ ultima }) => (
     <div className="rounded-xl border border-border bg-background px-3 py-2">
         <p className="flex items-center gap-1 text-micro font-bold uppercase tracking-wide text-muted-foreground">
-            <UserX className="h-3 w-3 text-destructive" /> Desvinculación
+            {ultima.causal_codigo === CAUSAL_FIN_PRACTICA
+                ? <><GraduationCap className="h-3 w-3 text-info" /> Término</>
+                : <><UserX className="h-3 w-3 text-destructive" /> Desvinculación</>}
         </p>
         <p className="mt-0.5 text-sm font-bold text-brand-dark">
             {ultima.causal_nombre || ultima.causal_codigo || 'Sin causal registrada'}
         </p>
         {/* Mig 152: con qué empresa tenía contrato al salir (el Art. 159 N°4 cuenta por empleador). */}
         {ultima.empresa_nombre && (
-            <p className="text-xs font-medium text-brand-dark">Contrato con {ultima.empresa_nombre}</p>
+            <p className="text-xs font-medium text-brand-dark">{ultima.causal_codigo === CAUSAL_FIN_PRACTICA ? 'Práctica en' : 'Contrato con'} {ultima.empresa_nombre}</p>
         )}
         <p className="text-xs text-muted-foreground">
             {ultima.fecha ? fmtFecha(ultima.fecha) : '—'}

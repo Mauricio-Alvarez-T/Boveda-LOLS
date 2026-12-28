@@ -323,9 +323,10 @@ class FiscalizacionService {
         // "Finiquito pendiente": desvinculado sin finiquito emitido. El tipo FINIQUITO sí tiene
         // `codigo` (lo siembra la mig 110), a diferencia de los obligatorios de legado.
         // Reingreso (mig 152): solo cuenta un finiquito del período ACTUAL (subido desde su ingreso);
-        // el del período anterior ya no tapa el que falta.
+        // el del período anterior ya no tapa el que falta. Un practicante no lleva finiquito: nunca está
+        // pendiente (misma regla por nombre que utils/fechaNacimiento.esCargoPracticante).
         if (filters.finiquito === 'pendiente') {
-            query += ` AND t.activo = 0 AND NOT EXISTS (
+            query += ` AND t.activo = 0 AND (c.nombre IS NULL OR c.nombre NOT LIKE '%practicante%') AND NOT EXISTS (
                 SELECT 1 FROM documentos d
                 JOIN tipos_documento td2 ON td2.id = d.tipo_documento_id
                 WHERE d.trabajador_id = t.id AND d.activo = TRUE AND td2.codigo = 'FINIQUITO'

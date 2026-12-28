@@ -603,6 +603,14 @@ describe('FINIQUITO (plan Gestiones B5)', () => {
         expect(fs.writeFileSync).not.toHaveBeenCalled();
     });
 
+    test('409 ES_PRACTICANTE: el fin de práctica no lleva finiquito, aunque la baja sea vieja y con causal legal', async () => {
+        db.query.mockResolvedValueOnce([[{ ...TRAB_BAJA, cargo_nombre: 'PRACTICANTES' }]]).mockResolvedValueOnce([[DESV]]);
+        const res = await post({ haberes: HABERES });
+        expect(res.status).toBe(409);
+        expect(res.body.code).toBe('ES_PRACTICANTE');
+        expect(fs.writeFileSync).not.toHaveBeenCalled();
+    });
+
     test('409 DATOS_FALTANTES sin fila abierta; 409 MIGRACION_PENDIENTE (no "desvincula primero") si la mig 112 no corrió', async () => {
         db.query.mockResolvedValueOnce([[TRAB_BAJA]]).mockResolvedValueOnce([[]]);
         let res = await post({ haberes: HABERES });
