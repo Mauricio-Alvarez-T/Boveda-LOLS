@@ -21,7 +21,8 @@
  *                 publicaciones) que no sea de un QA reciente. Exige SANEO_STAGING=1.
  *    --sembrar    además siembra el set ficticio (empresas, obras, cargos, trabajadores,
  *                 asistencia y documentos con su archivo marcador) y las 3 obras de ejemplo de
- *                 Presupuestos (Obra demo 1, 2 y 3, saneoCostos.service), una sola vez.
+ *                 Presupuestos (Obra demo 1, 2 y 3, saneoCostos.service), una sola vez, y una lista de
+ *                 actividades sugeridas cerrada con ausentes (saneoActividades.service).
  *    --auto       modo desatendido para el cron de deploy: sin foráneos (ni nada del Sitio web fuera de la
  *                 gracia) termina en silencio (rc 0).
  *    --gracia=N   horas de gracia sobre created_at (default 48).
@@ -40,6 +41,7 @@ const saneo = require('../src/services/saneoStaging.service');
 const siembra = require('../src/services/saneoSiembra.service');
 const archivos = require('../src/services/saneoArchivos.service');
 const costosDemo = require('../src/services/saneoCostos.service');
+const actividadesDemo = require('../src/services/saneoActividades.service');
 
 const args = process.argv.slice(2);
 const tiene = f => args.includes(f);
@@ -91,12 +93,15 @@ async function main() {
     // Si en modo desatendido lo ÚNICO pendiente son las obras de ejemplo de Presupuestos, se
     // siembran solas: sin purga ni siembra general (esa vuelve a insertar las obras demo).
     const soloCostos = AUTO && !det.total && !haySiembraPendiente && hayCostosPendientes;
+    // Lista de actividades sugeridas de ejemplo: igual, si es lo único pendiente no hay purga ni siembra general.
+    const hayActividadPendiente = SEMBRAR && await actividadesDemo.pendiente(db);
+    const soloActividad = AUTO && !det.total && !haySiembraPendiente && hayActividadPendiente;
     // Sitio web (mig 147): lo copiado de producción que estaba dentro de la gracia en una pasada se limpia en otra,
     // aunque ya no haya foráneos. Si es lo ÚNICO pendiente, se limpia solo eso (sin purga ni siembra).
     const haySitioPendiente = (await saneo.pendienteSitioWeb(db, { graciaHoras: GRACIA })) > 0;
     const soloSitio = AUTO && !det.total && !haySiembraPendiente && !hayCostosPendientes && haySitioPendiente;
 
-    if (AUTO && !det.total && !haySiembraPendiente && !hayCostosPendientes && !haySitioPendiente) {
+    if (AUTO && !det.total && !haySiembraPendiente && !hayCostosPendientes && !haySitioPendiente && !hayActividadPendiente) {
         log.ok(`Sin datos foráneos (${det.ficticios} trabajadores ficticios). Nada que hacer.`);
         console.log(`RESUMEN · OK · 0 foráneos · ${det.ficticios} ficticios`);
         return;
@@ -128,8 +133,8 @@ async function main() {
     // ── Purga ──
     let purgados = 0;
     let sembrados = 0;
-    if (soloCostos || soloSitio) {
-        await limpiarSitio();
+    if (soloCostos || soloSitio || soloActividad) {
+        if (!soloActividad || haySitioPendiente) await limpiarSitio();
     } else {
         if (det.total) {
             const { borrados, rutas } = await saneo.purgar(db, { ids: det.ids });
@@ -174,6 +179,16 @@ async function main() {
         demo = [c.obras ? `${c.obras} obras demo de Presupuestos` : '', c.cobros ? `${c.cobros} cobros demo` : '',
             c.gastos_mes ? `${c.gastos_mes} gastos mes a mes demo` : ''].filter(Boolean).join(' · ');
         log.ok(`Presupuestos de ejemplo: ${resumir(c)}`);
+    }
+
+    // ── Lista de actividades sugeridas de ejemplo (después de la siembra: necesita a los trabajadores) ──
+    if (SEMBRAR) {
+        const a = await actividadesDemo.sembrar(db);
+        if (a) {
+            const texto = `lista demo de actividades #${a.id} en ${a.obra} (${a.asistieron}/${a.total})`;
+            demo = [demo, texto].filter(Boolean).join(' · ');
+            log.ok(`Sembrada ${texto}`);
+        }
     }
 
     const final = await saneo.detectar(db, { graciaHoras: GRACIA });
