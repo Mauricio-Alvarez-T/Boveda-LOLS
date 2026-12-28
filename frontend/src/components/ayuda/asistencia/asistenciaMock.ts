@@ -120,9 +120,9 @@ export function installAsistenciaMock(api: AxiosInstance, opts: AsistenciaMockOp
         accion('export-excel');
         return [200, 'demo-excel'];
     });
-    mock.onGet(/\/asistencias\/public-report-token/).reply(() => {
+    mock.onPost(/\/asistencias\/enlace-reporte/).reply(() => {
         accion('whatsapp');
-        return [200, { data: { token: 'demo' } }];
+        return [201, { data: { codigo: 'demo' } }];
     });
 
     return mock;
