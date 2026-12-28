@@ -2,6 +2,7 @@ const router = require('express').Router();
 const auth = require('../middleware/auth');
 const { checkPermission } = require('../middleware/rbac');
 const asistenciaService = require('../services/asistencia.service');
+const enlaceReporteService = require('../services/enlaceReporte.service');
 const vacacionesMasivasService = require('../services/vacacionesMasivas.service');
 const logger = require('../utils/logger-structured');
 const validateBody = require('../middleware/validateBody');
@@ -25,7 +26,15 @@ router.get('/public-report-token', auth, checkPermission('asistencia.ver'), asyn
     } catch (err) { next(err); }
 });
 
-// Descarga pública de Excel (URL corta)
+// Enlace corto para el WhatsApp diario (mig 176): se abre en /api/r/<código>
+router.post('/enlace-reporte', auth, checkPermission('asistencia.ver'), validateBody(asistenciaSchemas.enlaceReporte, { strip: true }), async (req, res, next) => {
+    try {
+        const codigo = await enlaceReporteService.crear(req.body);
+        res.status(201).json({ data: { codigo } });
+    } catch (err) { next(err); }
+});
+
+// Descarga pública de Excel con token firmado (respaldo del enlace corto y mensajes ya enviados)
 router.get('/d/:token', async (req, res, next) => {
     try {
         const { token } = req.params;

@@ -296,6 +296,8 @@ const activityLogger = async (req, res, next) => {
 
             // Excluir rutas bulk de asistencias (se loguean manualmente desde el servicio)
             if (req.originalUrl.includes('/asistencias/bulk')) return;
+            // Enlace corto del WhatsApp diario (mig 176): no cambia datos del negocio.
+            if (req.originalUrl.split('?')[0] === '/api/asistencias/enlace-reporte') return;
             // Vacaciones masivas (mig 175): `crearPeriodo` ya deja una línea por trabajador, con su nombre.
             if (/^\/api\/asistencias\/periodos\/vacaciones-masivas(\/|$)/.test(req.originalUrl.split('?')[0])) return;
 
