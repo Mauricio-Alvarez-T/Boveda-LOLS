@@ -12,6 +12,7 @@ const db = require('../config/db');
 const documentoService = require('./documento.service');
 const cargoSueldoService = require('./cargoSueldo.service');
 const desvinculacionService = require('./desvinculacion.service');
+const { esCargoPracticante } = require('../utils/fechaNacimiento');
 const documentosLotesService = require('./documentosLotes.service');
 const g = require('./docGenerador.service');
 const { getPlantilla, KIT_INGRESO, EMITIBLES, DE_LA_BAJA, PERMISO_CARTAS_AVISO } = require('../plantillas/documentos');
@@ -221,6 +222,10 @@ const documentosLaboralesService = {
         if (codigo === 'FINIQUITO') {
             if (cargado.trabajador.activo) {
                 throw httpError('El trabajador está activo: el finiquito se emite después de desvincularlo (Gestiones → Desvincular).', 409, { code: 'TRABAJADOR_ACTIVO' });
+            }
+            // Un practicante termina con «Fin de práctica»: sin contrato de trabajo no hay finiquito.
+            if (esCargoPracticante(cargado.trabajador.cargo_nombre)) {
+                throw httpError('Es practicante: el fin de práctica no lleva finiquito. Si tenía contrato de trabajo, corrige su cargo en la ficha.', 409, { code: 'ES_PRACTICANTE' });
             }
         } else if (codigo !== 'CARTA_AVISO' && !cargado.trabajador.activo) {
             throw httpError('El trabajador está desvinculado: no se emiten documentos de ingreso ni amonestaciones.', 409);

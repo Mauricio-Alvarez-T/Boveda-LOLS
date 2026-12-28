@@ -576,6 +576,23 @@ de `/:id`. Errores con el patrón del repo: `throw Object.assign(new Error(msg),
   `desvinculacionSchema.ts` (+ test). Logs: `trabajador_desvinculado` / `trabajador_reactivado` sin `detalle`.
 - Pendiente (§10.4 del plan): qué hacer con asistencias registradas después de la fecha de baja.
 
+### Practicantes: «Fin de práctica» (idea de RR.HH., 2026-12-28 — sin migración)
+
+Un practicante termina su práctica: no se le desvincula ni lleva finiquito. **Practicante = el nombre del cargo dice
+«practicante»** (`esCargoPracticante`, la misma regla de la edad mínima; en prod «PRACTICANTES»).
+- **Ventana**: el botón de la fila y `DesvincularModal` pasan a «Fin de práctica»: fecha de término, observación
+  opcional y «No recontratar». Sin causal, y al terminar no ofrece finiquito ni carta de aviso.
+- **Backend**: misma ruta y permiso (`PUT /:id/desvincular`, `trabajadores.eliminar`) con la causal `FIN_PRACTICA`
+  (`solo_practicante`: no sale en el catálogo que se elige). Cargo y causal deben calzar: otra causal a un practicante,
+  o `FIN_PRACTICA` a otro cargo → 400 `CAUSAL_NO_CALZA`. Historial, reingreso y reportes funcionan como con cualquier baja.
+- **Sin finiquito**: la ficha no muestra el botón, `emitir` responde 409 `ES_PRACTICANTE` y el atajo «Finiquito
+  pendiente» no los cuenta. Vale también para practicantes dados de baja antes de esta regla. Manda el cargo de la
+  ficha: si la persona sí tenía contrato, se corrige su cargo y el finiquito vuelve a estar disponible.
+- **Color en la lista**: activo = iniciales y etiqueta «Practicante» en azul (`info`); terminado = «Práctica terminada»
+  en gris, en vez del rojo «Desvinculado».
+- La carta de aviso de la ficha (solo con su permiso) no cambió.
+- Staging: `saneoPracticantes.service` siembra dos practicantes ficticios para probarlo.
+
 ### Desvinculación registrada por error (sin botón — mig 162, 2026-11-27)
 
 Marcos 2026-11-27: «No quiero crear ningún botón nuevo, ya que esto nunca pasa». **No se reingresa** (abriría un
@@ -1029,6 +1046,7 @@ ingreso (B2); B5 agrega el CTA tras aprobar (ver § Solicitudes → Después de 
   de haberes con **total en cifras y en letras**, cierre en **dos** ejemplares, declaración jurada **Ley
   21.389** (retención judicial) y firmas empleador / trabajador (sin huella ni "recibí copia"). Texto legal =
   DATO reemplazable. Registrada en `EMITIBLES` (nunca en `KIT_INGRESO`).
+- **Nunca a un practicante** (409 `ES_PRACTICANTE`; ver § Practicantes: «Fin de práctica»).
 - **Solo a desvinculados con baja vigente**: es el ÚNICO documento que exige `activo = 0`
   (`emitir()` ramifica el guard: activo → 409 `TRABAJADOR_ACTIVO`; el kit y la amonestación siguen
   rechazando al desvinculado). `ctx.desvinculacion` sale de `desvinculacionService.desvinculacionAbierta`

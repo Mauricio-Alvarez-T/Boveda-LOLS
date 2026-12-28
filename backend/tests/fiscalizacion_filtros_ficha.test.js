@@ -192,6 +192,11 @@ describe('finiquito pendiente', () => {
         expect(params).toEqual([5]);
     });
 
+    test('un practicante no está pendiente de finiquito; sin cargo sí puede estarlo', async () => {
+        const { sql } = await correr({ finiquito: 'pendiente' });
+        expect(sql).toContain("(c.nombre IS NULL OR c.nombre NOT LIKE '%practicante%')");
+    });
+
     test('otro valor no filtra', async () => {
         const { sql } = await correr({ finiquito: 'emitido' });
         expect(sql).not.toContain('FINIQUITO');

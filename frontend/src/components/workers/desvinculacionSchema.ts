@@ -43,6 +43,19 @@ export interface UltimaDesvinculacion {
     detalle?: string | null;
 }
 
+/** Única baja de un cargo de practicante (backend: causalesDesvinculacion.js). No viene en el catálogo. */
+export const CAUSAL_FIN_PRACTICA = 'FIN_PRACTICA';
+
+/** Valores iniciales del modal: al practicante no se le pregunta causal, ya va puesta. */
+export function valoresIniciales(practicante: boolean, hoy: Date = new Date()): DesvincularFormData {
+    return { fecha_desvinculacion: hoyYmd(hoy), causal_codigo: practicante ? CAUSAL_FIN_PRACTICA : '', detalle: '', no_recontratar: false };
+}
+
+/** Etiqueta de quien ya no trabaja: a un practicante no se le «desvincula», termina su práctica. */
+export function etiquetaBaja(practicante: boolean): string {
+    return practicante ? 'Práctica terminada' : 'Desvinculado';
+}
+
 export const desvincularSchema = z.object({
     fecha_desvinculacion: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Indica la fecha de desvinculación'),
     causal_codigo: z.string().min(1, 'Selecciona la causal'),
