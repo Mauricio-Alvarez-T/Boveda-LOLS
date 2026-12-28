@@ -1340,8 +1340,9 @@ QA sin datos que mirar. Lo sembrado va con `es_prueba = 0`.
    `datos-status.txt` lo dice (`· 3 obras demo de Presupuestos`). Desde la mig 123 se les agrega
    **superficie y cobros** una vez por obra (`· N cobros demo`), también a las que ya existían. Desde la mig 124, 3 meses de gastos con las categorías detalladas (`· N gastos mes a mes demo`).
    Y una **lista de actividades sugeridas** ya cerrada, con tres ausentes, en la semana del 21-12-2026
-   (`saneoActividades.service.js`) para probar «Enviar asistencia»: una sola vez, mientras ninguna obra demo
-   tenga una lista cerrada esa semana (`· lista demo de actividades #id en {obra} (asistieron/total)`).
+   (`saneoActividades.service.js`) para probar «Enviar asistencia»: se siembra mientras
+   ninguna obra tenga esa semana una lista cerrada con ausentes. `datos-status.txt` dice siempre dónde está
+   (`· lista demo de actividades #id en {obra} (asistieron/total)`) o por qué no se pudo sembrar.
 
 ### Las tres guardas
 

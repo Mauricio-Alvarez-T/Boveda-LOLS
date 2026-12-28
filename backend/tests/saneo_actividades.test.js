@@ -43,16 +43,32 @@ describe('saneoActividades', () => {
         expect(db.conn.commit).toHaveBeenCalled();
     });
 
-    test('si ya hay una lista cerrada esa semana no hace nada', async () => {
-        const db = crearDb({ listas: [{ obra_id: 1, estado: 'realizada' }], trabajadores: gente(10, 2) });
+    test('si ya hay una lista cerrada con ausentes no hace nada y dice cuál es', async () => {
+        const lista = { id: 5, obra_id: 1, obra_nombre: 'Obra Demo Sur', estado: 'realizada', total: '9', asistieron: '7', faltaron: '2' };
+        const db = crearDb({ listas: [lista], trabajadores: gente(10, 2) });
         expect(await demo.pendiente(db)).toBe(false);
         expect(await demo.sembrar(db)).toBeNull();
         expect(db.getConnection).not.toHaveBeenCalled();
+        expect(await demo.describir(db)).toBe('lista demo de actividades #5 en Obra Demo Sur (7/9)');
+    });
+
+    test('una lista cerrada sin ausentes no sirve de ejemplo: siembra en otra obra', async () => {
+        const db = crearDb({
+            listas: [{ id: 5, obra_id: 1, estado: 'realizada', total: 3, asistieron: 3, faltaron: 0 }],
+            trabajadores: [...gente(10, 1), ...gente(6, 2)],
+        });
+        expect(await demo.sembrar(db)).toMatchObject({ obra: 'Obra 2', total: 6 });
+    });
+
+    test('el aviso público no nombra obras ajenas al sembrado y dice si falta gente', async () => {
+        const lista = { id: 5, obra_id: 1, obra_nombre: 'Otra', estado: 'realizada', total: 9, asistieron: 7, faltaron: 2 };
+        expect(await demo.describir(crearDb({ listas: [lista] }))).toBe('lista demo de actividades #5 (7/9)');
+        expect(await demo.describir(crearDb({ trabajadores: gente(3) }))).toMatch(/máx\. 3 trabajadores/);
     });
 
     test('no usa una obra que ya tiene lista abierta ni trabajadores fuera del bloque ficticio', async () => {
         const db = crearDb({
-            listas: [{ obra_id: 1, estado: 'citada' }],
+            listas: [{ id: 5, obra_id: 1, estado: 'citada', faltaron: 0 }],
             trabajadores: [...gente(10, 1), ...gente(10, 2, () => '12.345.678-5')],
         });
         expect(await demo.pendiente(db)).toBe(false);
