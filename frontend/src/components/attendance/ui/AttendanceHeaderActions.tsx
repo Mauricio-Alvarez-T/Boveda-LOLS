@@ -194,7 +194,6 @@ export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = (
                     </Button>
                 </RequirePermission>
 
-                {/* Amarillo a pedido de Daphne (2026-12-23): el color del estado V en la lista. */}
                 {onVacaciones && (
                     <RequirePermission permiso="asistencia.vacaciones_masivas">
                         <Button
@@ -203,7 +202,7 @@ export const AttendanceHeaderActions: React.FC<AttendanceHeaderActionsProps> = (
                             disabled={loading || !hasWorkers}
                             title="Vacaciones: ponerlas a varios trabajadores a la vez"
                             aria-label="Vacaciones a varios trabajadores"
-                            className="hidden lg:flex h-9 w-9 2xl:w-auto p-0 2xl:px-3 items-center justify-center gap-1.5 rounded-xl bg-yellow-300 border border-yellow-400 text-black shadow-sm hover:bg-yellow-400"
+                            className="hidden lg:flex h-9 w-9 2xl:w-auto p-0 2xl:px-3 items-center justify-center gap-1.5 rounded-xl bg-card border border-border text-muted-foreground shadow-sm hover:text-brand-primary"
                         >
                             <TreePalm className="h-4 w-4 shrink-0" />
                             <span className="hidden 2xl:inline text-sm font-semibold">Vacaciones</span>
@@ -376,7 +375,7 @@ const DesktopOverflowMenu: React.FC<DesktopOverflowMenuProps> = ({
                             onClick={() => { onVacaciones(); setOpen(false); }}
                             className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-brand-dark hover:bg-background transition-colors"
                         >
-                            <TreePalm className="h-4 w-4 text-yellow-600 dark:text-yellow-300" />
+                            <TreePalm className="h-4 w-4 text-muted-foreground" />
                             Vacaciones a varios
                         </button>
                     )}
