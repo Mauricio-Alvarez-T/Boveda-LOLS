@@ -73,6 +73,7 @@ describe('GET /api/trabajadores/catalogos/causales-desvinculacion', () => {
         expect(codigos).toContain('INASISTENCIA');
         expect(codigos).toContain('VENCIMIENTO_PLAZO');
         expect(codigos).not.toContain('LEGADO');
+        expect(codigos).not.toContain('FIN_PRACTICA');   // la pone el modal del practicante, no se elige
         const inas = res.body.data.find(c => c.codigo === 'INASISTENCIA');
         expect(inas).toMatchObject({ articulo: '160', sugiere_no_recontratar: true, requiere_detalle: true });
         expect(inas.articulo_texto).toMatch(/Artículo 160/);
@@ -159,6 +160,31 @@ describe('PUT /api/trabajadores/:id/desvincular', () => {
         expect(res.status).toBe(200);
         expect(res.body.data.no_recontratar).toBe(false);
         expect(conn.query.mock.calls[2][1][2]).toBe(0);
+    });
+
+    test('practicante: FIN_PRACTICA sin detalle → 200, queda en el historial y sin marca', async () => {
+        conn.query.mockResolvedValueOnce([[{ ...TRAB_ACTIVO, cargo_nombre: 'PRACTICANTES' }]])
+            .mockResolvedValueOnce([{ insertId: 60 }]).mockResolvedValueOnce([{ affectedRows: 1 }]).mockResolvedValueOnce([[{ n: 0 }]]);
+        const res = await request(app).put('/api/trabajadores/7/desvincular').set('Authorization', `Bearer ${tokenEliminar}`)
+            .send({ fecha_desvinculacion: HOY, causal_codigo: 'FIN_PRACTICA', no_recontratar: false });
+        expect(res.status).toBe(200);
+        expect(res.body.data).toMatchObject({ causal: { codigo: 'FIN_PRACTICA', nombre: 'Fin de práctica', articulo_texto: null }, no_recontratar: false });
+        expect(conn.query.mock.calls[2][1]).toEqual([HOY, 'FIN_PRACTICA', 0, 7]);
+        expect(conn.commit).toHaveBeenCalled();
+    });
+
+    test('la causal calza con el cargo: ni despido a un practicante, ni fin de práctica a otro cargo → 400 sin escribir', async () => {
+        for (const [cargo_nombre, causal_codigo, msg] of [['PRACTICANTES', 'RENUNCIA', /Es practicante/], ['Jornal', 'FIN_PRACTICA', /solo para trabajadores con cargo de practicante/], [null, 'FIN_PRACTICA', /solo para/]]) {
+            conn = makeConn();
+            db.getConnection.mockResolvedValue(conn);
+            conn.query.mockResolvedValueOnce([[{ ...TRAB_ACTIVO, cargo_nombre }]]);
+            const res = await request(app).put('/api/trabajadores/7/desvincular').set('Authorization', `Bearer ${tokenEliminar}`)
+                .send({ fecha_desvinculacion: HOY, causal_codigo });
+            expect(res.status).toBe(400);
+            expect(res.body.error).toMatch(msg);
+            expect(conn.query).toHaveBeenCalledTimes(1);
+            expect(conn.rollback).toHaveBeenCalled();
+        }
     });
 
     test('400 fecha anterior al ingreso → rollback, sin INSERT', async () => {

@@ -3,12 +3,12 @@
  * Solo FORMA; el negocio (fecha ≥ ingreso, detalle obligatorio según causal, estado) vive en
  * services/desvinculacion.service.js.
  */
-const { codigosSeleccionables } = require('../config/causalesDesvinculacion');
+const { codigosRegistrables } = require('../config/causalesDesvinculacion');
 
 // PUT /:id/desvincular
 const desvincular = {
     fecha_desvinculacion: { required: true, type: 'string', format: 'date' },
-    causal_codigo: { required: true, type: 'string', in: codigosSeleccionables() },
+    causal_codigo: { required: true, type: 'string', in: codigosRegistrables() },
     detalle: { type: 'string', maxLength: 2000 },
     no_recontratar: { type: 'boolean' },
 };

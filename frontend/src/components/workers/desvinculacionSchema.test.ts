@@ -1,6 +1,7 @@
 import {
     desvincularSchema, fechaMaxDesvinculacion, hoyYmd, requiereDetalle, opcionesCausales,
     validarDesvinculacion, buildDesvincularPayload, avisoDesvinculacion, detalleDesvinculacion, bajaDesdeResultado,
+    valoresIniciales, etiquetaBaja, CAUSAL_FIN_PRACTICA,
     type CausalDesvinculacion,
 } from './desvinculacionSchema';
 
@@ -23,6 +24,21 @@ describe('fechas', () => {
     it('hoyYmd y fechaMaxDesvinculacion (+30 días, hora local)', () => {
         expect(hoyYmd(HOY)).toBe('2026-09-11');
         expect(fechaMaxDesvinculacion(HOY)).toBe('2026-10-11');
+    });
+});
+
+describe('practicante', () => {
+    it('la causal ya va puesta: el formulario sale válido sin preguntarla y viaja como FIN_PRACTICA', () => {
+        const v = valoresIniciales(true, HOY);
+        expect(desvincularSchema.safeParse(v).success).toBe(true);
+        expect(validarDesvinculacion(v, [], '2026-06-01', HOY)).toBeNull();
+        expect(buildDesvincularPayload(v)).toEqual({ fecha_desvinculacion: '2026-09-11', causal_codigo: CAUSAL_FIN_PRACTICA, detalle: undefined, no_recontratar: false });
+    });
+    it('los demás cargos parten sin causal: hay que elegirla', () => {
+        expect(desvincularSchema.safeParse(valoresIniciales(false, HOY)).success).toBe(false);
+    });
+    it('etiquetaBaja', () => {
+        expect([etiquetaBaja(true), etiquetaBaja(false)]).toEqual(['Práctica terminada', 'Desvinculado']);
     });
 });
 
