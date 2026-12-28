@@ -397,7 +397,12 @@ claves de permiso, archivos) en la migración 116.
   vía `roles.version + 1`).
 - **WhatsApp (lista y asistencia)**: cabecera `*Lista de trabajadores en actividades sugeridas*` +
   `Semana lun dd/mm – vie dd/mm — Obra X`; la actividad de cada rubro va DEBAJO de su grupo
-  (`_Actividad: …_` desde `observaciones_por_cargo`); observación global al final; sin emojis.
+  (`_Actividad: …_` desde `observaciones_por_cargo`; solo en el mensaje de la lista); observación
+  global al final; sin emojis.
+  **El de asistencia nombra solo a quienes NO fueron** (2026-12-28: a los demás se les paga todo
+  y quedaba muy largo): `Asistieron: N/M`, luego «No asistieron» con nombre y observación. Si fueron
+  todos dice «No faltó nadie.». Quien quedó sin marcar (`asistio` NULL) va aparte en «Sin registrar»,
+  nunca como ausente. El detalle de los que sí fueron está en el Excel del informe.
   Builders puros en `frontend/src/components/attendance/actividades/actividadesWhatsApp.ts`
   (+ tests). UI: pestaña "Actividades" en Asistencia (`?tab=actividades&actividadId=`), botones
   "Nueva lista" / "Crear lista" / "Guardar asistencia" (los resalta el tutorial de Ayuda).

@@ -4,6 +4,7 @@
  * - Jefatura 2026-09-21: sin referencia a un día (ni a sábado); cabecera con la SEMANA.
  * - Jefatura 2026-08-17: sin horas; actividad de cada rubro debajo de su grupo;
  *   observación global al final.
+ * - 2026-12-28: el mensaje de asistencia nombra solo a quienes no fueron.
  */
 import { buildListaMessage, buildAsistenciaMessage, TITULO_LISTA } from './actividadesWhatsApp';
 import type { ActividadSugeridaDetalle, ActividadSugeridaTrabajador } from '../../../types/actividadesSugeridas';
@@ -100,24 +101,58 @@ describe('buildAsistenciaMessage', () => {
         expect(msg).not.toMatch(/s[aá]bado/i);
     });
 
-    test('la actividad del rubro va debajo de su header, antes de los nombres', () => {
-        const lines = buildAsistenciaMessage(base()).split('\n');
-        const idx = lines.indexOf('*CERAMISTA*');
-        expect(idx).toBeGreaterThan(-1);
-        expect(lines[idx + 1]).toBe('_Actividad: enchape en fachada poniente_');
-        expect(lines[idx + 2]).toBe('- MORALES TASAYCO VICTOR RAUL');
-    });
-
-    test('la sección No asistieron se mantiene y la observación por trabajador va en cursiva', () => {
+    test('nombra solo a quienes no fueron, con su observación; los que fueron quedan en el conteo', () => {
         const msg = buildAsistenciaMessage(detalle({
+            observaciones_por_cargo: { '3': 'enchape en fachada poniente' },
+            observaciones_globales: 'traer EPP completo',
             trabajadores: [
                 trabajador({ observacion: 'llegó tarde' }),
-                trabajador({ id: 2, trabajador_id: 2, asistio: 0, estado: 'no_asistio', nombres: 'JOSE', apellido_paterno: 'SULLON', apellido_materno: null }),
+                trabajador({
+                    id: 2, trabajador_id: 2, asistio: 0, estado: 'no_asistio', nombres: 'PEDRO',
+                    apellido_paterno: 'PRUEBA', apellido_materno: null, observacion: 'avisó que no venía',
+                }),
             ],
         }));
-        expect(msg).toContain('- MORALES TASAYCO VICTOR RAUL _llegó tarde_');
-        expect(msg).toContain('*No asistieron:* 1');
-        expect(msg).toContain('- SULLON JOSE');
-        expect(msg).toContain('Asistieron: 1/2');
+        expect(msg).toBe([
+            '*Asistencia a actividades sugeridas*',
+            'Obra DOMEYKO — Semana lun 21/09 – vie 25/09',
+            '',
+            'Asistieron: 1/2',
+            '',
+            '*No asistieron:* 1',
+            '- PRUEBA PEDRO _avisó que no venía_',
+            '',
+            'traer EPP completo',
+            '',
+            '_Generado con Bóveda LOLS_',
+        ].join('\n'));
+    });
+
+    test('si asistieron todos dice que no faltó nadie', () => {
+        const msg = buildAsistenciaMessage(base());
+        expect(msg).toContain('Asistieron: 2/2');
+        expect(msg).toContain('No faltó nadie.');
+        expect(msg).not.toContain('No asistieron');
+        expect(msg).not.toContain('\n- ');
+    });
+
+    test('a quien no se le marcó nada va en "Sin registrar", no como ausente', () => {
+        const msg = buildAsistenciaMessage(detalle({
+            trabajadores: [
+                trabajador({}),
+                trabajador({
+                    id: 2, trabajador_id: 2, asistio: null, estado: 'citado', nombres: 'PEDRO',
+                    apellido_paterno: 'PRUEBA', apellido_materno: null,
+                }),
+            ],
+        }));
+        expect(msg).toContain('*Sin registrar:* 1\n- PRUEBA PEDRO');
+        expect(msg).not.toContain('No asistieron');
+        expect(msg).not.toContain('No faltó nadie');
+    });
+
+    test('acepta el flag como boolean', () => {
+        const ausente = trabajador({ asistio: false as unknown as 0 });
+        expect(buildAsistenciaMessage(detalle({ trabajadores: [ausente] }))).toContain('*No asistieron:* 1');
     });
 });
