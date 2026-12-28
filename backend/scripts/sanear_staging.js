@@ -103,7 +103,8 @@ async function main() {
 
     if (AUTO && !det.total && !haySiembraPendiente && !hayCostosPendientes && !haySitioPendiente && !hayActividadPendiente) {
         log.ok(`Sin datos foráneos (${det.ficticios} trabajadores ficticios). Nada que hacer.`);
-        console.log(`RESUMEN · OK · 0 foráneos · ${det.ficticios} ficticios`);
+        const actividad = SEMBRAR ? ` · ${await actividadesDemo.describir(db)}` : '';
+        console.log(`RESUMEN · OK · 0 foráneos · ${det.ficticios} ficticios${actividad}`);
         return;
     }
 
@@ -185,7 +186,7 @@ async function main() {
     if (SEMBRAR) {
         const a = await actividadesDemo.sembrar(db);
         if (a) {
-            const texto = `lista demo de actividades #${a.id} en ${a.obra} (${a.asistieron}/${a.total})`;
+            const texto = actividadesDemo.describirLista(a);
             demo = [demo, texto].filter(Boolean).join(' · ');
             log.ok(`Sembrada ${texto}`);
         }
