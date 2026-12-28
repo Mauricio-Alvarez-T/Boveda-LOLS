@@ -642,7 +642,9 @@ Limitaciones conocidas: la obra elegida arriba (selector) es la que el Super Adm
 navegador, no la del teléfono de esa persona (y cambiarla ahí cambia la propia); las preferencias locales por persona
 (última sección de Gestiones, «Ver como» del Inicio, etc.) se leen del navegador de quien mira. El token de descarga
 pública de asistencia (`GET /asistencias/public-report-token`, 24 h, solo el reporte) se puede emitir también desde
-«ver como»: es una lectura que el Super Administrador ya puede hacer con su cuenta.
+«ver como»: es una lectura que el Super Administrador ya puede hacer con su cuenta. El enlace
+corto del WhatsApp diario (`POST /asistencias/enlace-reporte`, mig 176) escribe una fila, así que «ver como» lo bloquea y el
+mensaje sale con el enlace largo.
 
 ## Middleware y endurecimiento
 

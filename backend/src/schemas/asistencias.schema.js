@@ -67,4 +67,11 @@ const borrarDia = {
     obra_id: { type: 'integer', min: 1 },
 };
 
-module.exports = { bulk, crearPeriodo, revisarVacacionesMasivas, crearVacacionesMasivas, trasladoObra, borrarDia };
+// POST /enlace-reporte — enlace corto del Excel para el WhatsApp diario (mig 176).
+const enlaceReporte = {
+    obra_id: { required: true, type: 'integer', min: 1 },
+    fecha_inicio: { required: true, type: 'string', format: 'date' },
+    fecha_fin: { required: true, type: 'string', format: 'date' },
+};
+
+module.exports = { bulk, crearPeriodo, revisarVacacionesMasivas, crearVacacionesMasivas, trasladoObra, borrarDia, enlaceReporte };
