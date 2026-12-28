@@ -58,7 +58,7 @@ router.get('/:codigo', async (req, res, next) => {
             cabecera: `<meta property="og:type" content="website">
 <meta property="og:site_name" content="Bóveda LOLS">
 <meta property="og:title" content="Descargar Excel de asistencia">
-<meta property="og:description" content="Toca aquí. Vence en 24 horas.">
+<meta property="og:description" content="Vence en 24 horas">
 <meta property="og:url" content="${origen}/api/r/${codigo}">
 <meta property="og:image" content="${origen}/enlace-excel.png">
 <meta property="og:image:type" content="image/png">
