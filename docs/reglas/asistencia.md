@@ -22,9 +22,9 @@ Cada estado tiene 2 flags con semántica DISTINTA:
 | DF | Defunción | ✗ | ✓ | Legal pagada (mig 065) |
 | MT | Matrimonio | ✗ | ✓ | Legal pagada (mig 065) |
 
-- En el WhatsApp diario se muestran fijos A/F/JI/TO/V/LM; AL/FJ/NAC/DF/MT/PSG y cualquier otro código solo si >0
-  (2026-11-18: el AL —accidente laboral— no salía porque el conteo era una lista cerrada; ahora cuenta todo código)
-  (`frontend/src/hooks/attendance/useAttendanceExport.ts`).
+- En el WhatsApp diario sale en una línea cada código con al menos un registro, sin ceros; ninguno queda fuera, para que
+  la suma cuadre con el Total (2026-11-18: el AL —accidente laboral— no salía porque el conteo era una lista cerrada)
+  (`frontend/src/components/attendance/mensajeAsistenciaDiaria.ts`).
 
 ## Registro diario
 
@@ -499,9 +499,17 @@ Regla jefatura 2026-08-17: los pagos SIEMPRE se calculan base 30 — mes de 31 s
 
 ## Reporte WhatsApp diario
 
-- Builder: `useAttendanceExport.ts → handleShareWhatsApp` (texto: totales, desglose por cargo y
-  categoría, AUSENCIAS Y MOVIMIENTOS, aviso faltas reiteradas, saludo). Permiso
-  `asistencia.enviar_whatsapp`. Emojis permitidos en WhatsApp (NO en UI de la app — ahí lucide).
+- Texto: `components/attendance/mensajeAsistenciaDiaria.ts` (función pura, con test); lo arma y envía
+  `useAttendanceExport.ts → handleShareWhatsApp`. Permiso `asistencia.enviar_whatsapp`. Emojis permitidos en WhatsApp
+  (NO en UI de la app — ahí lucide).
+- **Mensaje corto** (2026-12-28, en prueba en staging): obra y fecha, totales en una línea, **solo quienes faltaron** con el
+  rango de su ausencia, aviso de faltas reiteradas y el enlace del Excel al final. Los cargos de los presentes ya no van:
+  están en el Excel.
+- **Enlace corto y tarjeta** (mig 176): `POST /asistencias/enlace-reporte` (`asistencia.ver`) crea `/api/r/<código>` de 10
+  letras al azar que **vence en 24 horas**; en la tabla `enlaces_reporte` queda solo el SHA-256 del código. Se abre sin
+  sesión, igual que el enlace largo, y **nunca lleva Horas Extra**. La página trae las etiquetas `og:` con que WhatsApp arma
+  la tarjeta «Descargar Excel de asistencia»: la ve cualquiera del chat, por eso no nombra la obra ni a trabajadores. Al
+  abrirla la descarga parte sola. Si no se puede crear el enlace corto, va el largo (`/asistencias/d/:token`).
 - **Advertencia si el día no tiene la lista guardada** (Marcos 2026-11-27, caso RIVAS VICUÑA 25-11: la pantalla
   propone «A» a todos y el WhatsApp salió como lista pasada; la campana decía, con razón, que no la pasó). Al tocar
   WhatsApp con una obra elegida, en día hábil, con trabajadores y **sin lista guardada** —misma regla que la campana:
