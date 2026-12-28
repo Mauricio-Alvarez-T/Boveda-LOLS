@@ -6,6 +6,7 @@
  *    PUT genérico {activo, fecha_desvinculacion}, que index.js ya no acepta.
  *  - Causal obligatoria del catálogo cerrado (config/causalesDesvinculacion.js); las del art. 160,
  *    NO_PRESENTACION, RENDIMIENTO y OTRO exigen `detalle`.
+ *  - Practicantes (cargo «practicante»): su única baja es FIN_PRACTICA, y nadie más puede llevarla.
  *  - Fecha: ≥ fecha_ingreso y ≤ hoy + 30 días.
  *  - Historial `trabajador_desvinculaciones`: una fila por baja; reactivar la CIERRA (reactivado_por/en),
  *    nunca la borra. Cada fila cerrada es un PERÍODO LABORAL anterior [fecha_ingreso_periodo,
@@ -26,6 +27,7 @@ const { logManualActivity } = require('../middleware/logger');
 const logger = require('../utils/logger-structured');
 const { getCausal, seleccionables, labelCausal } = require('../config/causalesDesvinculacion');
 const { hasCols } = require('../utils/schema');
+const { esCargoPracticante } = require('../utils/fechaNacimiento');
 
 const httpError = (msg, statusCode, extra = {}) => Object.assign(new Error(msg), { statusCode, ...extra });
 const ERR_SIN_TABLA = new Set([1146, 1054]);
@@ -304,12 +306,20 @@ const desvinculacionService = {
         try {
             await conn.beginTransaction();
             const [rows] = await conn.query(
-                'SELECT id, nombres, apellido_paterno, apellido_materno, activo, fecha_ingreso, rut_normalized, empresa_id, obra_id, cargo_id FROM trabajadores WHERE id = ? FOR UPDATE',
+                'SELECT id, nombres, apellido_paterno, apellido_materno, activo, fecha_ingreso, rut_normalized, empresa_id, obra_id, cargo_id, (SELECT c.nombre FROM cargos c WHERE c.id = trabajadores.cargo_id) AS cargo_nombre FROM trabajadores WHERE id = ? FOR UPDATE',
                 [id]
             );
             if (!rows.length) throw httpError('Trabajador no encontrado', 404);
             trabajador = rows[0];
             if (!toBool(trabajador.activo)) throw httpError('El trabajador ya está desvinculado', 409, { code: 'YA_DESVINCULADO' });
+            // El cargo manda, no lo que mande la pantalla: una pestaña abierta desde antes del cambio (o del
+            // cambio de cargo) no puede registrarle un despido a un practicante ni al revés.
+            const practicante = esCargoPracticante(trabajador.cargo_nombre);
+            if (practicante !== causal.solo_practicante) {
+                throw httpError(practicante
+                    ? 'Es practicante: se registra como «Fin de práctica», sin causal de despido. Recarga la página e inténtalo de nuevo.'
+                    : '«Fin de práctica» es solo para trabajadores con cargo de practicante. Recarga la página e inténtalo de nuevo.', 400, { code: 'CAUSAL_NO_CALZA' });
+            }
             const ingreso = toYmd(trabajador.fecha_ingreso);
             if (ingreso && fecha < ingreso) {
                 throw httpError(`La fecha de desvinculación no puede ser anterior al ingreso (${ingreso})`, 400);

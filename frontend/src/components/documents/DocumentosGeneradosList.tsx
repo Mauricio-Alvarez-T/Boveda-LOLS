@@ -20,6 +20,7 @@ import type { Documento } from '../../types/entities';
 import { fmtFechaHora } from '../../utils/fechas';
 import { resumenCambios } from './documentosLaborales';
 import { cn } from '../../utils/cn';
+import { esCargoPracticante } from '../../utils/fechaNacimiento';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -97,7 +98,9 @@ export const DocumentosGeneradosList: React.FC<Props> = ({ trabajadorId, worker,
     };
 
     const inactivo = worker?.activo === false;
-    const tituloAccion = !puedeEmitir ? 'Requiere "Emitir Documentos Laborales"' : inactivo ? 'Trabajador desvinculado' : undefined;
+    // Un practicante termina con «Fin de práctica»: sin finiquito (el backend también lo rechaza).
+    const practicante = esCargoPracticante(worker?.cargo_nombre);
+    const tituloAccion = !puedeEmitir ? 'Requiere "Emitir Documentos Laborales"' : inactivo ? (practicante ? 'Práctica terminada' : 'Trabajador desvinculado') : undefined;
     const conFiniquito = ultimaDesvinculacion?.finiquito_documento_id != null;
     const tituloFiniquito = !puedeEmitir ? 'Requiere "Emitir Documentos Laborales"' : conFiniquito ? 'Ya hay un finiquito emitido para esta baja; puedes reemitirlo' : undefined;
 
@@ -108,12 +111,12 @@ export const DocumentosGeneradosList: React.FC<Props> = ({ trabajadorId, worker,
                     <Lock className="h-4 w-4 text-brand-primary" /> Documentos laborales (Bóveda)
                 </h4>
                 <div className="flex flex-wrap gap-2">
-                    {/* Finiquito (B5): condición INVERSA a las demás — solo tiene sentido con el trabajador desvinculado. */}
+                    {/* Finiquito (B5): condición INVERSA a las demás — solo con el trabajador desvinculado, y nunca un practicante. */}
                     {/* Carta de aviso (mig 160): solo quien tiene su permiso propio la ve; activo o desvinculado (2026-12-02). */}
                     {puedeCartas && (
                         <Button size="sm" variant="outline" leftIcon={<FileX2 className="h-4 w-4" />} onClick={() => setModal('carta')}>Carta de aviso</Button>
                     )}
-                    {inactivo && (
+                    {inactivo && !practicante && (
                         <Button size="sm" variant={conFiniquito ? 'outline' : 'primary'} leftIcon={<FileSignature className="h-4 w-4" />} disabled={!puedeEmitir} title={tituloFiniquito}
                             onClick={() => setModal('finiquito')}>{conFiniquito ? 'Reemitir finiquito' : 'Finiquito'}</Button>
                     )}
@@ -148,7 +151,7 @@ export const DocumentosGeneradosList: React.FC<Props> = ({ trabajadorId, worker,
                     <FileText className="h-6 w-6 mx-auto text-muted-foreground" />
                     <p className="text-sm font-semibold text-brand-dark mt-2">Sin documentos generados</p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                        {!puedeEmitir ? 'Los emite RRHH desde esta ficha.' : inactivo ? 'Trabajador desvinculado: emite el finiquito; queda aquí con su estado.' : 'Emite el kit de ingreso o una carta; quedan aquí con su estado.'}
+                        {!puedeEmitir ? 'Los emite RRHH desde esta ficha.' : inactivo ? practicante ? 'Práctica terminada: no lleva finiquito.' : 'Trabajador desvinculado: emite el finiquito; queda aquí con su estado.' : 'Emite el kit de ingreso o una carta; quedan aquí con su estado.'}
                     </p>
                 </div>
             ) : (

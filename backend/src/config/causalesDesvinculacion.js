@@ -5,6 +5,8 @@
  * y estable; el finiquito (B5) imprime `articulo_texto`. Las operativas LOLS son clasificación
  * interna y no llevan artículo. `sugiere_no_recontratar` precarga la marca en el modal;
  * `requiere_detalle` obliga a escribir el antecedente (art. 160 y OTRO).
+ * 'FIN_PRACTICA' es la única baja de un cargo de practicante (sin contrato no hay causal legal ni finiquito):
+ * la pone el modal «Fin de práctica», no se ofrece en la lista (`solo_practicante`).
  * 'LEGADO' identifica las bajas anteriores a la mig 112 (backfill) y NO es seleccionable.
  *
  * Reglas: docs/reglas/rrhh-trabajadores.md § Desvinculación con causal.
@@ -36,21 +38,25 @@ const CAUSALES = [
     { codigo: 'NO_PRESENTACION',    articulo: null,  inciso: null, nombre: 'No se presentó a trabajar después de contratado',                 grupo: 'Operativas LOLS', sugiere_no_recontratar: true,  requiere_detalle: true },
     { codigo: 'RENDIMIENTO',        articulo: null,  inciso: null, nombre: 'Bajo rendimiento / no cumple el perfil',                          grupo: 'Operativas LOLS', sugiere_no_recontratar: false, requiere_detalle: true },
     { codigo: 'OTRO',               articulo: null,  inciso: null, nombre: 'Otro motivo (detallar)',                                           grupo: 'Operativas LOLS', sugiere_no_recontratar: false, requiere_detalle: true },
+    // ── Practicantes ──
+    { codigo: 'FIN_PRACTICA',       articulo: null,  inciso: null, nombre: 'Fin de práctica',                                                  grupo: 'Practicantes', sugiere_no_recontratar: false, requiere_detalle: false, solo_practicante: true },
     // ── Sistema ──
     { codigo: 'LEGADO',             articulo: null,  inciso: null, nombre: 'Desvinculación anterior al registro de causales',                 grupo: 'Sistema', sugiere_no_recontratar: false, requiere_detalle: false, seleccionable: false },
 ].map(c => ({
     ...c,
     seleccionable: c.seleccionable !== false,
+    solo_practicante: c.solo_practicante === true,
     articulo_texto: c.articulo ? ART(c.articulo, c.inciso) : null,
 }));
 
 const CAUSALES_MAP = new Map(CAUSALES.map(c => [c.codigo, c]));
 
-/** Causales que puede elegir el usuario (excluye LEGADO). */
-const seleccionables = () => CAUSALES.filter(c => c.seleccionable);
-const codigosSeleccionables = () => seleccionables().map(c => c.codigo);
+/** Causales que puede elegir el usuario en la lista (excluye LEGADO y la de practicantes). */
+const seleccionables = () => CAUSALES.filter(c => c.seleccionable && !c.solo_practicante);
+/** Códigos que acepta PUT /:id/desvincular (la lista + FIN_PRACTICA; el service exige que calce con el cargo). */
+const codigosRegistrables = () => CAUSALES.filter(c => c.seleccionable).map(c => c.codigo);
 const getCausal = codigo => CAUSALES_MAP.get(codigo) || null;
 /** Nombre legible para reportes/UI; el código crudo si no existe (defensivo). */
 const labelCausal = codigo => (codigo ? (getCausal(codigo)?.nombre ?? codigo) : '—');
 
-module.exports = { CAUSALES, CAUSALES_MAP, seleccionables, codigosSeleccionables, getCausal, labelCausal };
+module.exports = { CAUSALES, CAUSALES_MAP, seleccionables, codigosRegistrables, getCausal, labelCausal };

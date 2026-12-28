@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Pencil, FileText, Calendar, Building2, Briefcase, MapPin, Clock, Loader2, Phone, Mail, Download, ArrowLeft, FilePlus, Save, Eye, CalendarCheck, CalendarOff, AlertTriangle, IdCard, FolderOpen, BarChart3 } from 'lucide-react';
+import { X, Pencil, FileText, Calendar, Building2, Briefcase, MapPin, Clock, Loader2, Phone, Mail, Download, ArrowLeft, FilePlus, Save, Eye, CalendarCheck, CalendarOff, AlertTriangle, IdCard, FolderOpen, BarChart3, GraduationCap } from 'lucide-react';
 import { toast } from 'sonner';
 import api from '../../services/api';
 import { fmtFecha } from '../../utils/format';
 import { DesvinculacionInfo } from './DesvinculacionInfo';
-import type { UltimaDesvinculacion } from './desvinculacionSchema';
+import { etiquetaBaja, type UltimaDesvinculacion } from './desvinculacionSchema';
+import { esCargoPracticante } from '../../utils/fechaNacimiento';
 import { listarDatosPersonales } from '../consultas/solicitudIngresoSchema';
 import { IconButton } from '../ui/IconButton';
 import { Chip } from '../ui/Chip';
@@ -248,6 +249,7 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
     const initials = worker ? `${(worker.apellido_paterno || '')[0]}${worker.nombres[0]}` : '';
     // Solo los datos personales que existen (el teléfono ya se muestra en Contacto).
     const datosPersonales = listarDatosPersonales(worker).filter(d => d.key !== 'telefono');
+    const practicante = esCargoPracticante(worker?.cargo_nombre);
     const anios = worker ? antiguedad(worker.fecha_ingreso, worker.activo ? null : worker.fecha_desvinculacion) : null;
     // Término del contrato a plazo fijo (mig 138): solo mientras está activo; la baja real manda sobre él.
     const termino = worker?.activo && !worker.fecha_desvinculacion ? terminoContrato(worker.fecha_termino_contrato) : null;
@@ -410,10 +412,11 @@ const WorkerQuickView: React.FC<WorkerQuickViewProps> = ({
                                         />
                                     </div>
 
-                                    {!worker.activo && (
-                                        <div className="mt-2">
-                                            <Chip tone="danger" icon={<CalendarOff className="h-3 w-3" />}
-                                                label={`Desvinculado${worker.fecha_desvinculacion ? ` · ${fmtFecha(worker.fecha_desvinculacion)}` : ''}`} />
+                                    {(practicante || !worker.activo) && (
+                                        <div className="mt-2 flex flex-wrap gap-1.5">
+                                            {practicante && <Chip tone="info" icon={<GraduationCap className="h-3 w-3" />} label="Practicante" />}
+                                            {!worker.activo && <Chip tone={practicante ? 'neutral' : 'danger'} icon={<CalendarOff className="h-3 w-3" />}
+                                                label={`${etiquetaBaja(practicante)}${worker.fecha_desvinculacion ? ` · ${fmtFecha(worker.fecha_desvinculacion)}` : ''}`} />}
                                         </div>
                                     )}
 
