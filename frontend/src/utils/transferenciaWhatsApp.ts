@@ -27,54 +27,52 @@ export interface BuildWhatsappParams {
     estadoLabel: string;
     origen: string;
     destino: string;
+    /** Enlace corto que abre la solicitud en Bóveda (`utils/enlaceSolicitud.ts`). Va al final: WhatsApp arma la tarjeta. */
+    enlace?: string;
 }
+
+/** Nombre del mensaje según el flujo: los movimientos directos no son solicitudes. */
+const nombreFlujo = (tipo?: string | null): string =>
+    !tipo || tipo === 'solicitud' || tipo === 'solicitud_materiales' ? 'Solicitud'
+        : tipo === 'devolucion' ? 'Devolución' : 'Movimiento';
+
+/** Texto escrito por la persona: sin los signos de formato que puso alrededor (`*GATAS*` llegaba con los asteriscos). */
+const limpio = (texto?: string | null): string => (texto || '').trim().replace(/^[*_~\s]+|[*_~\s]+$/g, '');
 
 /**
  * Construye el texto del mensaje de WhatsApp de una transferencia.
  *
  * Función PURA (sin efectos): el envío lo maneja `utils/whatsappShare.ts`.
- * Formato COMPACTO (2026-06): encabezado código+estado en 1 línea, ruta en 1 línea,
- * grupos de ítems sin líneas en blanco intermedias, pie en 1 línea — sin perder info
- * del proceso (ver docs/reglas/inventario-transferencias.md §Respaldo por WhatsApp).
+ * Mismo estilo que el WhatsApp diario de asistencia (2026-12-30): bloques con título en negrita, sin íconos, y el enlace
+ * al final. Trae TODO el detalle; solo se omite lo que está vacío (antes salía «—»).
+ * Ver docs/reglas/inventario-transferencias.md §Respaldo por WhatsApp.
  *
  * REGLA DE CANTIDADES (null-aware: un 0 explícito SE MUESTRA, NO usar `||`):
  *   pendiente→solicitada · aprobada/en_transito→enviada ?? solicitada ·
  *   recepcion_parcial→enviada + "Recibidas/Faltan" · recibida→recibida ?? enviada ?? solicitada + discrepancia ·
  *   rechazada/cancelada→última conocida + bloque motivo/actor.
- * Emojis con String.fromCodePoint para blindar el encoding.
  */
 export function buildTransferenciaWhatsappText({
-    t, items, itemsCustom, estadoLabel, origen, destino,
+    t, items, itemsCustom, estadoLabel, origen, destino, enlace,
 }: BuildWhatsappParams): string {
-    const TRUCK = String.fromCodePoint(0x1F69B);
-    const PIN = String.fromCodePoint(0x1F4CD);
-    const BOX = String.fromCodePoint(0x1F4E6);
-    const CART = String.fromCodePoint(0x1F6D2);
-    const MEMO = String.fromCodePoint(0x1F4DD);
-    const SPEECH = String.fromCodePoint(0x1F4AC);
-    const WARN = String.fromCodePoint(0x26A0, 0xFE0F);
-    const NO_ENTRY = String.fromCodePoint(0x1F6AB);
-    const PERSON = String.fromCodePoint(0x1F464);
-    const CHECK = String.fromCodePoint(0x2705);
-    const CALENDAR = String.fromCodePoint(0x1F4C5);
-
     const num = (v: unknown): number => Number(v) || 0;
 
     const lines: string[] = [];
-    // Encabezado compacto: código + estado en una línea; ruta en una línea; fecha compacta.
-    lines.push(`${TRUCK} *${t.codigo}* · ${estadoLabel}`);
-    lines.push(`${PIN} ${origen} → ${destino}`);
-    if (t.fecha_solicitud) lines.push(`${CALENDAR} ${fmtFechaHora(t.fecha_solicitud)}`);
+    const conDato = (v: string) => v && v !== '—';
+    lines.push(`*${nombreFlujo(t.tipo_flujo)} ${t.codigo}*`);
+    lines.push([estadoLabel, t.fecha_solicitud ? fmtFechaHora(t.fecha_solicitud) : ''].filter(Boolean).join(' · '));
+    if (conDato(origen)) lines.push(`Desde: ${origen}`);
+    if (conDato(destino)) lines.push(`Para: *${destino}*`);
 
     // Estado terminal: motivo/actor arriba (lo más relevante del respaldo).
     if (t.estado === 'rechazada') {
         lines.push('');
-        lines.push(`${NO_ENTRY} *RECHAZADA* · Motivo: ${t.observaciones_rechazo || '—'}`);
-        if (t.rechazado_por_nombre) lines.push(`   _Rechazada por: ${t.rechazado_por_nombre}_`);
+        lines.push(`*RECHAZADA* · Motivo: ${limpio(t.observaciones_rechazo) || 'sin indicar'}`);
+        if (t.rechazado_por_nombre) lines.push(`Rechazada por: ${t.rechazado_por_nombre}`);
     } else if (t.estado === 'cancelada') {
         lines.push('');
-        lines.push(`${NO_ENTRY} *CANCELADA*`);
-        if (t.cancelado_por_nombre) lines.push(`   _Cancelada por: ${t.cancelado_por_nombre}_`);
+        lines.push('*CANCELADA*');
+        if (t.cancelado_por_nombre) lines.push(`Cancelada por: ${t.cancelado_por_nombre}`);
     }
 
     if (items.length > 0) {
@@ -84,7 +82,7 @@ export function buildTransferenciaWhatsappText({
             (t.estado === 'aprobada' || t.estado === 'en_transito') ? 'Enviados' :
             'Solicitados';
         lines.push('');
-        lines.push(`${BOX} *${itemsLabel} (${items.length})*`);
+        lines.push(`*${itemsLabel} (${items.length})*`);
         items.forEach((it) => {
             // Cantidad por estado (null-aware: un 0 explícito SE MUESTRA).
             let cant: number;
@@ -99,7 +97,7 @@ export function buildTransferenciaWhatsappText({
             }
             const unidad = it.unidad ? ` ${it.unidad}` : '';
             const desc = it.item_descripcion || `Item #${it.item_id}`;
-            lines.push(`• ${cant}${unidad} · ${desc}`);
+            lines.push(`- ${cant}${unidad} · ${desc}`);
             // Aprobación parcial: el aprobador envió menos de lo pedido → dejarlo explícito
             // (si no, el receptor/transportista ve "10" y no sabe que se pidieron 50).
             if (
@@ -123,7 +121,7 @@ export function buildTransferenciaWhatsappText({
                 const diff = Number(it.cantidad_recibida) - Number(it.cantidad_enviada);
                 lines.push(`   _Enviadas: ${Number(it.cantidad_enviada)} (${diff > 0 ? '+' : ''}${diff})_`);
             }
-            if (it.observacion) lines.push(`   _${it.observacion}_`);
+            if (limpio(it.observacion)) lines.push(`   _${limpio(it.observacion)}_`);
         });
     }
 
@@ -135,7 +133,7 @@ export function buildTransferenciaWhatsappText({
         t.estado === 'recibida' && it.cantidad_recibida != null ? Number(it.cantidad_recibida) : customAprobada(it);
     const fmtCustom = (it: WhatsappCustomItem) => {
         const unidad = it.unidad ? ` ${it.unidad}` : '';
-        return `• ${customShown(it)}${unidad} · ${it.descripcion}`;
+        return `- ${customShown(it)}${unidad} · ${it.descripcion}`;
     };
     const pushCustomProgress = (it: WhatsappCustomItem) => {
         if (t.estado !== 'recepcion_parcial') return;
@@ -155,35 +153,40 @@ export function buildTransferenciaWhatsappText({
     const deObra = customVisibles.filter(it => it.fuente === 'obra');
     if (aComprar.length > 0) {
         lines.push('');
-        lines.push(`${CART} *Comprar (${aComprar.length})*`);
+        lines.push(`*Comprar (${aComprar.length})*`);
         aComprar.forEach((it) => {
             lines.push(fmtCustom(it));
             pushCustomProgress(it);
             pushCustomRecibida(it);
-            if (it.observacion) lines.push(`   _${it.observacion}_`);
-            if (it.nota_aprobador) lines.push(`   _Aprobador: ${it.nota_aprobador}_`);
+            if (limpio(it.observacion)) lines.push(`   _${limpio(it.observacion)}_`);
+            if (limpio(it.nota_aprobador)) lines.push(`   _Aprobador: ${limpio(it.nota_aprobador)}_`);
         });
     }
     if (deObra.length > 0) {
         lines.push('');
-        lines.push(`${PIN} *De otra obra (${deObra.length})*`);
+        lines.push(`*De otra obra (${deObra.length})*`);
         deObra.forEach((it) => {
             const origenObra = it.origen_obra_nombre ? ` → ${it.origen_obra_nombre}` : '';
             lines.push(`${fmtCustom(it)}${origenObra}`);
             pushCustomProgress(it);
             pushCustomRecibida(it);
-            if (it.nota_aprobador) lines.push(`   _${it.nota_aprobador}_`);
-            else if (it.observacion) lines.push(`   _${it.observacion}_`);
+            if (limpio(it.nota_aprobador)) lines.push(`   _${limpio(it.nota_aprobador)}_`);
+            else if (limpio(it.observacion)) lines.push(`   _${limpio(it.observacion)}_`);
         });
     }
 
-    if (t.motivo) lines.push(`${MEMO} ${t.motivo}`);
-    if (t.observaciones) lines.push(`${SPEECH} ${t.observaciones}`);
-    if (t.requiere_pionetas) lines.push(`${WARN} Requiere ${t.cantidad_pionetas || ''} pionetas`);
+    const motivo = limpio(t.motivo);
+    const nota = limpio(t.observaciones);
+    if (motivo || nota || t.requiere_pionetas) lines.push('');
+    if (motivo) lines.push(`*Motivo:* ${motivo}`);
+    if (nota) lines.push(`*Nota:* ${nota}`);
+    if (t.requiere_pionetas) lines.push(`⚠️ Requiere ${t.cantidad_pionetas ? `${t.cantidad_pionetas} ` : ''}pionetas`);
 
-    lines.push('');
-    lines.push(`${PERSON} Solic: ${t.solicitante_nombre || '—'} · ${CHECK} Aprob: ${t.aprobador_nombre || '—'}`);
-    lines.push(`_Bóveda LOLS_`);
+    if (t.solicitante_nombre || t.aprobador_nombre) lines.push('');
+    if (t.solicitante_nombre) lines.push(`Solicitó: ${t.solicitante_nombre}`);
+    if (t.aprobador_nombre) lines.push(`Aprobó: ${t.aprobador_nombre}`);
+
+    if (enlace) lines.push('', enlace);
 
     return lines.join('\n');
 }
