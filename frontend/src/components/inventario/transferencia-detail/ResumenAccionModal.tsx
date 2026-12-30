@@ -9,6 +9,7 @@ import { transferenciaEstadoConfig as estadoConfig } from '../../../utils/status
 import { transferenciaRoute } from '../../../utils/formatBodega';
 import { prepareAndShareWithToast } from '../../../utils/whatsappShare';
 import { buildTransferenciaWhatsappText, type WhatsappCustomItem } from '../../../utils/transferenciaWhatsApp';
+import { enlaceSolicitud } from '../../../utils/enlaceSolicitud';
 import type { Transferencia, TransferenciaItem } from '../../../types/entities';
 
 export type ResumenAccionTipo = 'crear' | 'aprobar' | 'recibir_total' | 'recibir_parcial';
@@ -90,7 +91,7 @@ const ResumenAccionModal: React.FC<Props> = ({ isOpen, onClose, t, tipo }) => {
         : COPY[tipo];
 
     const text = buildTransferenciaWhatsappText({
-        t, items, itemsCustom, estadoLabel: cfg.label, origen, destino,
+        t, items, itemsCustom, estadoLabel: cfg.label, origen, destino, enlace: enlaceSolicitud(t.id),
     });
 
     const HeaderIcon = cerroConDiscrepancia ? AlertTriangle

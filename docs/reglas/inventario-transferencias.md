@@ -876,10 +876,17 @@ de la diferencia trae todo lo que muestra desde `GET /discrepancias`.
 hace `utils/whatsappShare.ts` → copia + toast "ENVIAR AHORA"; **no cambia estado**). Disponible en **todo**
 el ciclo, incl. estados terminales (`canCompartirWhatsApp` en `useTransferenciaDetail`).
 
-**Formato compacto (2026-06)**: encabezado `🚛 *{codigo}* · {estado}` + ruta `📍 {origen} → {destino}` + fecha,
-cada uno en 1 línea; grupos de ítems SIN líneas en blanco intermedias; línea de ítem `• {cant} {U} · {desc}`
-(separador `·`); pie en 1 línea `👤 Solic: … · ✅ Aprob: …` + `_Bóveda LOLS_`. Ruta/destino se derivan con
-`transferenciaRoute()` de `utils/formatBodega.ts` (única fuente, compartida con el chip de detalle y el modal).
+**Formato (2026-12-30, mismo estilo que el WhatsApp diario de asistencia)**: `*Solicitud {codigo}*` («Movimiento» o
+«Devolución» según `tipo_flujo`), estado y fecha en una línea, `Desde:` / `Para:`, ítems por grupo (`- {cant} {U} · {desc}`),
+`*Motivo:*`, `*Nota:*`, pionetas, `Solicitó:` / `Aprobó:` y el enlace al final. **Trae todo el detalle**; solo se omite lo
+vacío (antes salía «—»). A los textos escritos por la persona se les quitan los signos `* _ ~` de los bordes. Ruta/destino
+se derivan con `transferenciaRoute()` de `utils/formatBodega.ts` (única fuente, compartida con el chip de detalle y el modal).
+
+**Enlace corto y tarjeta**: `/api/s/<id>` (`enlace-solicitud.routes.js`, página en `utils/paginaEnlace.js`) trae las
+etiquetas `og:` de la tarjeta «Abrir en Bóveda» y lleva a `/inventario?tab=transferencias&id=<id>`. A diferencia del Excel
+de asistencia, **no abre nada sin sesión**: pide el inicio de sesión y el permiso de siempre, no consulta la base y no dice
+nada de la solicitud, por eso no vence. Si hubo que iniciar sesión, Login vuelve a la solicitud (`utils/entradaPorEnlace.ts`,
+marca `enlace=1`, 15 minutos). En las demos de Ayuda el mensaje va sin enlace.
 
 **Dos puntos de envío** (decisión 2026-06, "mantener ambos"):
 1. **Ícono siempre-visible** en `TransferenciaActionsMenu` → reenvío en cualquier estado.
