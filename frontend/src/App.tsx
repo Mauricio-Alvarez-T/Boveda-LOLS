@@ -6,6 +6,10 @@ import { SiluetaLogin } from './components/layout/SiluetaApp';
 import { CargaIsotipo } from './components/ui/CargaIsotipo';
 import { lazyWithRetry } from './utils/lazyWithRetry';
 import { cargarPagina } from './paginas';
+import { recordarEntrada } from './utils/entradaPorEnlace';
+
+// Antes de que el router lea la dirección: se entró por el enlace de un WhatsApp.
+recordarEntrada();
 
 // Code-splitting: las páginas pesadas (recharts, dnd-kit, xlsx, etc.) se cargan
 // al entrar a su ruta, no en el bundle inicial. Login y el layout quedan eager

@@ -580,6 +580,7 @@ safeRoute('/api/solicitudes-ingreso', './src/routes/solicitudes-ingreso.routes',
 safeRoute('/api/documentos', './src/routes/documentos.routes', 'Documentos');
 safeRoute('/api/asistencias', './src/routes/asistencias.routes', 'Asistencias');
 safeRoute('/api/r', './src/routes/enlace-reporte.routes', 'Enlace corto del Excel de asistencia (WhatsApp, mig 176)');
+safeRoute('/api/s', './src/routes/enlace-solicitud.routes', 'Enlace corto de una solicitud de materiales (WhatsApp)');
 safeRoute('/api/actividades-sugeridas', './src/routes/actividades-sugeridas.routes', 'Actividades Sugeridas');
 safeRoute('/api/fiscalizacion', './src/routes/fiscalizacion.routes', 'Fiscalización');
 safeRoute('/api/usuarios/me/email-config', './src/routes/email-config.routes', 'Email Config');
