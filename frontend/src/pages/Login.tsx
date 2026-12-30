@@ -15,6 +15,7 @@ import { IconButton } from '../components/ui/IconButton';
 import { Input } from '../components/ui/Input';
 import { Logo } from '../components/ui/Logo';
 import { useAuth } from '../context/AuthContext';
+import { tomarEntrada } from '../utils/entradaPorEnlace';
 import api from '../services/api';
 import { cn } from '../utils/cn';
 import type { AuthResponse } from '../types';
@@ -90,7 +91,7 @@ const LoginPage: React.FC = () => {
             const response = await api.post<AuthResponse>('/auth/login', data);
             login(response.data);
             toast.success('¡Bienvenido a Bóveda LOLS!');
-            navigate('/');
+            navigate(tomarEntrada() ?? '/');
         } catch (err) {
             const axiosError = err as { response?: { data?: { error?: string } } };
             toast.error(axiosError.response?.data?.error || 'Credenciales incorrectas');

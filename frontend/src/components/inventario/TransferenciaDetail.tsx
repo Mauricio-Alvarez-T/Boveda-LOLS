@@ -18,6 +18,7 @@ import { fmtFecha, fmtFechaHora } from '../../utils/fechas';
 import { transferenciaRoute } from '../../utils/formatBodega';
 import { prepareAndShareWithToast } from '../../utils/whatsappShare';
 import { buildTransferenciaWhatsappText } from '../../utils/transferenciaWhatsApp';
+import { enlaceSolicitud } from '../../utils/enlaceSolicitud';
 import { showConfirmToast } from '../../utils/toastUtils';
 import { useAuth } from '../../context/AuthContext';
 import { useTransferenciaDetail, type StockLocation } from '../../hooks/inventario/useTransferenciaDetail';
@@ -144,13 +145,14 @@ const TransferenciaDetail: React.FC<Props> = ({
     //     de un user gesture fresco, evitando popup blockers en dispositivos
     //     lentos donde el gesto original se invalida tras los awaits.
     //  3) Fallback con setTimeout si todo el flujo peta.
-    // Emojis construidos con String.fromCodePoint para blindar el encoding.
     const handleShareWhatsApp = async () => {
         const TOAST_ID = `wa-transfer-${t.id}`;
         const text = buildTransferenciaWhatsappText({
             t, items, itemsCustom,
             estadoLabel: cfg.label,
             origen, destino,
+            // En las demos de Ayuda (userId 0) la solicitud es inventada: sin enlace.
+            enlace: userId > 0 ? enlaceSolicitud(t.id) : undefined,
         });
 
         // Mecanismo de envío centralizado (copia al portapapeles + toast con
